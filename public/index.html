@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.26.2</title>
+  <title>UsBudget — Спільний бюджет пари · v6.27.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1228,6 +1228,7 @@
       personalIncomes: [],
       personalExpenses: [],
       personalModes: { p1: 'integrated', p2: 'integrated' },
+      personalAnchor: {},
       personalGoals: { p1: [], p2: [] },
       personalFixed: { p1: [], p2: [] },
       personalCategories: { 
@@ -1356,7 +1357,7 @@
     const DB_ROOT = 'shared_budget_data';
     const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions'];
     const OWNER_COLL = ['personalGoals', 'personalFixed'];
-    const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes'];
+    const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
     const DEFAULT_PCATS = { p1: ['Хобі', 'Косметика/Догляд', 'Книги', 'Одежа'], p2: ['Ґаджети', 'Авто/Спорт', 'Ігри/Підписки', 'Одежа'] };
 
     const safeKey = id => String(id).replace(/[.#$\/\[\]]/g, '_');
@@ -1408,6 +1409,7 @@
       COLL.forEach(c => { st[c] = toArr(val[c]); });
       OWNER_COLL.forEach(c => { st[c] = { p1: toArr((val[c] || {}).p1), p2: toArr((val[c] || {}).p2) }; });
       st.personalModes = Object.assign({ p1: 'integrated', p2: 'integrated' }, val.personalModes || {});
+      st.personalAnchor = Object.assign({}, val.personalAnchor || {});
       st.personalCategories = Object.assign({}, DEFAULT_PCATS, val.personalCategories || {});
       const pl = val.personalCategoryLimits || {};
       st.personalCategoryLimits = { p1: decMap(pl.p1), p2: decMap(pl.p2) };
@@ -3078,6 +3080,7 @@ const snapshotFlat = st => clone(flattenState(st));
             <div class="g-num ${d.total < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.total)}</div>
             ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих:' : 'залишок з минулих:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
             <p class="g-hero-sub">відкладено ${f(d.saved)}</p>
+            ${personalAnchorHtml(k)}
           </div>
           <div class="g-kpi-line" style="grid-column:1/-1">
             <span>Дохід <b class="g-num">${f(d.income)}</b></span>
@@ -3309,7 +3312,7 @@ const snapshotFlat = st => clone(flattenState(st));
       });
     }
 
-    const PERS_KEYS = ['personalGoals', 'personalFixed', 'personalCategories', 'personalCategoryLimits', 'personalModes'];
+    const PERS_KEYS = ['personalGoals', 'personalFixed', 'personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
     const FREQ = { week: 'Щотижня', month: 'Щомісяця', quarter: 'Щокварталу', year: 'Щороку' };
 
     function toLocalISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3791,9 +3794,52 @@ const snapshotFlat = st => clone(flattenState(st));
       saveToCloud(); renderAll();
     }
 
+    // v6.27: «Звірити з карткою» у «Вільному залишку»
+    const anchorOpen = {};
+    function personalAnchorHtml(k) {
+      const a = personalAnchorOf(k), cur = getCurrency(), dt = iso => parseLocalDate(iso).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' });
+      const line = a ? `<p class="g-hero-sub">Звірено з карткою ${dt(a.date)}: <b>${Math.round(a.amount).toLocaleString(APP_LOCALE)} ${cur}</b></p>` : '';
+      if (!anchorOpen[k]) return line + `<button type="button" class="g-btn-sm" style="margin-top:10px" onclick="togglePersonalAnchor('${k}')">Звірити з карткою</button>`;
+      const inp = 'p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm', was = id => { const el = document.getElementById(id); return el ? el.value : null; };
+      const vA = was('pa-amt-' + k) ?? (a ? a.amount : ''), vD = was('pa-date-' + k) || getTodayString();
+      return line + `<div data-fold="0" style="margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:22rem">
+          <label class="text-xs font-semibold">Скільки зараз на вашій картці?</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><input id="pa-amt-${k}" type="number" inputmode="decimal" step="any" value="${esc(String(vA))}" placeholder="Сума з банку" class="${inp}" style="flex:1 1 8rem;min-width:0;font-size:16px">
+          <input id="pa-date-${k}" type="date" value="${esc(vD)}" class="${inp}" style="flex:1 1 8rem;min-width:0;font-size:16px"></div>
+          <p class="text-xs" style="opacity:.8">«Вільний залишок» стане цією сумою. Доходи й витрати не зміняться — різниця піде в «з минулих».</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="g-btn-sm" onclick="savePersonalAnchor('${k}')">Зберегти</button>
+          <button type="button" class="g-btn-sm" style="background:transparent" onclick="togglePersonalAnchor('${k}')">Скасувати</button>
+          ${a ? `<button type="button" class="g-btn-sm" style="background:transparent" onclick="savePersonalAnchor('${k}', true)">Прибрати звірку</button>` : ''}</div>
+        </div>`;
+    }
+    function togglePersonalAnchor(k) { anchorOpen[k] = !anchorOpen[k]; renderAll(); }
+    function savePersonalAnchor(k, remove) {
+      const all = Object.assign({}, state.personalAnchor || {});
+      if (remove) delete all[k];
+      else {
+        const raw = String((document.getElementById('pa-amt-' + k) || {}).value || '').replace(',', '.').trim(), n = Math.round(parseFloat(raw) * 100) / 100;
+        const date = (document.getElementById('pa-date-' + k) || {}).value || getTodayString();
+        if (raw === '' || !isFinite(n)) { showModal('Сума', 'Вкажіть суму, яка зараз на картці (можна 0 або з мінусом).'); return; }
+        all[k] = { date, amount: n };
+      }
+      state.personalAnchor = all; anchorOpen[k] = false;
+      saveToCloud(); renderAll();
+    }
+
     // v6.26: залишок з минулих місяців (від «Облік з» до початку вибраного періоду) — переноситься в «Вільний залишок»
+    // v6.27: звірка з карткою — state.personalAnchor[k] = {date, amount}: скільки було на картці людини в кінці дня date.
+    // Тоді залишок на початок періоду = звірена сума ± записи між звіркою і початком періоду (доходи й витрати не змінюються)
+    function personalAnchorOf(k) {
+      const a = (state.personalAnchor || {})[k];
+      return a && a.date && isFinite(Number(a.amount)) ? { date: a.date, amount: Number(a.amount) } : null;
+    }
     function personalCarryOf(k) {
-      const r = personalRangeOf(k), start = r ? r.from : toLocalISO(getPeriodRange().start), m0 = (state.settings || {}).modelStart || '', ms = m0 ? monthFrom(monthKeyOf(m0)) : '';
+      const r = personalRangeOf(k), start = r ? r.from : toLocalISO(getPeriodRange().start), a = personalAnchorOf(k);
+      if (a) {
+        const leftOf = ok => personalOf(k, arr => (arr || []).filter(x => { const d = String(x.date || '').slice(0, 10); return d && ok(d); }), true).left;
+        return a.amount + leftOf(d => d > a.date && d < start) - leftOf(d => d >= start && d <= a.date);
+      }
+      const m0 = (state.settings || {}).modelStart || '', ms = m0 ? monthFrom(monthKeyOf(m0)) : '';
       return personalOf(k, arr => (arr || []).filter(x => { const d = String(x.date || '').slice(0, 10); return d && d < start && d >= ms; }), true).left;
     }
     function personalOf(k, perFn, noCarry) {
@@ -5504,7 +5550,7 @@ const snapshotFlat = st => clone(flattenState(st));
             ${kind === 'debt' ? `<p id="qs-to" class="text-sm text-slate-600 dark:text-slate-300"></p>` : ''}
             <div><label class="${lbl}" for="qs-amount">Сума, ${esc(getCurrency())}</label><input id="qs-amount" type="number" inputmode="decimal" step="any" placeholder="0" value="${debt ? s.toPartner : ''}" class="${inp} g-num" style="font-size:24px"></div>
             ${kind === 'income' ? `<div><label class="${lbl}" for="qs-src">Що це</label><input id="qs-src" type="text" placeholder="Наприклад: зарплата, аванс" class="${inp}"></div>` : ''}
-            <div><label class="${lbl}" for="qs-date">Дата</label><input id="qs-date" type="date" value="${getTodayString()}" class="${inp}"></div>
+            <div><label class="${lbl}" for="qs-date">Дата</label><input id="qs-date" type="date" value="${esc(vD)}" class="${inp}"></div>
             ${kind === 'income' ? `<p class="text-xs text-slate-500">Дохід записується в «Особисте» вибраної людини і не чіпає спільну картку.</p>` : ''}
             <p id="qs-err" class="text-xs text-rose-500 min-h-4"></p>
             <div class="flex gap-2">

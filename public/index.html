@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.25.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.25.1</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -732,7 +732,7 @@
         <form id="contrib-form" onsubmit="addContribution(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 sm:gap-4">
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Дата</label><input type="date" id="contrib-date" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Хто вніс</label><select id="contrib-from" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></select></div>
-          <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="contrib-amount" min="1" required placeholder="10000" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
+          <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="contrib-amount" min="0.01" step="any" inputmode="decimal" required placeholder="10000" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Примітка</label><input type="text" id="contrib-note" placeholder="Внесок за місяць" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div class="flex items-end"><button type="submit" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 sm:py-2.5 px-4 rounded-xl text-sm transition min-h-[48px] sm:min-h-[42px]">+ Додати внесок</button></div>
         </form>
@@ -803,7 +803,7 @@
           </div>
           <div>
             <label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label>
-            <input type="number" id="exp-amount" min="1" required placeholder="1500" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
+            <input type="number" id="exp-amount" min="0.01" step="any" inputmode="decimal" required placeholder="1500" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
           </div>
           <div>
             <label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Категорія</label>
@@ -837,7 +837,7 @@
             <option value="expense">📉 Платіж</option><option value="savings">💎 Відкладання в ціль</option><option value="debt">💳 Кредит / борг</option>
             <option value="income">💰 Дохід (зарплата)</option><option value="contribution">🏦 Внесок на картку</option></select></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Назва</label><input type="text" id="rec-title" required placeholder="Оренда, зарплата..." class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
-          <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="rec-amount" min="1" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
+          <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="rec-amount" min="0.01" step="any" inputmode="decimal" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Частота</label><select id="rec-frequency" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"><option value="month">Щомісяця</option><option value="week">Щотижня</option><option value="quarter">Щокварталу</option><option value="year">Щороку</option></select></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Перший платіж</label><input type="date" id="rec-start" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Діє до (необов’язково)</label><input type="date" id="rec-end" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
@@ -1590,6 +1590,9 @@ const snapshotFlat = st => clone(flattenState(st));
     function staleNote() {
       const today = getTodayString(), r = getPeriodRange();
       if (today < toLocalISO(r.start) || today > toLocalISO(r.end)) return '';
+      // Свіжі витрати з картки без автора (внесені на телефоні без «Чий це телефон») — не знаємо, хто записує, тож не попереджаємо
+      const since = toLocalISO(new Date(Date.now() - STALE_DAYS * 864e5));
+      if ((state.expenses || []).some(e => e.payer === 'card' && !e.by && (e.date || '') > since && (e.date || '') <= today)) return '';
       const dn = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дні' : 'днів'; };
       return ['p1', 'p2'].map(k => {
         const last = lastRecordOf(state, k);
@@ -2914,7 +2917,7 @@ const snapshotFlat = st => clone(flattenState(st));
               <form onsubmit="addPersonalExpense('${k}', event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div><label class="${lbl}">Дата</label><input type="date" id="pp-${k}-exp-date" required value="${getTodayString()}" class="${inp}"></div>
                 <div><label class="${lbl}">Назва</label><input type="text" id="pp-${k}-exp-title" required placeholder="Покупка" class="${inp}"></div>
-                <div><label class="${lbl}">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="pp-${k}-exp-amount" min="1" required placeholder="800" class="${inp}"></div>
+                <div><label class="${lbl}">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="pp-${k}-exp-amount" min="0.01" step="any" inputmode="decimal" required placeholder="800" class="${inp}"></div>
                 <div class="sm:col-span-2"><label class="${lbl}">Категорія</label><select id="pp-${k}-exp-cat" class="${inp}"></select></div>
                 <div class="flex items-end pt-1"><button type="submit" class="${btn}">+ Додати</button></div>
               </form>
@@ -2925,7 +2928,7 @@ const snapshotFlat = st => clone(flattenState(st));
               <form onsubmit="addPersonalIncome('${k}', event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div><label class="${lbl}">Дата</label><input type="date" id="pp-${k}-inc-date" required value="${getTodayString()}" class="${inp}"></div>
                 <div><label class="${lbl}">Джерело</label><input type="text" id="pp-${k}-inc-source" required placeholder="Підробіток" class="${inp}"></div>
-                <div><label class="${lbl}">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="pp-${k}-inc-amount" min="1" required placeholder="2000" class="${inp}"></div>
+                <div><label class="${lbl}">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="pp-${k}-inc-amount" min="0.01" step="any" inputmode="decimal" required placeholder="2000" class="${inp}"></div>
                 <div class="flex items-end pt-1"><button type="submit" class="${btn}">+ Додати</button></div>
               </form>
             </div>
@@ -2944,12 +2947,14 @@ const snapshotFlat = st => clone(flattenState(st));
 
     function addPersonalIncome(k, e) {
       e.preventDefault();
+      const amt = formAmount(document.getElementById(`pp-${k}-inc-amount`).value);
+      if (!amt) return;
       state.personalIncomes = state.personalIncomes || [];
       state.personalIncomes.push({
         id: Date.now().toString(), owner: k,
         date: document.getElementById(`pp-${k}-inc-date`).value || getTodayString(),
         source: document.getElementById(`pp-${k}-inc-source`).value.trim(),
-        amount: parseFloat(document.getElementById(`pp-${k}-inc-amount`).value) || 0
+        amount: amt
       });
       saveToCloud(); renderAll(); e.target.reset();
       document.getElementById(`pp-${k}-inc-date`).value = getTodayString();
@@ -2957,12 +2962,14 @@ const snapshotFlat = st => clone(flattenState(st));
 
     function addPersonalExpense(k, e) {
       e.preventDefault();
+      const amt = formAmount(document.getElementById(`pp-${k}-exp-amount`).value);
+      if (!amt) return;
       state.personalExpenses = state.personalExpenses || [];
       state.personalExpenses.push({
         id: Date.now().toString(), owner: k,
         date: document.getElementById(`pp-${k}-exp-date`).value || getTodayString(),
         title: document.getElementById(`pp-${k}-exp-title`).value.trim(),
-        amount: parseFloat(document.getElementById(`pp-${k}-exp-amount`).value) || 0,
+        amount: amt,
         category: document.getElementById(`pp-${k}-exp-cat`).value
       });
       saveToCloud(); renderAll();
@@ -3648,11 +3655,19 @@ const snapshotFlat = st => clone(flattenState(st));
 
     function updateFixedPayerOptions() { fillSelect('fx-payer', payerOpts(), 'card'); }
 
+    // Сума з форми: копійки, лише більше нуля; інакше — 0 і підказка
+    function formAmount(val) {
+      const n = Math.round(parseFloat(String(val || '').replace(',', '.')) * 100) / 100;
+      if (n > 0 && n < 1e9) return n;
+      showModal('Сума', 'Вкажіть суму більше нуля.'); return 0;
+    }
+
     function addExpense(e) {
       e.preventDefault();
       const v = id => (document.getElementById(id) || {}).value || '';
       const payer = v('exp-payer') || 'card', forWhom = v('exp-split') || 'shared';
-      const rec = { id: Date.now().toString(), date: v('exp-date') || getTodayString(), title: v('exp-title').trim(), amount: parseFloat(v('exp-amount')) || 0, category: v('exp-category') };
+      const rec = { id: Date.now().toString(), date: v('exp-date') || getTodayString(), title: v('exp-title').trim(), amount: formAmount(v('exp-amount')), category: v('exp-category') };
+      if (!rec.amount) return;
       if (forWhom === 'shared') {
         state.expenses.push(Object.assign(rec, { payer }, byMe()));
       } else {
@@ -3665,8 +3680,9 @@ const snapshotFlat = st => clone(flattenState(st));
     // --- внески на спільну картку ---
     function addContribution(e) {
       e.preventDefault();
-      const v = id => document.getElementById(id).value;
-      (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date: v('contrib-date') || getTodayString(), from: v('contrib-from'), amount: parseFloat(v('contrib-amount')) || 0, note: v('contrib-note').trim() });
+      const v = id => document.getElementById(id).value, amount = formAmount(v('contrib-amount'));
+      if (!amount) return;
+      (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date: v('contrib-date') || getTodayString(), from: v('contrib-from'), amount, note: v('contrib-note').trim() });
       saveToCloud(); renderAll();
       e.target.reset();
       document.getElementById('contrib-date').value = getTodayString();
@@ -3833,7 +3849,11 @@ const snapshotFlat = st => clone(flattenState(st));
       state.settings.p1Pct = clampPct(v('settings-p1-pct'));
       state.settings.cardStart = parseFloat(v('settings-card-start')) || 0;
       if (v('settings-model-start')) state.settings.modelStart = v('settings-model-start');
-      if (v('settings-month-start')) state.settings.monthStartDay = Math.min(28, Math.max(1, Math.round(Number(v('settings-month-start'))) || 1));
+      if (v('settings-month-start')) {
+        const md = Number(v('settings-month-start'));
+        if (!(Number.isInteger(md) && md >= 1 && md <= 28)) { showModal('День місяця', 'Вкажіть число від 1 до 28: не в кожному місяці є 29–31 число.'); return; }
+        state.settings.monthStartDay = md;
+      }
       saveToCloud(); updatePeriodUI(); renderAll();
       showModal('Збережено', 'Фінансові параметри оновлено.');
     }
@@ -3925,8 +3945,9 @@ const snapshotFlat = st => clone(flattenState(st));
       const kind = v('rec-kind'), isExp = ['expense', 'savings', 'debt'].indexOf(kind) >= 0, scope = v('rec-scope'), payer = isExp ? v('rec-payer') : '';
       if (isExp && scope !== 'shared' && payer !== 'card' && payer !== scope) { showModal('Увага', 'Особистий платіж оплачує картка або сам власник.'); return; }
       if (v('rec-end') && v('rec-end') < v('rec-start')) { showModal('Увага', 'Дата «до» раніша за перший платіж.'); return; }
-      const fx = { id: 'fx_' + Date.now(), title: v('rec-title').trim(), amount: parseFloat(v('rec-amount')) || 0, frequency: v('rec-frequency') || 'month',
+      const fx = { id: 'fx_' + Date.now(), title: v('rec-title').trim(), amount: formAmount(v('rec-amount')), frequency: v('rec-frequency') || 'month',
         startDate: v('rec-start') || getTodayString(), endDate: v('rec-end'), paidPeriods: [], kind: isExp ? 'expense' : kind, scope };
+      if (!fx.amount) return;
       if (isExp) { fx.type = kind; fx.payer = payer; fx.category = v('rec-category'); if (kind === 'savings' && v('rec-goal')) fx.goalId = v('rec-goal'); }
       (state.fixedExpenses = state.fixedExpenses || []).push(fx);
       saveToCloud(); renderAll();
@@ -4172,7 +4193,7 @@ const snapshotFlat = st => clone(flattenState(st));
     function exportRange() {
       const v = (document.getElementById('ex-period') || {}).value || 'month', { from, to, key } = monthRange();
       if (v === 'prev') { const pk = monthKeys(key, 2)[0]; return { from: monthFrom(pk), to: monthEnd(pk), label: mLabelLong(pk), months: [pk] }; }
-      if (v === 'year') { const y = key.slice(0, 4); return { from: y + '-01-01', to: y + '-12-31', label: y + ' рік', months: monthKeys(y + '-12', 12) }; }
+      if (v === 'year') { const y = key.slice(0, 4); return { from: monthFrom(y + '-01'), to: monthEnd(y + '-12'), label: y + ' рік', months: monthKeys(y + '-12', 12) }; }
       if (v === 'all') {
         const dates = ['contributions', 'expenses', 'personalIncomes', 'personalExpenses', 'settlements'].reduce((a, c) => a.concat((state[c] || []).map(x => x.date).filter(Boolean)), []).sort();
         const first = monthKeyOf(dates[0] || from), lastKey = monthKeyOf(dates[dates.length - 1] || to);
@@ -4467,7 +4488,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const limits = state.settings.categoryLimits || {}, spent = {};
       filterByPeriod(state.expenses).filter(x => x.kind !== 'savings').forEach(x => { spent[x.category] = (spent[x.category] || 0) + x.amount; });
       const rows = Object.keys(limits).filter(c => Number(limits[c]) > 0).map(c => {
-        const lim = Number(limits[c]), left = lim - (spent[c] || 0);
+        const lim = Number(limits[c]), left = Math.round((lim - (spent[c] || 0)) * 100) / 100;
         return { c, lim, left, ratio: left / lim };
       }).sort((a, b) => a.ratio - b.ratio).slice(0, 6);
       if (!rows.length) return '';
@@ -5532,7 +5553,7 @@ const snapshotFlat = st => clone(flattenState(st));
             + sub('Зі спільної картки', fmtMoney(by(ex, 'card', 'payer')))
             + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(ex, k, 'payer')))).join('')
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
-            + row(budget - spent >= 0 ? 'Залишилось' : 'Перевитрата', fmtMoney(Math.abs(budget - spent)), 'text-base');
+            + row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Перевитрата внесків цього місяця', fmtMoney(Math.abs(budget - spent)), 'text-base');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
         } else if (kind === 'income') {
           title = 'Скинули на картку';

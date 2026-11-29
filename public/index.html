@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.25.2</title>
+  <title>UsBudget — Спільний бюджет пари · v6.26.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -2412,8 +2412,9 @@ const snapshotFlat = st => clone(flattenState(st));
 
     function transferFreeBalanceToGoal(k, goalId) {
       const d = personalOf(k);
-      if (d.left <= 0) { showModal('Увага', 'Залишок не є позитивним для переказу!'); return; }
-      const amt = Math.round(d.left);
+      const free = Math.min(d.left, d.total);
+      if (free <= 0) { showModal('Увага', 'Залишок не є позитивним для переказу!'); return; }
+      const amt = Math.round(free);
       depositToPersonalGoal(k, goalId, amt);
       showModal('Успіх', 'Залишок внесено до цілі та списано з вільного балансу.');
     }
@@ -3074,7 +3075,8 @@ const snapshotFlat = st => clone(flattenState(st));
         document.getElementById(`pp-${k}-kpi`).innerHTML = `
           <div class="g-hero" style="grid-column:1/-1">
             <div class="g-hero-label">Вільний залишок</div>
-            <div class="g-num ${d.left < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.left)}</div>
+            <div class="g-num ${d.total < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.total)}</div>
+            ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих:' : 'залишок з минулих:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
             <p class="g-hero-sub">відкладено ${f(d.saved)}</p>
           </div>
           <div class="g-kpi-line" style="grid-column:1/-1">
@@ -3789,8 +3791,13 @@ const snapshotFlat = st => clone(flattenState(st));
       saveToCloud(); renderAll();
     }
 
-    function personalOf(k) {
-      const per = arr => filterPersonal(k, arr);
+    // v6.26: залишок з минулих місяців (від «Облік з» до початку вибраного періоду) — переноситься в «Вільний залишок»
+    function personalCarryOf(k) {
+      const r = personalRangeOf(k), start = r ? r.from : toLocalISO(getPeriodRange().start), ms = (state.settings || {}).modelStart || '';
+      return personalOf(k, arr => (arr || []).filter(x => { const d = String(x.date || '').slice(0, 10); return d && d < start && d >= ms; }), true).left;
+    }
+    function personalOf(k, perFn, noCarry) {
+      const per = perFn || (arr => filterPersonal(k, arr));
       const mine = arr => per((arr || []).filter(x => x.owner === k));
       const pi = mine(state.personalIncomes), pe = mine(state.personalExpenses);
       const contrib = sumBy(per((state.contributions || []).filter(c => c.from === k)), c => c.amount);
@@ -3803,7 +3810,8 @@ const snapshotFlat = st => clone(flattenState(st));
       const saved = sumBy(pe.filter(x => x.kind === 'savings'), x => x.amount);
       const toShared = contrib + sharedPaid + transfers;
       const left = income - toShared - spentOwn - saved;
-      return { shared: [], pi, pe, extra: income, income, contrib, sharedPaid, toShared, share: toShared, spentOwn, spent: spentOwn, fromCard, saved, left, mode: 'integrated' };
+      const carry = noCarry ? 0 : Math.round(personalCarryOf(k) * 100) / 100, total = Math.round((left + carry) * 100) / 100;
+      return { shared: [], pi, pe, extra: income, income, contrib, sharedPaid, toShared, share: toShared, spentOwn, spent: spentOwn, fromCard, saved, left, carry, total, mode: 'integrated' };
     }
 
     // Внесок у спільну ціль списується з особистого бюджету того, хто вніс

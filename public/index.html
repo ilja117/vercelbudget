@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.26.1</title>
+  <title>UsBudget — Спільний бюджет пари · v6.26.2</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1749,7 +1749,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const income = sum(st.personalIncomes, x => x.owner === k);
       const toShared = sum(st.contributions, x => x.from === k) + sum(st.expenses, x => x.payer === k) + sum((st.settlements || []).concat(v4Lent(st)), x => x.from === k) - sum((st.settlements || []).concat(v4Lent(st)), x => x.to === k);
       const spent = sum(st.personalExpenses, x => x.owner === k && !x.fromCard && x.kind !== 'savings');
-      const saved = sum(st.personalExpenses, x => x.owner === k && x.kind === 'savings');
+      const saved = sum(st.personalExpenses, x => x.owner === k && !x.fromCard && x.kind === 'savings');
       const kept = income - toShared - spent;
       return { key, income, toShared, spent, saved, left: kept - saved, rate: income > 0 ? Math.round(kept / income * 100) : null };
     }
@@ -3807,7 +3807,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const income = sumBy(pi, x => x.amount);
       const spentOwn = sumBy(pe.filter(x => !x.fromCard && x.kind !== 'savings'), x => x.amount);
       const fromCard = sumBy(pe.filter(x => x.fromCard), x => x.amount);
-      const saved = sumBy(pe.filter(x => x.kind === 'savings'), x => x.amount);
+      const saved = sumBy(pe.filter(x => !x.fromCard && x.kind === 'savings'), x => x.amount);
       const toShared = contrib + sharedPaid + transfers;
       const left = income - toShared - spentOwn - saved;
       const carry = noCarry ? 0 : Math.round(personalCarryOf(k) * 100) / 100, total = Math.round((left + carry) * 100) / 100;
@@ -5539,11 +5539,14 @@ const snapshotFlat = st => clone(flattenState(st));
         let title = '', body = '', note = '';
         if (kind === 'left') {
           const budget = sumOf(per), spent = sumOf(ex) + sumOf(pe);
-          const hm = heroMoney(), fromCard = by(ex, 'card', 'payer') + sumOf(pe);
+          // Розкладка великого числа — ті самі записи, що рахує картка (від «Облік з»); записи з пізнішою датою — окремим рядком
+          const hm = heroMoney(), inc = v4Includer(state), perI = per.filter(inc), fromCard = by(ex.filter(inc), 'card', 'payer') + sumOf(pe.filter(inc));
+          const ahead = Math.round((hm.card - hm.carry - sumOf(perI) + fromCard) * 100) / 100;
           title = 'Можна ще витратити';
           body = row('Було на картці на початку місяця (' + parseLocalDate(hm.from).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' }) + ')', fmtMoney(hm.carry))
-            + row('Скинули на картку цього місяця', '+ ' + fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
+            + row('Скинули на картку цього місяця', '+ ' + fmtMoney(sumOf(perI))) + names.map(k => sub(nameOf(k), fmtMoney(by(perI, k, 'from')))).join('')
             + row('Витратили зі спільної картки', '− ' + fmtMoney(fromCard))
+            + (ahead ? row('Записи з пізнішою датою', (ahead < 0 ? '− ' : '+ ') + fmtMoney(Math.abs(ahead))) : '')
             + row(hm.card >= 0 ? 'Є на картці зараз' : 'Картка в мінусі', fmtMoney(Math.abs(hm.card)), 'text-base')
             + '<div class="pt-3 text-xs text-slate-500">Підсумок місяця</div>'
             + row('Скинули на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')

@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.25.1</title>
+  <title>UsBudget — Спільний бюджет пари · v6.25.2</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -697,14 +697,6 @@
 
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
           <div class="flex justify-between items-center text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs font-medium">
-            <span>Лишилось на картці</span>
-            <span class="p-1.5 bg-blue-50 text-blue-600 rounded-lg hidden sm:inline">💎</span>
-          </div>
-          <h3 id="kpi-savings" class="text-lg sm:text-2xl font-bold mt-1.5 sm:mt-2 text-emerald-600">0 ₴</h3>
-        </div>
-
-        <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-          <div class="flex justify-between items-center text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs font-medium">
             <span>Хто кому винен</span>
             <span class="p-1.5 bg-pink-50 text-pink-600 rounded-lg hidden sm:inline">📊</span>
           </div>
@@ -866,7 +858,7 @@
     <section id="tab-settlement" class="tab-content hidden space-y-4 sm:space-y-6">
       <details class="g-more bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
         <summary>Як записувати, щоб не плутатись</summary>
-        <p class="text-sm text-slate-600 dark:text-slate-300 pt-2">Натисніть <b>«+»</b> і виберіть, що сталося. Три головні числа: <b>Можна ще витратити</b> — гроші на спільній картці: залишок з минулих місяців плюс внески цього місяця мінус витрати з картки; <b>Лишилось на картці</b> — гроші, які мають лежати на картці; <b>Хто кому винен</b> — різниця між тим, що вклав кожен, і вашими частками. Під кожним числом є «Звідки це число?».</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300 pt-2">Натисніть <b>«+»</b> і виберіть, що сталося. Два головні числа: <b>Можна ще витратити</b> — гроші на спільній картці: залишок з минулих місяців плюс внески цього місяця мінус витрати з картки; <b>Хто кому винен</b> — різниця між тим, що вклав кожен, і вашими частками. Під кожним числом є «Звідки це число?».</p>
         <ul class="text-sm mt-2">
             <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Скинули гроші на спільну картку</b><span class="text-slate-600 dark:text-slate-300">«+» → «Скинули на спільну картку». З цього складається бюджет місяця.</span></li>
             <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Заплатили спільною карткою за спільне</b><span class="text-slate-600 dark:text-slate-300">«+» → «Витратили гроші», хто платив: «Спільна картка». Зменшує бюджет і гроші на картці. Платять за це ті, хто скинув на картку, у пропорції внесків.</span></li>
@@ -2804,7 +2796,6 @@ const snapshotFlat = st => clone(flattenState(st));
 
       document.getElementById('kpi-income').innerText = totalIncome.toLocaleString(APP_LOCALE) + ' ' + curr;
       document.getElementById('kpi-expenses').innerText = totalExpenses.toLocaleString(APP_LOCALE) + ' ' + curr;
-      document.getElementById('kpi-savings').innerText = savings.toLocaleString(APP_LOCALE) + ' ' + curr;
       document.getElementById('kpi-savings-rate').innerText = savingsRate + '%';
 
       calculateSettlement(totalIncome, curr, periodIncomes, periodExpenses);
@@ -3768,7 +3759,6 @@ const snapshotFlat = st => clone(flattenState(st));
       set('kpi-income', fmtMoney(sumBy(mc.filter(c => c.from === 'p1' || c.from === 'p2'), c => c.amount)));
       set('kpi-expenses', fmtMoney(sumBy(me.filter(e => e.kind !== 'savings'), e => e.amount)));
       const card = v4Card(state);
-      set('kpi-savings', `<span class="${card < 0 ? 'text-rose-600' : ''}">${fmtMoney(card)}</span>`);
       const s = v4Settle(v4Balance(state));
       set('kpi-savings-rate', s.debtor ? `<span class="text-base sm:text-xl">${avatarOf(s.debtor)} −${fmtMoney(s.toPartner)}</span>` : '<span class="text-emerald-600">✓ Рівно</span>');
     }
@@ -5618,7 +5608,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const INTRO = [
         { ic: 'home', h: 'Спільний бюджет для двох', t: 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.' },
         { ic: 'receipt', h: 'Як додати запис', t: 'Натисніть «+» і виберіть, що сталося: витратили гроші, скинули на спільну картку, повернули борг чи отримали гроші. Далі кілька полів, і готово.' },
-        { ic: 'scale', h: 'Що означають числа', t: 'Можна ще витратити — гроші на спільній картці разом із залишком з минулих місяців. Лишилось на картці — гроші на спільній картці. Хто кому винен — різниця за частками. Під кожним числом є «Звідки це число?».' }
+        { ic: 'scale', h: 'Що означають числа', t: 'Можна ще витратити — гроші на спільній картці разом із залишком з минулих місяців. Хто кому винен — різниця за частками. Під кожним числом є «Звідки це число?».' }
       ];
       window.openIntro = function (i) {
         i = i || 0;
@@ -5641,7 +5631,7 @@ const snapshotFlat = st => clone(flattenState(st));
         try { localStorage.setItem('usbudget_intro', '1'); } catch (e) {}
         openIntro(0);
       }, 1500);
-      const KPI = { 'kpi-income': 'income', 'kpi-expenses': 'expenses', 'kpi-savings': 'card', 'kpi-savings-rate': 'debt' };
+      const KPI = { 'kpi-income': 'income', 'kpi-expenses': 'expenses', 'kpi-savings-rate': 'debt' };
       function arm() {
         Object.keys(KPI).forEach(id => {
           const h = document.getElementById(id), card = h && h.closest('.rounded-2xl');

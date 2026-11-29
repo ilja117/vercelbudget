@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.26.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.26.1</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -3793,7 +3793,7 @@ const snapshotFlat = st => clone(flattenState(st));
 
     // v6.26: залишок з минулих місяців (від «Облік з» до початку вибраного періоду) — переноситься в «Вільний залишок»
     function personalCarryOf(k) {
-      const r = personalRangeOf(k), start = r ? r.from : toLocalISO(getPeriodRange().start), ms = (state.settings || {}).modelStart || '';
+      const r = personalRangeOf(k), start = r ? r.from : toLocalISO(getPeriodRange().start), m0 = (state.settings || {}).modelStart || '', ms = m0 ? monthFrom(monthKeyOf(m0)) : '';
       return personalOf(k, arr => (arr || []).filter(x => { const d = String(x.date || '').slice(0, 10); return d && d < start && d >= ms; }), true).left;
     }
     function personalOf(k, perFn, noCarry) {

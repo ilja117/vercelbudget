@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.29.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.31.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -2272,6 +2272,22 @@ const snapshotFlat = st => clone(flattenState(st));
         else if (x.cats) Object.keys(x.cats).forEach(c => add(c, x.cats[c]));
       });
       return m;
+    }
+
+    // v6.30: куди пішли гроші поза лімітами — категорії без ліміту, перевищення лімітів, відкладене в цілі, особисте зі спільної картки
+    function outsideLimits() {
+      const limits = state.settings.categoryLimits || {}, ex = filterByPeriod(state.expenses || []), spent = limitSpentMap(ex);
+      const r2 = v => Math.round(v * 100) / 100, add = (a, f) => a.reduce((t, x) => t + (Number(f ? f(x) : x.amount) || 0), 0);
+      const rows = []; let within = 0;
+      Object.keys(spent).forEach(c => {
+        const v = spent[c] || 0, lim = Number(limits[c]) || 0;
+        if (lim > 0) { within += Math.max(0, Math.min(v, lim)); if (v > lim) rows.push({ c, v: v - lim, over: true }); }
+        else if (v > 0) rows.push({ c, v });
+      });
+      const sv = add(ex.filter(e => e.kind === 'savings' && !e.cats)); if (sv > 0) rows.push({ c: 'Відкладено в цілі', v: sv });
+      const pc = add(filterByPeriod(state.personalExpenses || []).filter(e => e.fromCard)); if (pc > 0) rows.push({ c: 'Особисте зі спільної картки', v: pc });
+      rows.forEach(r => { r.v = r2(r.v); }); rows.sort((a, b) => b.v - a.v);
+      return { has: Object.keys(limits).some(c => Number(limits[c]) > 0), within: r2(within), total: r2(add(rows, r => r.v)), rows };
     }
 
     function renderDashboardLimits() {
@@ -4554,7 +4570,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0);
       const limLine = !limLeft ? '' : card >= limLeft
         ? `<p class="g-hero-lim g-hero-lim-ok">За лімітами лишилось ${fmtMoney(limLeft)} — грошей вистачає</p>`
-        : `<p class="g-hero-lim g-hero-lim-bad">За лімітами лишилось ${fmtMoney(limLeft)} — бракує ${fmtMoney(limLeft - Math.max(0, card))}</p>`;
+        : `<p class="g-hero-lim g-hero-lim-bad">За лімітами лишилось ${fmtMoney(limLeft)} — бракує ${fmtMoney(limLeft - Math.max(0, card))}${outsideLimits().total > 0 ? `<br><span style="font-weight:600">Поза лімітами витрачено ${fmtMoney(outsideLimits().total)}</span>` : ''}</p>`;
       const cardLine = `<p class="g-hero-sub">${budget ? `<span>Внесено цього місяця:</span> <b>${fmtMoney(budget)}</b> · <span>витрачено:</span> <b>${fmtMoney(spentAll)}</b>` : '<span>Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</span>'}</p>`;
       host.innerHTML = `
         <div class="g-hero">
@@ -4577,6 +4593,9 @@ const snapshotFlat = st => clone(flattenState(st));
         return { c, lim, left, ratio: left / lim };
       }).sort((a, b) => a.ratio - b.ratio).slice(0, 6);
       if (!rows.length) return '';
+      // v6.30: цінник «Поза лімітами»; червоний, якщо на ліміти вже бракує грошей на картці
+      const out = outsideLimits(), limLeft = rows.reduce((t, r) => t + Math.max(0, r.left), 0), short = limLeft > Math.max(0, heroMoney().card);
+      const outTag = out.total > 0 ? `<div class="g-ltag g-ltag-${short ? 'bad' : 'warn'}"><span class="g-ltag-fill" style="--fill:0%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">Без ліміту</span><span class="g-num g-ltag-sum">${fmtMoney(out.total)}</span><span class="g-ltag-note">${esc(out.rows.slice(0, 2).map(r => r.over ? r.c + ': понад ліміт' : r.c).join(' · ') + (out.rows.length > 2 ? ' · …' : ''))}</span></div>` : '';
       const tag = r => {
         const st = r.left <= 0 ? 'bad' : r.ratio <= 0.2 ? 'warn' : 'ok';
         // v6.29: стан словами, не лише кольором
@@ -4586,7 +4605,7 @@ const snapshotFlat = st => clone(flattenState(st));
       };
       return `<section aria-labelledby="g-limits-h">
         <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses')">Усі ліміти</button></div>
-        <div class="g-ltags">${rows.map(tag).join('')}</div></section>`;
+        <div class="g-ltags">${short ? outTag : ''}${rows.map(tag).join('')}${short ? '' : outTag}</div></section>`;
     }
 
     // Налаштування: ініціали чи емодзі
@@ -5635,7 +5654,7 @@ const snapshotFlat = st => clone(flattenState(st));
         if (kind === 'left') {
           // v6.28: «Внесено» — лише внески партнерів; коригування звірки — окремим рядком; відкладене — окремо від витрат
           const budget = sumOf(per.filter(c => names.indexOf(c.from) >= 0)), spent = sumOf(ex) + sumOf(pe);
-          const exS = ex.filter(e => e.kind === 'savings'), exN = ex.filter(e => e.kind !== 'savings');
+          const exS = ex.filter(e => e.kind === 'savings'), exN = ex.filter(e => e.kind !== 'savings'), ol = outsideLimits();
           // Розкладка великого числа — ті самі записи, що рахує картка (від «Облік з», за датою, коли гроші пішли з картки); записи з пізнішою датою — окремим рядком
           const hm = heroMoney(), inc = v4Includer(state), inP = x => { const d = cardDateOf(state, x); return inc(x) && d >= hm.from && d <= hm.to; };
           const perI = (state.contributions || []).filter(inP), adjI = by(perI, 'adj', 'from');
@@ -5655,6 +5674,7 @@ const snapshotFlat = st => clone(flattenState(st));
             + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('')
             + (sumOf(exS) ? sub('Відкладено в цілі', fmtMoney(sumOf(exS))) : '')
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
+            + (ol.has && ol.total > 0 ? sub('З них у межах лімітів', fmtMoney(ol.within)) + sub('З них поза лімітами', fmtMoney(ol.total)) + ol.rows.map(r => sub('— ' + r.c + (r.over ? ': понад ліміт' : ''), fmtMoney(r.v))).join('') : '')
             + (budget ? row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Витратили більше, ніж внесли', fmtMoney(Math.abs(budget - spent)), 'text-base') : '');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
         } else if (kind === 'income') {

@@ -10,6 +10,7 @@ description: Перевірка UsBudget у локальному перегля�
 3. Прогін без знімків уваги — головне `pageerror`:
    - `node tools/preview/shot.cjs dashboard expenses fixed goals p1 settlement settings`
    - те саме з `LANG=en`
+   - `node tools/preview/smoke.cjs` — усі вкладки й головні вікна (uk, en) без помилок сторінки; обов'язково, бо вікна на знімках не відкриваються
    - змінено тему/стилі → ще `SKIN=sk-bunny|sk-cat|sk-candy|sk-hamster|sk-mochi`, `DARK=1`.
    Очікується `ok, no page errors`. Будь-яка помилка — не здавати.
 4. Знімки (`tools/preview/out/shots/*.png`) дивитися вибірково — лише вкладку, яку змінювали (дорого).

@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.29.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.30.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -5533,6 +5533,7 @@ const snapshotFlat = st => clone(flattenState(st));
     #g-home-more > summary::after { content: ''; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg) translateY(-2px); flex: none; margin-left: auto; }
     #g-home-more[open] > summary::after { transform: rotate(225deg); }
     .g-why-card { position: relative; cursor: pointer; }
+    .g-ask { display: block; margin-top: 0; }
     .g-why-card::after { content: '?'; position: absolute; right: 10px; bottom: 10px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 12px/17px inherit; text-align: center; opacity: .5; }
     .g-why-card:focus-visible { outline: 2px solid var(--g-ink, currentColor); outline-offset: 2px; }
   </style>
@@ -5686,6 +5687,72 @@ const snapshotFlat = st => clone(flattenState(st));
       }
 
 
+      // v6.30: «Запитай про бюджет» — ШІ (Claude, /api/ask) пояснює готові числа застосунку.
+      // Імена й коментарі не надсилаються: партнери — «Партнер 1/2», у відповіді імена підставляються назад.
+      const ASK_P = { p1: 'Партнер 1', p2: 'Партнер 2', card: 'Спільна картка', adj: 'Коригування' };
+      function askContext() {
+        const r = getPeriodRange(), hm = heroMoney(), round = v => Math.round((Number(v) || 0) * 100) / 100;
+        const lim = state.settings.categoryLimits || {}, spent = limitSpentMap(filterByPeriod(state.expenses || []));
+        const b = v4Balance(state), s = v4Settle(b), open = ['p1', 'p2'].filter(k => !isLocked(k));
+        const pers = {};
+        open.forEach(k => { const d = personalOf(k); pers[ASK_P[k]] = { freeLeft: round(d.total), periodIncome: round(d.income), periodSpentOwn: round(d.spentOwn), periodToShared: round(d.toShared) }; });
+        return {
+          today: getTodayString(), currency: getCurrency(),
+          period: { from: toLocalISO(r.start), to: toLocalISO(r.end) },
+          canSpend: { total: hm.card, carriedFromPastMonths: hm.carry, thisMonth: hm.month, note: 'гроші на спільній картці зараз' },
+          sharedLimits: Object.keys(lim).filter(c => lim[c] > 0).map(c => ({ category: c, limit: round(lim[c]), spent: round(spent[c]), left: round(lim[c] - (spent[c] || 0)) })),
+          debt: s.debtor ? { who: ASK_P[s.debtor], owes: ASK_P[s.creditor], amount: s.toPartner } : 'боргу немає',
+          personal: pers,
+          sharedExpenses: filterByPeriod(state.expenses || []).map(e => ({ date: e.date, category: e.category, amount: round(e.amount), paidFrom: ASK_P[e.payer] || '', savedToGoal: e.kind === 'savings' || undefined })),
+          contributionsToCard: filterByPeriod(state.contributions || []).map(c => ({ date: c.date, from: ASK_P[c.from] || '', amount: round(c.amount) })),
+          personalExpenses: filterByPeriod(state.personalExpenses || []).filter(e => open.indexOf(e.owner) >= 0).map(e => ({ date: e.date, owner: ASK_P[e.owner], category: e.category, amount: round(e.amount), fromSharedCard: !!e.fromCard || undefined }))
+        };
+      }
+      const askNames = (t, toAi) => {
+        const pairs = [['p1', getPartner1Name()], ['p2', getPartner2Name()]].filter(p => p[1] && p[1] !== ASK_P[p[0]]);
+        pairs.forEach(([k, n]) => { t = toAi ? t.split(n).join(ASK_P[k]) : t.split(ASK_P[k]).join(n); });
+        return t;
+      };
+      const ASK_ERR = {
+        'not configured': 'ШІ ще не підключено: потрібен ключ ANTHROPIC_API_KEY у налаштуваннях Vercel.',
+        unauthorized: 'Увійдіть у застосунок, щоб питати ШІ.',
+        busy: 'ШІ зараз зайнятий. Спробуйте за хвилину.',
+        refusal: 'ШІ не відповів на це питання. Спробуйте сформулювати інакше.'
+      };
+      window.openAsk = function () {
+        const m = modal(`
+          <h3>Запитати про бюджет</h3>
+          <label for="ask-q" class="${lbl}">Ваше питання</label>
+          <textarea id="ask-q" rows="3" maxlength="500" class="${inp}" placeholder="Наприклад: скільки можна витрачати на день до кінця місяця?"></textarea>
+          <div class="flex flex-wrap gap-2" id="ask-tips">
+            ${['Скільки можна витрачати на день?', 'На що пішло найбільше?', 'Чи вкладаємося в ліміти?'].map(t => `<button type="button" class="px-3 py-2 rounded-full border text-xs font-medium min-h-[36px]">${t}</button>`).join('')}
+          </div>
+          <button type="button" id="ask-go" class="w-full py-3 rounded-xl bg-pink-500 text-white text-sm font-semibold">Запитати</button>
+          <div id="ask-a" class="text-sm whitespace-pre-line" aria-live="polite"></div>
+          <p class="text-xs text-slate-500">Відповідає ШІ (Claude) за числами застосунку і може помилятися. Надсилаються лише суми, дати й категорії — без імен і коментарів.</p>
+          <button type="button" id="ask-close" class="w-full py-3 rounded-xl border text-sm font-medium">Закрити</button>`);
+        const q = m.querySelector('#ask-q'), go = m.querySelector('#ask-go'), out = m.querySelector('#ask-a');
+        m.querySelector('#ask-close').onclick = closeEdit;
+        m.querySelectorAll('#ask-tips button').forEach(b => { b.onclick = () => { q.value = b.textContent; go.click(); }; });
+        go.onclick = async () => {
+          const question = q.value.trim();
+          if (!question) { q.focus(); return; }
+          go.disabled = true; go.textContent = 'Думаю…'; out.textContent = '';
+          let msg, ok = false;
+          try {
+            const r = await fetch('/api/ask', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await authHeader()), body: JSON.stringify({ question: askNames(question, true), context: askContext() }) });
+            const j = await r.json().catch(() => ({}));
+            ok = !!j.ok;
+            msg = ok ? askNames(String(j.text).replace(/\*\*/g, ''), false) : (ASK_ERR[j.error] || 'Не вдалося отримати відповідь. Спробуйте пізніше.');
+          } catch (e) { msg = 'Немає зв\'язку з сервером. Перевірте інтернет.'; }
+          if (!m.isConnected) return;
+          const d = document.createElement('div'); if (ok) d.dataset.noi18n = ''; d.textContent = msg; out.appendChild(d);
+          go.disabled = false; go.textContent = 'Запитати';
+        };
+        setTimeout(() => q.focus(), 50);
+      };
+      document.addEventListener('click', e => { if (e.target.closest('[data-ask]')) openAsk(); });
+
       // Головна: головне число, борг, останні записи; решта — у «Детальніше»
       function recentRows() {
         const money = (n, sign) => sign + Number(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
@@ -5753,6 +5820,7 @@ const snapshotFlat = st => clone(flattenState(st));
         });
         const hero = document.querySelector('#g-hero .g-hero');
         if (hero && !hero.querySelector('.g-why')) hero.insertAdjacentHTML('beforeend', '<button type="button" class="g-why" data-why="left">Звідки це число?</button>');
+        if (hero && !hero.querySelector('[data-ask]')) hero.insertAdjacentHTML('beforeend', '<button type="button" class="g-why g-ask" data-ask>Запитати про бюджет</button>');
         const link = (host, k) => { if (host && !host.querySelector('.g-why')) host.insertAdjacentHTML('beforeend', `<button type="button" class="g-why" data-why="${k}">Звідки це число?</button>`); };
         link(document.querySelector('#balance-box > div'), 'debt');
         const cb = document.getElementById('card-balance'); link(cb && cb.parentElement.nextElementSibling, 'card');

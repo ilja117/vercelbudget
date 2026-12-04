@@ -308,9 +308,13 @@
     'Хто платив:': 'Paid by:',
     // v6.29
     'Один з вас переказав гроші іншому, щоб закрити борг': 'One of you sent money to the other to clear the debt',
+    // v6.30
+    'Особисте зі спільної картки': 'Personal from the shared card', 'З них у межах лімітів': 'Of which within limits', 'З них поза лімітами': 'Of which outside limits',
   };
 
   var P = [
+    [/^— (.+)$/, function (a, b) { var r = tr(b); return r === null ? null : '— ' + r; }],
+    [/^Поза лімітами витрачено (.+)$/, 'Spent outside limits: $1'], [/^(.+): понад ліміт$/, '$1: over the limit'],
     // v6.29: раніше за загальне «… з …»
     [/^лишилось (.+) з (.+)$/, '$1 left of $2'], [/^витрачено (.+) з (.+)$/, '$1 spent of $2'],
     [/^Не вдалося увійти\. Спробуйте ще раз\. \((.+)\)$/, 'Could not sign in. Try again. ($1)'],

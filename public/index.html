@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.27.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.28.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1555,7 +1555,7 @@ const snapshotFlat = st => clone(flattenState(st));
     }
     // v6.24: гроші на картці на кінець дня iso (записи з датою ≤ iso)
     function v4CardUntil(st, iso) {
-      const upTo = x => (x.date || '') <= iso;
+      const upTo = x => cardDateOf(st, x) <= iso;
       return v4Card(Object.assign({}, st, { contributions: (st.contributions || []).filter(upTo), expenses: (st.expenses || []).filter(upTo), personalExpenses: (st.personalExpenses || []).filter(upTo) }));
     }
     // Головне число (варіант А): скільки є на картці — залишок на початок періоду + цей період
@@ -1565,7 +1565,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const card = cur ? v4Card(state) : v4CardUntil(state, to);
       const startD = new Date(r.start); startD.setDate(startD.getDate() - 1);
       const carry = v4CardUntil(state, toLocalISO(startD));
-      return { card, carry, month: Math.round((card - carry) * 100) / 100, from };
+      return { card, carry, month: Math.round((card - carry) * 100) / 100, from, to };
     }
     // v6.25: остання дата запису, пов'язаного з партнером (записи не знають автора — беремо платника, власника, `by`)
     function lastRecordOf(st, k) {
@@ -1604,6 +1604,11 @@ const snapshotFlat = st => clone(flattenState(st));
     function v4Includer(st) {
       const S = (st.settings && st.settings.modelStart) || '';
       return x => (x.date || '') >= S || (x.paidOn || '') >= S;
+    }
+    // v6.28: коли запис змінив гроші на картці — старий рахунок, оплачений після «Облік з», рахується за датою оплати
+    function cardDateOf(st, x) {
+      const S = (st.settings && st.settings.modelStart) || '', d = x.date || '';
+      return d < S && (x.paidOn || '') >= S ? x.paidOn : d;
     }
 
     const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1728,9 +1733,9 @@ const snapshotFlat = st => clone(flattenState(st));
       rows.forEach(r => {
         const end = monthEnd(r.key);
         let bal = start;
-        (st.contributions || []).forEach(c => { if (inc(c) && (c.date || '') <= end) bal += c.amount; });
-        (st.expenses || []).forEach(e => { if (inc(e) && e.payer === 'card' && (e.date || '') <= end) bal -= e.amount; });
-        (st.personalExpenses || []).forEach(e => { if (inc(e) && e.fromCard && (e.date || '') <= end) bal -= e.amount; });
+        (st.contributions || []).forEach(c => { if (inc(c) && cardDateOf(st, c) <= end) bal += c.amount; });
+        (st.expenses || []).forEach(e => { if (inc(e) && e.payer === 'card' && cardDateOf(st, e) <= end) bal -= e.amount; });
+        (st.personalExpenses || []).forEach(e => { if (inc(e) && e.fromCard && cardDateOf(st, e) <= end) bal -= e.amount; });
         r.cardEnd = Math.round(bal * 100) / 100;
       });
       return rows;
@@ -2250,12 +2255,21 @@ const snapshotFlat = st => clone(flattenState(st));
       `).join('');
     }
 
+    // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
+    function limitSpentMap(items) {
+      const m = {}, add = (c, v) => { m[c] = (m[c] || 0) + (Number(v) || 0); };
+      items.forEach(x => {
+        if (x.kind !== 'savings') add(x.category, x.amount);
+        else if (x.cats) Object.keys(x.cats).forEach(c => add(c, x.cats[c]));
+      });
+      return m;
+    }
+
     function renderDashboardLimits() {
       const container = document.getElementById('dashboard-limits-container');
       if (!container) return;
       const cats = getCategories(), limits = state.settings.categoryLimits || {}, periodExpenses = filterByPeriod(state.expenses), curr = getCurrency();
-      const spentMap = {};
-      periodExpenses.forEach(e => { spentMap[e.category] = (spentMap[e.category] || 0) + e.amount; });
+      const spentMap = limitSpentMap(periodExpenses);
       const activeCats = cats.filter(c => limits[c] && limits[c] > 0);
 
       if (!activeCats.length) {
@@ -3138,8 +3152,7 @@ const snapshotFlat = st => clone(flattenState(st));
 
         const pCats = (state.personalCategories && state.personalCategories[k]) || ['Хобі', 'Догляд'];
         const pLimits = (state.personalCategoryLimits && state.personalCategoryLimits[k]) || {};
-        const pExpByCat = {};
-        d.pe.forEach(x => { pExpByCat[x.category] = (pExpByCat[x.category] || 0) + x.amount; });
+        const pExpByCat = limitSpentMap(d.pe);
 
         // Ліміти місячні: для свого періоду множимо на кількість повних місяців у ньому (щонайменше 1)
         const pr = personalRangeOf(k);
@@ -3865,9 +3878,12 @@ const snapshotFlat = st => clone(flattenState(st));
       const g = state.goals.find(x => x.id === id), inp = document.getElementById('gc-amt-' + id);
       const amt = inp ? parseFloat(inp.value) : 0;
       if (!g || !(amt > 0)) { showModal('Увага', 'Введіть суму внеску.'); return; }
-      g.current = Math.min(g.target, g.current + amt);
-      (g.history = g.history || []).push({ date: getTodayString(), partner: k, amount: amt });
-      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_sg_' + Date.now(), owner: k, date: getTodayString(), title: 'Внесок у спільну ціль: ' + g.title, amount: amt, category: 'Скарбничка', kind: 'savings' });
+      // v6.28: з особистого списується лише те, що лягло в ціль
+      const add = g.target > 0 ? Math.min(amt, Math.max(0, g.target - g.current)) : amt;
+      if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return; }
+      g.current += add;
+      (g.history = g.history || []).push({ date: getTodayString(), partner: k, amount: add });
+      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_sg_' + Date.now(), owner: k, date: getTodayString(), title: 'Внесок у спільну ціль: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
       saveToCloud(); renderAll();
     }
 
@@ -4146,13 +4162,13 @@ const snapshotFlat = st => clone(flattenState(st));
     }
 
     // --- залишки лімітів у ціль ---
-    function limitRemainder(scope) {
+    function limitRemainderByCat(scope) {
       const limits = scope === 'shared' ? (state.settings.categoryLimits || {}) : ((state.personalCategoryLimits || {})[scope] || {});
-      const items = scope === 'shared' ? filterByPeriod(state.expenses) : personalOf(scope).pe;
-      const spent = {};
-      items.filter(x => x.kind !== 'savings').forEach(x => { spent[x.category] = (spent[x.category] || 0) + x.amount; });
-      return Object.keys(limits).reduce((s, c) => s + Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)), 0);
+      const spent = limitSpentMap(scope === 'shared' ? filterByPeriod(state.expenses) : personalOf(scope).pe), out = {};
+      Object.keys(limits).forEach(c => { const v = Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)); if (v > 0) out[c] = v; });
+      return out;
     }
+    const limitRemainder = scope => { const r = limitRemainderByCat(scope); return Object.keys(r).reduce((s, c) => s + r[c], 0); };
     const sweepId = scope => 'sw_' + scope + '_' + monthRange().key;
 
     function renderSweep(scope, anchorId) {
@@ -4181,7 +4197,9 @@ const snapshotFlat = st => clone(flattenState(st));
       const src = scope === 'shared' ? 'зі спільної картки' : 'з вашого особистого бюджету';
       showConfirmModal('Перенести залишок?', `${fmtMoney(amount)} буде відкладено ${src} у ціль «${g.title}».`, () => {
         const id = sweepId(scope), today = getTodayString();
-        const rec = { id, date: dateInPeriod(), paidOn: today, title: 'Залишок лімітів → ' + g.title, amount, category: 'Скарбничка', kind: 'savings' };
+        // cats — залишок кожного ліміту, який цей перенос закриває (для підрахунку лімітів; гроші — amount)
+        const cats = limitRemainderByCat(scope);
+        const rec = { id, date: dateInPeriod(), paidOn: today, title: 'Залишок лімітів → ' + g.title, amount, category: 'Скарбничка', kind: 'savings', cats };
         if (scope === 'shared') state.expenses.push(Object.assign(rec, { payer: 'card' }));
         else (state.personalExpenses = state.personalExpenses || []).push(Object.assign(rec, { owner: scope }));
         g.current += amount;
@@ -4500,15 +4518,14 @@ const snapshotFlat = st => clone(flattenState(st));
         </div>` : '';
       // v5.6: бюджет місяця = внески на картку за місяць; витрати — усі спільні (з картки й зі своїх) плюс особисті з картки
       const sum = (a, f) => a.reduce((t, x) => t + (Number(x.amount) || 0), 0);
-      const budget = sum(filterByPeriod(state.contributions || [])), spentAll = sum(filterByPeriod(state.expenses)) + sum(filterByPeriod(state.personalExpenses || []).filter(e => e.fromCard));
+      const budget = sum(filterByPeriod(state.contributions || []).filter(c => c.from === 'p1' || c.from === 'p2')), spentAll = sum(filterByPeriod(state.expenses)) + sum(filterByPeriod(state.personalExpenses || []).filter(e => e.fromCard));
       // v6.24 (варіант А): велике число — гроші на картці; смужка — залишок з минулих + цей місяць; рядок — чи вистачає на ліміти
       const hm = heroMoney(), card = hm.card, has = budget || card || hm.carry;
       const heroLabel = !has ? 'Бюджет місяця' : card >= 0 ? 'Можна ще витратити' : 'Картка в мінусі';
       const seg = hm.carry >= 0 && hm.month >= 0 && card > 0
         ? `<div class="g-hero-split" aria-hidden="true">${hm.month > 0 ? `<span style="flex:${hm.month} 1 0;background:var(--g-ink)"></span>` : ''}${hm.carry > 0 ? `<span style="flex:${hm.carry} 1 0;background:color-mix(in srgb, var(--g-ink) 28%, transparent)"></span>` : ''}</div>` : '';
       const legend = `<p class="g-hero-sub g-hero-legend"><span><i style="background:var(--g-ink)"></i>з цього місяця:</span> <b>${hm.month < 0 ? '−' : ''}${fmtMoney(Math.abs(hm.month))}</b> · <span><i style="background:color-mix(in srgb, var(--g-ink) 28%, transparent)"></i>залишок з минулих:</span> <b>${hm.carry < 0 ? '−' : ''}${fmtMoney(Math.abs(hm.carry))}</b></p>`;
-      const limits = state.settings.categoryLimits || {}, spentCat = {};
-      filterByPeriod(state.expenses).filter(x => x.kind !== 'savings').forEach(x => { spentCat[x.category] = (spentCat[x.category] || 0) + x.amount; });
+      const limits = state.settings.categoryLimits || {}, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0);
       const limLine = !limLeft ? '' : card >= limLeft
         ? `<p class="g-hero-lim g-hero-lim-ok">За лімітами лишилось ${fmtMoney(limLeft)} — грошей вистачає</p>`
@@ -4529,8 +4546,7 @@ const snapshotFlat = st => clone(flattenState(st));
 
     // v5: ліміти категорій як кольорові цінники — зелений є запас, жовтий мало, червоний вичерпано
     function limitTagsHtml() {
-      const limits = state.settings.categoryLimits || {}, spent = {};
-      filterByPeriod(state.expenses).filter(x => x.kind !== 'savings').forEach(x => { spent[x.category] = (spent[x.category] || 0) + x.amount; });
+      const limits = state.settings.categoryLimits || {}, spent = limitSpentMap(filterByPeriod(state.expenses));
       const rows = Object.keys(limits).filter(c => Number(limits[c]) > 0).map(c => {
         const lim = Number(limits[c]), left = Math.round((lim - (spent[c] || 0)) * 100) / 100;
         return { c, lim, left, ratio: left / lim };
@@ -5584,21 +5600,27 @@ const snapshotFlat = st => clone(flattenState(st));
         const names = ['p1', 'p2'];
         let title = '', body = '', note = '';
         if (kind === 'left') {
-          const budget = sumOf(per), spent = sumOf(ex) + sumOf(pe);
-          // Розкладка великого числа — ті самі записи, що рахує картка (від «Облік з»); записи з пізнішою датою — окремим рядком
-          const hm = heroMoney(), inc = v4Includer(state), perI = per.filter(inc), fromCard = by(ex.filter(inc), 'card', 'payer') + sumOf(pe.filter(inc));
+          // v6.28: «Внесено» — лише внески партнерів; коригування звірки — окремим рядком; відкладене — окремо від витрат
+          const budget = sumOf(per.filter(c => names.indexOf(c.from) >= 0)), spent = sumOf(ex) + sumOf(pe);
+          const exS = ex.filter(e => e.kind === 'savings'), exN = ex.filter(e => e.kind !== 'savings');
+          // Розкладка великого числа — ті самі записи, що рахує картка (від «Облік з», за датою, коли гроші пішли з картки); записи з пізнішою датою — окремим рядком
+          const hm = heroMoney(), inc = v4Includer(state), inP = x => { const d = cardDateOf(state, x); return inc(x) && d >= hm.from && d <= hm.to; };
+          const perI = (state.contributions || []).filter(inP), adjI = by(perI, 'adj', 'from');
+          const fromCard = by((state.expenses || []).filter(inP), 'card', 'payer') + sumOf((state.personalExpenses || []).filter(e => e.fromCard).filter(inP));
           const ahead = Math.round((hm.card - hm.carry - sumOf(perI) + fromCard) * 100) / 100;
           title = 'Можна ще витратити';
           body = row('Було на картці на початку місяця (' + parseLocalDate(hm.from).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' }) + ')', fmtMoney(hm.carry))
             + row('Скинули на картку цього місяця', '+ ' + fmtMoney(sumOf(perI))) + names.map(k => sub(nameOf(k), fmtMoney(by(perI, k, 'from')))).join('')
+            + (adjI ? sub('Коригування (звірка з банком)', fmtMoney(adjI)) : '')
             + row('Витратили зі спільної картки', '− ' + fmtMoney(fromCard))
             + (ahead ? row('Записи з пізнішою датою', (ahead < 0 ? '− ' : '+ ') + fmtMoney(Math.abs(ahead))) : '')
             + row(hm.card >= 0 ? 'Є на картці зараз' : 'Картка в мінусі', fmtMoney(Math.abs(hm.card)), 'text-base')
             + '<div class="pt-3 text-xs text-slate-500">Підсумок місяця</div>'
             + row('Скинули на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
             + row('Витратили разом', '− ' + fmtMoney(spent))
-            + sub('Зі спільної картки', fmtMoney(by(ex, 'card', 'payer')))
-            + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(ex, k, 'payer')))).join('')
+            + sub('Зі спільної картки', fmtMoney(by(exN, 'card', 'payer')))
+            + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('')
+            + (sumOf(exS) ? sub('Відкладено в цілі', fmtMoney(sumOf(exS))) : '')
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
             + row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Перевитрата внесків цього місяця', fmtMoney(Math.abs(budget - spent)), 'text-base');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
@@ -5608,7 +5630,9 @@ const snapshotFlat = st => clone(flattenState(st));
           note = 'Це переказ на спільну картку, не зарплата. Зарплати записуються в «Особисте».';
         } else if (kind === 'expenses') {
           title = 'Спільні витрати';
-          body = row('Зі спільної картки', fmtMoney(by(ex, 'card', 'payer'))) + names.map(k => row('Зі своєї картки: ' + nameOf(k), fmtMoney(by(ex, k, 'payer')))).join('') + row('Разом за місяць', fmtMoney(sumOf(ex)), 'text-base');
+          const exN = ex.filter(e => e.kind !== 'savings'), sv = sumOf(ex) - sumOf(exN);
+          body = row('Зі спільної картки', fmtMoney(by(exN, 'card', 'payer'))) + names.map(k => row('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('') + row('Разом за місяць', fmtMoney(sumOf(exN)), 'text-base')
+            + (sv ? sub('Окремо відкладено в цілі (не входить у витрати)', fmtMoney(sv)) : '');
           note = 'Особисті покупки сюди не входять. Хто платив своєю карткою, потрапляє в «Хто кому винен».';
         } else if (kind === 'card') {
           const inR = v4Includer(state), c = (state.contributions || []).filter(inR), e = (state.expenses || []).filter(inR).filter(x => x.payer === 'card'), p = (state.personalExpenses || []).filter(inR).filter(x => x.fromCard);
@@ -6365,7 +6389,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const acted = () => Date.now() - lastAct < 8000;
 
       const sum = a => (a || []).reduce((t, x) => t + (Number(x.amount) || 0), 0);
-      const heroVal = () => { const b = sum(filterByPeriod(state.contributions || [])), m = heroMoney(); return { b: b || m.card || m.carry, left: m.card }; };
+      const heroVal = () => { const b = sum(filterByPeriod(state.contributions || []).filter(c => c.from === 'p1' || c.from === 'p2')), m = heroMoney(); return { b: b || m.card || m.carry, left: m.card }; };
       const reached = () => (state.goals || []).filter(g => g.target > 0 && g.current >= g.target).map(g => String(g.id));
       let prev = null, fills = {}, countRaf = 0;
 

@@ -308,8 +308,6 @@
     'Хто платив:': 'Paid by:',
     // v6.29
     'Один з вас переказав гроші іншому, щоб закрити борг': 'One of you sent money to the other to clear the debt',
-    // v6.30
-    'Запитати про бюджет': 'Ask about the budget', 'Ваше питання': 'Your question', 'Наприклад: скільки можна витрачати на день до кінця місяця?': 'For example: how much can we spend per day until the end of the month?', 'Скільки можна витрачати на день?': 'How much can we spend per day?', 'На що пішло найбільше?': 'What did we spend the most on?', 'Чи вкладаємося в ліміти?': 'Are we within our limits?', 'Запитати': 'Ask', 'Думаю…': 'Thinking…', 'Відповідає ШІ (Claude) за числами застосунку і може помилятися. Надсилаються лише суми, дати й категорії — без імен і коментарів.': 'Answers come from AI (Claude), based on the app\'s numbers, and may be wrong. Only amounts, dates and categories are sent — no names or notes.', 'ШІ ще не підключено: потрібен ключ ANTHROPIC_API_KEY у налаштуваннях Vercel.': 'AI isn\'t connected yet: add the ANTHROPIC_API_KEY key in the Vercel settings.', 'Увійдіть у застосунок, щоб питати ШІ.': 'Sign in to the app to ask the AI.', 'ШІ зараз зайнятий. Спробуйте за хвилину.': 'The AI is busy right now. Try again in a minute.', 'ШІ не відповів на це питання. Спробуйте сформулювати інакше.': 'The AI didn\'t answer this question. Try rephrasing it.', 'Не вдалося отримати відповідь. Спробуйте пізніше.': 'Couldn\'t get an answer. Try again later.', 'Немає зв\'язку з сервером. Перевірте інтернет.': 'Can\'t reach the server. Check your internet connection.',
   };
 
   var P = [
@@ -410,7 +408,7 @@
       var v = n.nodeValue;
       if (!CYR.test(v)) continue;
       var p = n.parentNode;
-      if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA' || (p.closest && p.closest('[data-noi18n]'))) continue;
+      if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA') continue;
       var t = v.trim(), r = tr(t);
       if (r !== null && r !== t) n.nodeValue = v.replace(t, r);
     }

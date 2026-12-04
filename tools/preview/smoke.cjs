@@ -10,7 +10,6 @@ const OPEN = {
   'Редагувати витрату': "state.expenses[0] && openEdit('expense', state.expenses[0].id)",
   'Редагувати внесок': "(state.contributions = state.contributions || []).length || state.contributions.push({ id: 'smoke1', date: getTodayString(), from: 'p1', amount: 100, note: '' }); openEdit('contribution', state.contributions[0].id)",
   'Повернення боргу': "settleBalance('partner')",
-  'Запитати про бюджет': "openAsk()",
 };
 (async () => {
   const b = await chromium.launch(); let bad = 0;

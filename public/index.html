@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.28.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.29.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -297,7 +297,7 @@
     .g-ltag-ok { background: var(--g-ok); } .g-ltag-warn { background: #FFD43B; } .g-ltag-bad { background: var(--g-bad); }
     .g-ltag-cat { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .g-ltag-sum { font-size: 22px; line-height: 1.15; }
-    .g-ltag-note { font-size: 11px; font-weight: 500; }
+    .g-ltag-note { font-size: 12px; font-weight: 500; line-height: 1.3; }
     .g-ptile { background: var(--g-card) !important; color: var(--g-ink) !important; }
     .g-chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .g-chip { position: relative; }
@@ -419,6 +419,9 @@
     html.g-seasons .g-dnav { border-bottom: 0; }
     html.g-seasons .g-sub { border-color: transparent; background: var(--g-card, #fff); box-shadow: var(--g-clay-sm); }
     html.g-seasons .g-sub[aria-pressed="true"], html.g-seasons .g-sub[aria-selected="true"] { background: var(--g-pop); color: var(--g-ink); }
+    /* v6.29: найвужчі телефони (320 px) — шапка без виходу за край */
+    @media (max-width: 359px) { #g-head-brand { min-width: 0; margin-right: 6px; } #g-head-brand > div:last-child { min-width: 0; } html #g-head-brand .g-brand { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px !important; } #g-head-tools { flex-shrink: 0; } #g-head-tools > * + * { margin-left: 4px !important; } #g-head-tools > button { width: 36px; height: 36px; } #app-logo { width: 34px; height: 34px; } .g-brand { font-size: 18px !important; } }
+    html.g-seasons.dark .g-sub[aria-pressed="true"], html.g-seasons.dark .g-sub[aria-selected="true"] { color: #111111; } /* v6.29: світле чорнило на жовтому — 1.2:1 */
     html.g-seasons .g-tab { border-radius: 22px; }
     html.g-seasons .g-tab[aria-current="page"] { box-shadow: var(--g-clay-sm); }
     html.g-seasons #g-fab { border: 0 !important; border-radius: 50% !important; box-shadow: var(--g-clay), 0 0 0 5px color-mix(in srgb, var(--g-pop) 35%, transparent) !important; }
@@ -606,7 +609,7 @@
   <!-- Шапка сайту -->
   <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/60 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center space-x-3">
+      <div id="g-head-brand" class="flex items-center space-x-3">
         <div id="app-logo" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 to-rose-400 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-pink-500/20 shrink-0">
           💕
         </div>
@@ -618,7 +621,7 @@
         </div>
       </div>
 
-      <div class="flex items-center space-x-2 sm:space-x-3">
+      <div id="g-head-tools" class="flex items-center space-x-2 sm:space-x-3">
         <div id="sync-status" class="text-[11px] sm:text-xs px-2.5 py-1.5 rounded-full font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
           <span class="hidden sm:inline">Підключення...</span>
@@ -707,7 +710,7 @@
       <!-- Блок Контроль лімітів (v5: переноситься в Записи → Витрати) -->
       <div id="g-limits-card" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3 sm:space-y-4">
         <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-          <span>🎯</span> Контроль лімітів за категоріями (План / Факт)
+          Ліміти за категоріями: скільки лишилось
         </h3>
         <div id="dashboard-limits-container" class="space-y-2.5 sm:space-y-3"></div>
       </div>
@@ -735,9 +738,9 @@
           <h3 class="text-base sm:text-lg font-bold">Спільна картка</h3>
           <span id="card-balance" class="text-lg sm:text-xl font-bold"></span>
         </div>
-        <p class="text-xs text-slate-500">Розрахунковий баланс. Раз на тиждень звіряйте його з банком: різниця запишеться одним записом, і дрібні покупки можна не вносити окремо.</p>
+        <p class="text-xs text-slate-500">Скільки має бути на картці за записами. Раз на тиждень звіряйте з банком: введіть суму з банку — різниця запишеться одним рядком, і дрібні покупки можна не вносити окремо.</p>
         <form onsubmit="reconcileCard(event)" class="flex gap-2">
-          <input type="number" step="any" id="card-actual" required placeholder="Фактичний баланс у банку" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
+          <input type="number" step="any" id="card-actual" required placeholder="Сума на картці в банку" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
           <button type="submit" class="shrink-0 px-4 rounded-xl border text-sm font-semibold min-h-[44px]">Звірити</button>
         </form>
       </div>
@@ -826,7 +829,7 @@
         <p class="text-xs text-slate-500 mb-3 sm:mb-4">Платежі, відкладання в ціль, кредити, зарплати та щомісячні внески на картку. Кожен платіж проводиться одним натисканням.</p>
         <form id="rec-form" onsubmit="addRecurring(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Тип</label><select id="rec-kind" onchange="onRecKindChange()" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
-            <option value="expense">📉 Платіж</option><option value="savings">💎 Відкладання в ціль</option><option value="debt">💳 Кредит / борг</option>
+            <option value="expense">📉 Платіж</option><option value="savings">💎 Відкладання в ціль</option><option value="debt">💳 Кредит у банку</option>
             <option value="income">💰 Дохід (зарплата)</option><option value="contribution">🏦 Внесок на картку</option></select></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Назва</label><input type="text" id="rec-title" required placeholder="Оренда, зарплата..." class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Сума (<span class="currency-symbol">₴</span>)</label><input type="number" id="rec-amount" min="0.01" step="any" inputmode="decimal" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
@@ -873,11 +876,11 @@
       </details>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
         <h3 class="text-base sm:text-lg font-bold mb-1">⚖️ Хто кому винен</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-4">Скільки кожен фактично заплатив за спільне: зі своєї картки, а витрати зі спільної — у пропорції внесків на неї. Це порівнюється з вашою часткою витрат. Гроші, що ще лежать на картці, борг не створюють.</p>
+        <p class="text-xs sm:text-sm text-slate-500 mb-4">Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.</p>
         <div id="balance-box"></div>
       </div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-        <h3 class="text-base sm:text-lg font-bold mb-3">🧾 Історія переказів між вами</h3>
+        <h3 class="text-base sm:text-lg font-bold mb-3">Повернення боргу</h3>
         <div id="settlement-history"></div>
       </div>
     </section>
@@ -887,12 +890,12 @@
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-base sm:text-lg font-bold">📊 Спільні витрати та внески</h3>
-          <select id="an-range" onchange="renderAnalytics()" class="p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs"><option value="6">6 місяців</option><option value="12">12 місяців</option></select>
+          <select id="an-range" aria-label="За який час" onchange="renderAnalytics()" class="p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs"><option value="6">6 місяців</option><option value="12">12 місяців</option></select>
         </div>
         <div class="relative h-64"><canvas id="an-trend"></canvas></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Баланс картки на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
+        <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Залишок на картці на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">📈 Категорії: цей місяць проти минулого</h3><div id="an-growth" class="overflow-x-auto"></div></div>
       </div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">🗓️ Підсумки за місяцями</h3><div class="overflow-x-auto"><table id="an-table" class="w-full text-sm"></table></div></div>
@@ -900,7 +903,7 @@
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <h3 class="text-base font-bold">📤 Експорт і звіт</h3>
         <div class="flex flex-wrap items-center gap-2">
-          <select id="ex-period" class="p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm min-h-[44px]">
+          <select id="ex-period" aria-label="Період для вивантаження" class="p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm min-h-[44px]">
             <option value="month">Вибраний місяць</option><option value="prev">Попередній місяць</option><option value="year">Рік вибраного місяця</option><option value="all">Увесь час</option></select>
           <button onclick="exportCSV()" class="px-4 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] border">CSV</button>
           <button onclick="exportXLSX()" class="px-4 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] border">Excel</button>
@@ -1049,22 +1052,24 @@
               </select>
             </div>
               <div>
-                <label id="pct-label-p1" class="block text-xs font-medium mb-1.5">Частка партнера 1, %</label>
+                <label id="pct-label-p1" for="settings-p1-pct" class="block text-xs font-medium mb-1.5">Частка партнера 1, %</label>
                 <input type="number" id="settings-p1-pct" min="0" max="100" step="1" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
-                <p id="pct-view-p2" class="text-[11px] text-slate-500 mt-1"></p>
+                <p id="pct-view-p2" class="text-xs text-slate-500 mt-1"></p>
               </div>
               <div>
-                <label class="block text-xs font-medium mb-1.5">Скільки було на картці на старті</label>
+                <label class="block text-xs font-medium mb-1.5" for="settings-card-start">Скільки було на спільній картці в день старту</label>
                 <input type="number" step="any" id="settings-card-start" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
+                <p class="text-xs text-slate-500 mt-1">Сума з банку на дату нижче — щоб «Можна ще витратити» збігалося з карткою.</p>
               </div>
               <div>
-                <label class="block text-xs font-medium mb-1.5">Рахувати борги з дати</label>
+                <label class="block text-xs font-medium mb-1.5" for="settings-model-start">Рахувати з дати</label>
                 <input type="date" id="settings-model-start" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
+                <p class="text-xs text-slate-500 mt-1">Записи до цієї дати не впливають ні на борг, ні на суму на картці.</p>
               </div>
               <div>
                 <label class="block text-xs font-medium mb-1.5" for="settings-month-start">Місяць бюджету починається з дня</label>
                 <input type="number" id="settings-month-start" min="1" max="28" step="1" inputmode="numeric" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
-                <p class="text-[12px] text-slate-500 mt-1">Наприклад, 6: «Листопад» — це 6 листопада – 5 грудня. 1 — звичайний календарний місяць.</p>
+                <p class="text-xs text-slate-500 mt-1">Наприклад, 6: «Листопад» — це 6 листопада – 5 грудня. 1 — звичайний календарний місяць.</p>
               </div>
           </div>
           <div class="flex justify-end">
@@ -1076,13 +1081,13 @@
       <div id="set-cats" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-4">
         <div class="flex justify-between items-center">
           <h3 class="text-base sm:text-lg font-bold">🏷️ Категорії витрат</h3>
-          <button onclick="resetCategoriesToDefault()" class="text-xs text-pink-600 hover:underline">Відновити типові</button>
         </div>
         <form onsubmit="addCategory(event)" class="flex gap-2.5">
-          <input type="text" id="new-category-input" required placeholder="Нова категорія..." class="flex-1 p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
+          <input type="text" id="new-category-input" required placeholder="Нова категорія..." aria-label="Нова категорія" class="flex-1 p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm">
           <button type="submit" class="bg-slate-800 text-white font-medium py-3 sm:py-2.5 px-5 rounded-xl text-sm shrink-0 min-h-[48px] sm:min-h-[40px]">+ Додати</button>
         </form>
         <div id="settings-categories-list" class="flex flex-wrap gap-2 pt-1"></div>
+        <button type="button" onclick="resetCategoriesToDefault()" class="text-sm text-pink-600 underline underline-offset-2 min-h-[44px]">Відновити типові категорії</button>
       </div>
 
       <div id="set-autobk" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-4">
@@ -1162,10 +1167,10 @@
   </div>
 
   <!-- Модальне вікно -->
-  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200 px-4">
-    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl max-w-md w-full mx-auto transform scale-95 transition-transform duration-200" id="modal-box">
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[80] flex items-center justify-center hidden opacity-0 transition-opacity duration-200 px-4">
+    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl max-w-md w-full mx-auto transform scale-95 transition-transform duration-200" id="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
       <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Сповіщення</h3>
-      <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6">Текст...</p>
+      <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
       <div id="modal-actions" class="flex justify-end gap-3">
         <button id="modal-cancel-btn" onclick="closeModal()" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition min-h-[44px]">Скасувати</button>
         <button id="modal-confirm-btn" onclick="closeModal()" class="bg-pink-500 hover:bg-pink-600 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition min-h-[44px]">Зрозуміло</button>
@@ -1517,7 +1522,7 @@ const snapshotFlat = st => clone(flattenState(st));
     // Особистий запис: з картки, зі своїх або оплачений партнером (paidBy)
     function persRec(rec, owner, payer) {
       if (payer === 'card') return Object.assign(rec, { owner, fromCard: true, title: rec.title + ' (з картки)' });
-      if ((payer === 'p1' || payer === 'p2') && payer !== owner) return Object.assign(rec, { owner, fromCard: false, paidBy: payer, title: rec.title + ' (платив(ла) ' + nameOf(payer) + ')' });
+      if ((payer === 'p1' || payer === 'p2') && payer !== owner) return Object.assign(rec, { owner, fromCard: false, paidBy: payer, title: rec.title + ' (оплата: ' + nameOf(payer) + ')' });
       return Object.assign(rec, { owner, fromCard: false });
     }
     function v4Balance(st) {
@@ -1592,7 +1597,7 @@ const snapshotFlat = st => clone(flattenState(st));
         const last = lastRecordOf(state, k);
         const days = last ? Math.round((parseLocalDate(today) - parseLocalDate(last)) / 864e5) : null;
         if (last && days < STALE_DAYS) return '';
-        return `<p class="g-hero-stale">${ICON('alert', 16)}<span>${last ? `${esc(nameOf(k))} нічого не записував(ла) ${days} ${dn(days)} — залишок і ліміти можуть бути неточні.` : `${esc(nameOf(k))} ще нічого не записував(ла) — залишок і ліміти можуть бути неточні.`}</span></p>`;
+        return `<p class="g-hero-stale">${ICON('alert', 16)}<span>${last ? `${esc(nameOf(k))}: нових записів немає вже ${days} ${dn(days)} — залишок і ліміти можуть бути неточні.` : `${esc(nameOf(k))}: записів ще немає — залишок і ліміти можуть бути неточні.`}</span></p>`;
       }).join('');
     }
 
@@ -1944,7 +1949,7 @@ const snapshotFlat = st => clone(flattenState(st));
     // v6.15.2: пояснення з причиною (повтори — у attachMain)
     async function showAccessDenied() {
       const u = authApi() && authApi().currentUser;
-      const notListed = () => showModal('Немає доступу до бази', 'Цей акаунт ще не додано до списку дозволених. У Firebase Console → Realtime Database → Data створіть запис members/' + (u ? u.uid : '<UID>') + ' зі значенням true.');
+      const notListed = () => showModal('Немає доступу до бази', 'Цей акаунт ще не має доступу до ваших даних. Той, хто налаштовував застосунок, має додати його: Firebase Console → Realtime Database → Data → members/' + (u ? u.uid : '<UID>') + ' = true.');
       if (!u) return notListed();
       const code = e => String((e && (e.code || e.message)) || e);
       try { await u.getIdToken(true); }
@@ -2081,6 +2086,10 @@ const snapshotFlat = st => clone(flattenState(st));
       if (!t) {
         t = document.createElement('div');
         t.id = 'undo-toast';
+        t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+        // v6.29: поки палець чи фокус на повідомленні — не ховати
+        const hold = () => clearTimeout(undoTimer), go = () => { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 4000); };
+        t.addEventListener('mouseenter', hold); t.addEventListener('focusin', hold); t.addEventListener('mouseleave', go); t.addEventListener('focusout', go);
         t.className = 'fixed bottom-24 sm:bottom-6 z-[60] items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm shadow-xl';
         // по центру без transform (його перебиває анімація появи); довга назва не виштовхує кнопку за екран
         t.style.cssText = 'left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px)';
@@ -2091,7 +2100,7 @@ const snapshotFlat = st => clone(flattenState(st));
       t.lastChild.onclick = () => { applyFlatToState(state, touched); saveToCloud(); renderAll(); hideUndo(); };
       t.style.display = 'flex';
       clearTimeout(undoTimer);
-      undoTimer = setTimeout(hideUndo, 7000);
+      undoTimer = setTimeout(hideUndo, 10000);
     }
     function installUndo() {
       ['deleteIncome', 'deleteExpense', 'deleteFixedExpense', 'deleteGoal', 'deletePersonal', 'deletePersonalGoal', 'deletePersonalFixed',
@@ -2123,7 +2132,7 @@ const snapshotFlat = st => clone(flattenState(st));
           <div><div class="font-medium">${esc(slotName(x.from))} → ${esc(slotName(x.to))}</div><div class="text-xs text-slate-500">${dayLabel(x.date)} · ${esc(String(x.periodKey).split(':')[1] || '')}</div></div>
           <div class="flex items-center gap-3"><span class="font-semibold">${x.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
             <button type="button" onclick="deleteSettlement('${x.id}')" class="text-rose-500 text-xs font-medium min-h-[36px] px-2">Скасувати</button></div>
-        </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-3">Підтверджених розрахунків ще немає</p>';
+        </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
     }
 
     // --- v4.3: перевірка введення у всіх формах ---
@@ -2246,7 +2255,7 @@ const snapshotFlat = st => clone(flattenState(st));
         <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/50 space-y-1.5">
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">${esc(cat)}</label>
           <div class="flex items-center gap-2">
-            <input type="number" min="0" value="${limits[cat] || ''}" placeholder="Без ліміту" 
+            <input type="number" min="0" value="${limits[cat] || ''}" placeholder="Без ліміту" aria-label="Ліміт: ${esc(cat)}"
               onchange="updateCategoryLimit('${esc(cat)}', this.value)" 
               class="w-full p-2.5 rounded-lg border bg-white dark:bg-slate-900 text-xs">
             <span class="text-xs text-slate-500">${curr}</span>
@@ -2278,16 +2287,19 @@ const snapshotFlat = st => clone(flattenState(st));
       }
 
       container.innerHTML = activeCats.map(cat => {
-        const limit = Math.round(limits[cat] * (currentPeriod.type === 'week' ? 12 / 52 : 1)), spent = spentMap[cat] || 0, pct = Math.min(100, Math.round((spent / limit) * 100));
-        let barColor = 'bg-emerald-500', badgeBg = 'bg-emerald-100 text-emerald-800', statusText = 'У нормі';
-        if (spent > limit) { barColor = 'bg-rose-500'; badgeBg = 'bg-rose-100 text-rose-800'; statusText = 'Перевищено!'; }
-        else if (pct >= 80) { barColor = 'bg-amber-500'; badgeBg = 'bg-amber-100 text-amber-800'; statusText = 'Близько'; }
+        const limit = Math.round(limits[cat] * (currentPeriod.type === 'week' ? 12 / 52 : 1)), spent = Math.round((spentMap[cat] || 0) * 100) / 100, pct = Math.min(100, Math.round((spent / limit) * 100));
+        // v6.29: ті самі пороги й слова, що в цінниках на головній (мало — лишилось ≤ 20%)
+        const left = limit - spent;
+        let barColor = 'bg-emerald-500', badgeBg = 'bg-emerald-100 text-emerald-800', statusText = 'Є запас';
+        if (left < 0) { barColor = 'bg-rose-500'; badgeBg = 'bg-rose-100 text-rose-800'; statusText = 'Понад ліміт'; }
+        else if (left === 0) { barColor = 'bg-rose-500'; badgeBg = 'bg-rose-100 text-rose-800'; statusText = 'Вичерпано'; }
+        else if (left / limit <= 0.2) { barColor = 'bg-amber-500'; badgeBg = 'bg-amber-100 text-amber-800'; statusText = 'Мало лишилось'; }
         return `
           <div class="space-y-1.5 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40">
             <div class="flex justify-between items-center text-xs">
               <span class="font-bold">${esc(cat)}</span>
               <div class="flex items-center gap-2">
-                <span class="text-slate-500">${spent.toLocaleString(APP_LOCALE)} / ${limit.toLocaleString(APP_LOCALE)} ${curr} (${pct}%)</span>
+                <span class="text-slate-500">${left > 0 ? 'лишилось ' + fmtMoney(left) + ' з ' + fmtMoney(limit) : 'витрачено ' + fmtMoney(spent) + ' з ' + fmtMoney(limit)}</span>
                 <span class="px-2 py-0.5 rounded-md font-semibold ${badgeBg}">${statusText}</span>
               </div>
             </div>
@@ -2411,14 +2423,15 @@ const snapshotFlat = st => clone(flattenState(st));
       e.target.reset();
     }
 
-    function depositToPersonalGoal(k, goalId, amount) {
+    function depositToPersonalGoal(k, goalId, amount, date) {
       const g = state.goals.find(x => x.id === goalId && x.scope === k);
       if (!g) return;
       const add = Math.min(amount, Math.max(0, g.target - g.current));
-      if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return; }
+      if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return 0; }
       g.current += add;
-      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_goal_' + Date.now(), owner: k, date: getTodayString(), title: 'Внесок до цілі: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
+      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_goal_' + Date.now(), owner: k, date: date || getTodayString(), title: 'Внесок до цілі: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
       saveToCloud(); renderAll();
+      return add;
     }
 
     function deletePersonalGoal(k, goalId) {
@@ -2428,11 +2441,15 @@ const snapshotFlat = st => clone(flattenState(st));
 
     function transferFreeBalanceToGoal(k, goalId) {
       const d = personalOf(k);
-      const free = Math.min(d.left, d.total);
-      if (free <= 0) { showModal('Увага', 'Залишок не є позитивним для переказу!'); return; }
-      const amt = Math.round(free);
-      depositToPersonalGoal(k, goalId, amt);
-      showModal('Успіх', 'Залишок внесено до цілі та списано з вільного балансу.');
+      // v6.29: не більше, ніж вільно зараз — гроші минулого місяця вже перенесені в поточний
+      const off = currentPeriod.offset;
+      currentPeriod.offset = 0; const nowTotal = personalOf(k).total; currentPeriod.offset = off;
+      const free = Math.min(d.left, d.total, nowTotal);
+      if (free < 1) { showModal('Нічого відкладати', 'Вільного залишку за цей період немає.'); return; }
+      // v6.29: запис — у вибраному періоді (залишок рахувався саме за нього), а не сьогоднішньою датою
+      const added = depositToPersonalGoal(k, goalId, Math.floor(free), personalRangeOf(k) ? getTodayString() : dateInPeriod());
+      const g = (state.goals || []).find(x => x.id === goalId);
+      if (added > 0) showModal('Відкладено', `${fmtMoney(added)} відкладено в ціль «${g ? g.title : ''}». «Вільний залишок» зменшився на цю суму.`);
     }
 
     function markPersonalFixedPaid(k, fxId) {
@@ -2799,7 +2816,7 @@ const snapshotFlat = st => clone(flattenState(st));
               </div>
             </div>
             <div class="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-800 text-xs">
-              <span class="text-slate-500">Платник: ${formatPartnerBadge(e.payer)} (${getSplitName(e.split)})</span>
+              <span class="text-slate-500">Хто платив: ${formatPartnerBadge(e.payer)} · ділимо ${getSplitName(e.split)}</span>
               <span class="flex gap-3"><button onclick="openEdit('expense', '${e.id}')" class="text-pink-600 font-medium">Редагувати</button></span>
             </div>
           </div>
@@ -3022,7 +3039,8 @@ const snapshotFlat = st => clone(flattenState(st));
       const totalExp = sumBy(periodExpenses, e => e.amount);
       const { periodKey } = getPeriodRange();
       const rowCls = 'border-b border-slate-100 dark:border-slate-800/60';
-      const emptyMsg = '<p class="text-center text-slate-400 text-xs py-4">Немає записів</p>';
+      const emptyExp = '<p class="text-center text-slate-500 text-xs py-4">Витрат за цей період немає. Додати: «+» → «Витратили гроші» → «Особисте».</p>';
+      const emptyInc = '<p class="text-center text-slate-500 text-xs py-4">Доходів за цей період немає. Додати: «+» → «Отримали гроші».</p>';
 
       ['p1', 'p2'].forEach(k => {
         const head = document.getElementById(`pp-${k}-head`);
@@ -3046,13 +3064,13 @@ const snapshotFlat = st => clone(flattenState(st));
                 <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white">${name}</h2>
 
               </div>
-              <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Мій дохід мінус внесок у спільне, витрати й відкладене</p>
+              <p class="text-xs text-slate-500 mt-0.5">Особисті гроші: дохід мінус те, що пішло у спільне, витрати й відкладене</p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
 
             ${pinOf(k) ? `<button onclick="lockPartner('${k}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/60 transition">🔒 Заблокувати</button>` : ''}
-            <button type="button" onclick="togglePersonalSetup('${k}')" aria-expanded="${!!ppSetupOpen[k]}" aria-controls="pp-${k}-setup" class="px-3 py-2 rounded-xl text-xs font-semibold border min-h-[40px]">${ppSetupOpen[k] ? 'Готово' : 'Налаштувати'}</button>
+            <button type="button" onclick="togglePersonalSetup('${k}')" aria-expanded="${!!ppSetupOpen[k]}" aria-controls="pp-${k}-setup" class="px-3 py-2 rounded-xl text-xs font-semibold border min-h-[40px]">${ppSetupOpen[k] ? 'Готово' : 'Налаштування'}</button>
           </div>
         `;
         const pinBox = document.getElementById(`pp-${k}-pin`);
@@ -3083,16 +3101,16 @@ const snapshotFlat = st => clone(flattenState(st));
 
         const kpi = (label, val, sub, cls = 'text-slate-900 dark:text-white') => `
           <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-5 rounded-2xl border shadow-xs">
-            <div class="text-slate-500 text-[11px] sm:text-xs font-medium">${label}</div>
+            <div class="text-slate-500 text-xs font-medium">${label}</div>
             <h3 class="text-lg sm:text-2xl font-bold mt-1.5 sm:mt-2 ${cls}">${val}</h3>
-            <p class="text-[11px] text-slate-400 mt-1">${sub}</p>
+            <p class="text-xs text-slate-500 mt-1">${sub}</p>
           </div>`;
         const rate = d.income > 0 ? Math.round(d.left / d.income * 100) : 0;
         document.getElementById(`pp-${k}-kpi`).innerHTML = `
           <div class="g-hero" style="grid-column:1/-1">
             <div class="g-hero-label">Вільний залишок</div>
             <div class="g-num ${d.total < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.total)}</div>
-            ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих:' : 'залишок з минулих:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
+            ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих місяців:' : 'залишок з минулих місяців:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
             <p class="g-hero-sub">відкладено ${f(d.saved)}</p>
             ${personalAnchorHtml(k)}
           </div>
@@ -3121,7 +3139,7 @@ const snapshotFlat = st => clone(flattenState(st));
                 </div>
                 ${goalPlanHtml(g)}<div class="flex justify-end gap-2 text-[11px]">
                   <button onclick="depositToPersonalGoal('${k}', '${g.id}', 500)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border text-slate-700 dark:text-slate-300">+500 ${curr}</button>
-                  <button onclick="transferFreeBalanceToGoal('${k}', '${g.id}')" class="px-2.5 py-1.5 rounded-lg bg-pink-500 text-white font-semibold">Внести залишок</button>
+                  <button onclick="transferFreeBalanceToGoal('${k}', '${g.id}')" class="px-2.5 py-1.5 rounded-lg bg-pink-500 text-white font-semibold">Відкласти залишок</button>
                 </div>
               </div>
             `;
@@ -3167,18 +3185,18 @@ const snapshotFlat = st => clone(flattenState(st));
               <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 space-y-1.5">
                 <div class="flex justify-between items-center text-xs">
                   <span class="font-semibold text-slate-700 dark:text-slate-300">${esc(cat)}</span>
-                  <button onclick="deletePersonalCategory('${k}', '${esc(cat)}')" class="text-slate-400 hover:text-rose-500 text-xs">✕</button>
+                  <button type="button" onclick="deletePersonalCategory('${k}', '${esc(cat)}')" class="text-slate-400 hover:text-rose-500 text-xs min-w-[32px] min-h-[32px]" aria-label="Видалити категорію ${esc(cat)}">✕</button>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <input type="number" min="0" value="${lim || ''}" placeholder="Ліміт ${curr}" 
+                  <input type="number" min="0" value="${lim || ''}" placeholder="Ліміт ${curr}" aria-label="Ліміт на місяць: ${esc(cat)}"
                     onchange="updatePersonalCategoryLimit('${k}', '${esc(cat)}', this.value)" 
                     class="w-full p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">
                 </div>
                 ${lim > 0 ? `
                   <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
-                    <div class="${spent > limP ? 'bg-rose-500' : 'bg-emerald-500'} h-full transition-all" style="width: ${pct}%"></div>
+                    <div class="${spent >= limP ? 'bg-rose-500' : limP - spent <= limP * 0.2 ? 'bg-amber-500' : 'bg-emerald-500'} h-full transition-all" style="width: ${pct}%"></div>
                   </div>
-                  <div class="text-[10px] text-slate-400 text-right">${spent} / ${limP} ${curr}</div>
+                  <div class="text-xs text-slate-500 text-right">${spent > limP ? 'понад ліміт на ' + fmtMoney(spent - limP) : spent === limP ? 'вичерпано' : 'лишилось ' + fmtMoney(limP - spent) + ' з ' + fmtMoney(limP)}</div>
                 ` : ''}
               </div>
             `;
@@ -3197,8 +3215,8 @@ const snapshotFlat = st => clone(flattenState(st));
         const ownRows = d.pi.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)}</td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td class="text-right"><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></td></tr>`);
         const allInc = sharedRows.concat(ownRows);
 
-        document.getElementById(`pp-${k}-inc-body`).innerHTML = allInc.length ? allInc.join('') : emptyMsg;
-        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></div></div>`).join('') : emptyMsg;
+        document.getElementById(`pp-${k}-inc-body`).innerHTML = allInc.length ? allInc.join('') : emptyInc;
+        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
 
         const pe = applyListFilter(listFilters.pexp[k], d.pe);
         toolbarSummary('pexp:' + k, pe, d.pe, curr);
@@ -3210,7 +3228,7 @@ const snapshotFlat = st => clone(flattenState(st));
             <td class="py-3 font-semibold text-rose-600">-${x.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
             <td class="py-3 text-right"><button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></td>
           </tr>`);
-        document.getElementById(`pp-${k}-exp-body`).innerHTML = allExp.length ? allExp.join('') : emptyMsg;
+        document.getElementById(`pp-${k}-exp-body`).innerHTML = allExp.length ? allExp.join('') : emptyExp;
 
         document.getElementById(`pp-${k}-exp-mob`).innerHTML = pe.length ? pe.map(x => `
           <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs">
@@ -3224,7 +3242,7 @@ const snapshotFlat = st => clone(flattenState(st));
               <button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button>
             </div>
           </div>
-        `).join('') : emptyMsg;
+        `).join('') : emptyExp;
 
         const byCat = {}; d.pe.forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + x.amount; });
         const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
@@ -3561,10 +3579,10 @@ const snapshotFlat = st => clone(flattenState(st));
       el.dataset.toolbar = kind + (slot ? ':' + slot : '');
       const c = 'p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs min-h-[40px]';
       el.innerHTML = `
-        <input type="search" data-k="q" placeholder="Пошук…" class="${c} flex-1 min-w-[140px]">
-        <select data-k="sort" class="${c}"><option value="new">Новіші</option><option value="old">Старіші</option><option value="big">Сума ↓</option><option value="small">Сума ↑</option></select>
-        ${kind !== 'incomes' ? `<select data-k="cat" class="${c}"></select>` : ''}
-        ${slot ? '' : `<select data-k="who" class="${c}"></select>`}
+        <input type="search" data-k="q" placeholder="Пошук…" aria-label="Пошук у записах" class="${c} flex-1 min-w-[140px]">
+        <select data-k="sort" aria-label="Порядок" class="${c}"><option value="new">Новіші</option><option value="old">Старіші</option><option value="big">Сума ↓</option><option value="small">Сума ↑</option></select>
+        ${kind !== 'incomes' ? `<select data-k="cat" aria-label="Категорія" class="${c}"></select>` : ''}
+        ${slot ? '' : `<select data-k="who" aria-label="Хто платив" class="${c}"></select>`}
         <span data-k="sum" class="w-full text-[11px] text-slate-500"></span>`;
       let t = null;
       el.addEventListener('input', e => {
@@ -3723,13 +3741,13 @@ const snapshotFlat = st => clone(flattenState(st));
       const actual = parseFloat(document.getElementById('card-actual').value);
       if (!isFinite(actual)) return;
       const diff = Math.round((actual - v4Card(state)) * 100) / 100;
-      if (Math.abs(diff) < 1) { showModal('Збігається', 'Розрахунковий баланс збігається з банком.'); return; }
+      if (Math.abs(diff) < 1) { showModal('Збігається', 'Сума на картці збігається з банком — записувати нічого не треба.'); return; }
       const cats = state.settings.categories || [];
       const cat = cats.indexOf('Інше') >= 0 ? 'Інше' : (cats[0] || 'Інше');
       const msg = diff < 0
-        ? `На картці на ${fmtMoney(-diff)} менше, ніж записано. Різницю буде додано як спільну витрату «Дрібні покупки» з картки.`
-        : `На картці на ${fmtMoney(diff)} більше, ніж записано. Різницю буде додано як коригування балансу.`;
-      showConfirmModal('Звірити баланс?', msg, () => {
+        ? `У банку на ${fmtMoney(-diff)} менше, ніж записано. Різницю запишемо як спільну витрату «Дрібні покупки (звірка)» зі спільної картки.`
+        : `У банку на ${fmtMoney(diff)} більше, ніж записано. Різницю запишемо окремим рядком «Коригування (звірка з банком)».`;
+      showConfirmModal('Звірити з банком?', msg, () => {
         if (diff < 0) state.expenses.push({ id: 'rc_' + Date.now(), date: getTodayString(), title: 'Дрібні покупки (звірка)', category: cat, payer: 'card', amount: -diff });
         else (state.contributions = state.contributions || []).push({ id: 'rc_' + Date.now(), date: getTodayString(), from: 'adj', amount: diff, note: 'Коригування балансу (звірка)' });
         document.getElementById('card-actual').value = '';
@@ -3751,11 +3769,13 @@ const snapshotFlat = st => clone(flattenState(st));
       };
       box.innerHTML = `
         <div class="p-4 sm:p-5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-3">
-          <div class="text-lg sm:text-xl font-bold">${s.debtor ? `${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}` : '✓ Ви квити'}</div>
+          <div class="text-lg sm:text-xl font-bold">${s.debtor ? `${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}` : '✓ Боргу немає'}</div>
           <div>${row('p1')}${row('p2')}</div>
-          <div class="text-xs text-slate-500">Облік з ${esc(state.settings.modelStart || '')} · частки ${pct1}/${100 - pct1} · картка: ${fmtMoney(v4Card(state))}</div>
-          ${s.debtor ? `<div class="flex flex-col sm:flex-row gap-2 pt-1">
-            <button onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Переказ для ${esc(nameOf(s.creditor))}: ${fmtMoney(s.toPartner)}</button>
+          ${s.debtor ? `<p class="text-sm">${esc(nameOf(s.debtor))}: заплачено ${fmtMoney(b.put[s.debtor])} при частці ${fmtMoney(b.T * (s.debtor === 'p1' ? b.pct1 : 1 - b.pct1))} — бракує ${fmtMoney(s.toPartner)}.</p>` : ''}
+          <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'} · частки ${pct1}/${100 - pct1} · на картці: ${fmtMoney(v4Card(state))}</div>
+          ${s.debtor ? `<div class="flex flex-col gap-1.5 pt-1">
+            <button type="button" onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>
+            <p class="text-xs text-slate-500">Натисніть, коли ${esc(nameOf(s.debtor))} перекаже ці гроші партнеру.</p>
           </div>` : ''}
         </div>`;
     }
@@ -3763,8 +3783,8 @@ const snapshotFlat = st => clone(flattenState(st));
     function settleBalance(mode) {
       const s = v4Settle(v4Balance(state));
       if (!s.debtor) return;
-      const text = `${nameOf(s.debtor)} переказує ${fmtMoney(s.toPartner)} для ${nameOf(s.creditor)}.`;
-      showConfirmModal('Записати вирівнювання?', text + ' Баланс стане рівним.', () => {
+      const text = `${nameOf(s.debtor)} → ${nameOf(s.creditor)}: ${fmtMoney(s.toPartner)}. Після цього боргу не буде.`;
+      showConfirmModal('Записати повернення боргу?', text, () => {
         (state.settlements = state.settlements || []).push({ id: 'st_' + Date.now(), date: getTodayString(), from: s.debtor, to: s.creditor, amount: s.toPartner });
         saveToCloud(); renderAll();
       }, 'Записати');
@@ -3812,14 +3832,14 @@ const snapshotFlat = st => clone(flattenState(st));
     function personalAnchorHtml(k) {
       const a = personalAnchorOf(k), cur = getCurrency(), dt = iso => parseLocalDate(iso).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' });
       const line = a ? `<p class="g-hero-sub">Звірено з карткою ${dt(a.date)}: <b>${Math.round(a.amount).toLocaleString(APP_LOCALE)} ${cur}</b></p>` : '';
-      if (!anchorOpen[k]) return line + `<button type="button" class="g-btn-sm" style="margin-top:10px" onclick="togglePersonalAnchor('${k}')">Звірити з карткою</button>`;
+      if (!anchorOpen[k]) return line + `<button type="button" class="g-btn-sm" style="margin-top:10px" onclick="togglePersonalAnchor('${k}')">Звірити зі своєю карткою</button><p class="g-hero-sub" style="margin-top:6px;opacity:.8">Якщо число не збігається з банком — введіть суму з картки, і залишок вирівняється.</p>`;
       const inp = 'p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm', was = id => { const el = document.getElementById(id); return el ? el.value : null; };
       const vA = was('pa-amt-' + k) ?? (a ? a.amount : ''), vD = was('pa-date-' + k) || getTodayString();
       return line + `<div data-fold="0" style="margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:22rem">
           <label class="text-xs font-semibold">Скільки зараз на вашій картці?</label>
           <div style="display:flex;flex-wrap:wrap;gap:8px"><input id="pa-amt-${k}" type="number" inputmode="decimal" step="any" value="${esc(String(vA))}" placeholder="Сума з банку" class="${inp}" style="flex:1 1 8rem;min-width:0;font-size:16px">
           <input id="pa-date-${k}" type="date" value="${esc(vD)}" class="${inp}" style="flex:1 1 8rem;min-width:0;font-size:16px"></div>
-          <p class="text-xs" style="opacity:.8">«Вільний залишок» стане цією сумою. Доходи й витрати не зміняться — різниця піде в «з минулих».</p>
+          <p class="text-xs" style="opacity:.8">«Вільний залишок» стане цією сумою. Доходи й витрати не зміняться — різниця піде в «залишок з минулих місяців».</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="g-btn-sm" onclick="savePersonalAnchor('${k}')">Зберегти</button>
           <button type="button" class="g-btn-sm" style="background:transparent" onclick="togglePersonalAnchor('${k}')">Скасувати</button>
           ${a ? `<button type="button" class="g-btn-sm" style="background:transparent" onclick="savePersonalAnchor('${k}', true)">Прибрати звірку</button>` : ''}</div>
@@ -3970,9 +3990,10 @@ const snapshotFlat = st => clone(flattenState(st));
 // ===== v4.3: регулярні операції, плани цілей, залишки лімітів =====
     const migrateV41 = () => migrateV41In(state);
     const REC_KIND = {
-      expense: { icon: '📉', pay: 'Сплатити', done: 'Сплачено', sign: '−' },
-      savings: { icon: '💎', pay: 'Відкласти', done: 'Відкладено', sign: '−' },
-      debt: { icon: '💳', pay: 'Сплатити', done: 'Сплачено', sign: '−' },
+      // v6.29: кнопка лише позначає, що вже сталося (гроші застосунок не переказує) — тому минулий час, як «Отримано»
+      expense: { icon: '📉', pay: 'Оплачено', done: 'Оплачено', sign: '−' },
+      savings: { icon: '💎', pay: 'Відкладено', done: 'Відкладено', sign: '−' },
+      debt: { icon: '💳', pay: 'Оплачено', done: 'Оплачено', sign: '−' },
       income: { icon: '💰', pay: 'Отримано', done: 'Отримано', sign: '+' },
       contribution: { icon: '🏦', pay: 'Переказано', done: 'Переказано', sign: '→' }
     };
@@ -4021,13 +4042,13 @@ const snapshotFlat = st => clone(flattenState(st));
       fx.paidPeriods = fx.paidPeriods || [];
       const key = paidKeyFor(fx, occ), K = REC_KIND[recKindOf(fx)];
       if (key) {
-        showConfirmModal('Скасувати проведення?', `«${fx.title}» за ${occ} буде прибрано з обліку.`, () => {
+        showConfirmModal('Прибрати позначку?', `«${fx.title}» за ${parseLocalDate(occ).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long' })} знову стане неоплаченим, а запис зникне з обліку.`, () => {
           const eid = eidFor(fx, key);
           fx.paidPeriods = fx.paidPeriods.filter(p => p !== key);
           ['expenses', 'personalExpenses', 'personalIncomes', 'contributions'].forEach(c => { state[c] = (state[c] || []).filter(x => x.id !== eid); });
           unmarkPaid(eid);
           saveToCloud(); renderAll();
-        }, 'Скасувати', true);
+        }, 'Прибрати', true);
         return;
       }
       const today = getTodayString(), eid = eidFor(fx, occ), before = clone(flattenState(state));
@@ -4069,7 +4090,7 @@ const snapshotFlat = st => clone(flattenState(st));
             <div class="font-semibold min-w-0 flex items-center gap-1.5"><span class="shrink-0 flex">${emojiIcon(K.icon, 16)}</span><span class="truncate">${esc(fx.title)}</span></div>
             <div class="g-num shrink-0" style="font-size:16px">${K.sign}${fx.amount.toLocaleString(APP_LOCALE)} ${curr}</div>
           </div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${fmtDay(occ)} · ${FREQ[fx.frequency] || fx.frequency}${compact ? '' : ' · ' + who}${goal ? ' · в ціль «' + esc(goal.title) + '»' : ''}${rem ? ` · лишилось ${rem.count} пл. (${fmtMoney(rem.sum)})` : ''}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${fmtDay(occ)} · ${FREQ[fx.frequency] || fx.frequency}${compact ? '' : ' · ' + who}${goal ? ' · в ціль «' + esc(goal.title) + '»' : ''}${rem ? ` · лишилось ${rem.count} ${(n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'платіж' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'платежі' : 'платежів'; })(rem.count)} (${fmtMoney(rem.sum)})` : ''}</div>
           <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
             <span class="px-2 py-1 rounded-md ${badge[0]}">${badge[1]}</span>
             <span class="flex-1"></span>
@@ -4185,7 +4206,7 @@ const snapshotFlat = st => clone(flattenState(st));
       host.innerHTML = `
         <div class="mt-3 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
           <span class="flex-1">Невитрачений залишок лімітів за місяць: <b>${fmtMoney(rem)}</b></span>
-          <select id="sweep-goal-${scope}" class="p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">${goals.map(g => `<option value="${g.id}"${g.id === cur ? ' selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
+          <select id="sweep-goal-${scope}" aria-label="Ціль для залишку" class="p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">${goals.map(g => `<option value="${g.id}"${g.id === cur ? ' selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
           <button onclick="sweepLimits('${scope}')" class="px-3 py-2 rounded-lg bg-pink-500 text-white font-semibold">Перенести в ціль</button>
         </div>`;
     }
@@ -4481,10 +4502,14 @@ const snapshotFlat = st => clone(flattenState(st));
       const key = monthRange().key, prevKey = monthKeys(key, 2)[0], ms = monthlySummary(state, [prevKey, key]), cur = ms[1], prev = ms[0];
       const mi = Number(key.slice(5, 7)) - 1, pmi = Number(prevKey.slice(5, 7)) - 1;
       let sentence;
-      if (!cur.shared) sentence = `У ${LOC[mi]} спільних витрат ще немає.`;
+      // v6.29: місяць «від зарплати» називаємо датами, щоб покупка 4 грудня не дивувала в «листопаді»
+      const pr = getPeriodRange(), byDates = pr.start.getDate() !== 1, dOpt = { day: 'numeric', month: 'short' };
+      const when = byDates ? `З ${pr.start.toLocaleDateString(APP_LOCALE, dOpt)} по ${pr.end.toLocaleDateString(APP_LOCALE, dOpt)}` : `У ${LOC[mi]}`;
+      const than = byDates ? 'ніж за попередній місяць' : `ніж у ${LOC[pmi]}`;
+      if (!cur.shared) sentence = `${when} спільних витрат ще немає.`;
       else {
         const pct = prev.shared ? Math.round((cur.shared - prev.shared) / prev.shared * 100) : null;
-        sentence = `У ${LOC[mi]} ви разом витратили <b>${fmtMoney(cur.shared)}</b>` + (pct === null ? '.' : pct < 0 ? ` — на ${-pct}% менше, ніж у ${LOC[pmi]}.` : pct > 0 ? ` — на ${pct}% більше, ніж у ${LOC[pmi]}.` : ` — стільки ж, як у ${LOC[pmi]}.`);
+        sentence = `${when} ви разом витратили <b>${fmtMoney(cur.shared)}</b>` + (pct === null ? '.' : pct < 0 ? ` — на ${-pct}% менше, ${than}.` : pct > 0 ? ` — на ${pct}% більше, ${than}.` : ` — стільки ж, як ${byDates ? 'за попередній місяць' : 'у ' + LOC[pmi]}.`);
       }
       const mom = getMoment(new Date()), label = (mom && HERO_LABEL[mom.id]) || 'Спільна картка';
       const put = { p1: 0, p2: 0 };
@@ -4492,12 +4517,12 @@ const snapshotFlat = st => clone(flattenState(st));
       filterByPeriod(state.expenses).forEach(e => { if (e.payer in put) put[e.payer] += e.amount; });
       const pct1 = getPct1();
       const tile = (k, pct) => {
-        return `<div class="g-tile g-ptile"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;min-width:0">${mono(k)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(k))} · ${pct}%</span></div><div class="g-num" style="font-size:22px;margin-top:8px">${fmtMoney(put[k])}</div><div style="font-size:12px;opacity:.85;margin-top:2px">вклад цього місяця</div></div>`;
+        return `<div class="g-tile g-ptile"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;min-width:0">${mono(k)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(k))} · ${pct}%</span></div><div class="g-num" style="font-size:22px;margin-top:8px">${fmtMoney(put[k])}</div><div style="font-size:12px;opacity:.85;margin-top:2px">у спільне за місяць</div></div>`;
       };
       const s = v4Settle(v4Balance(state));
       const strip = s.debtor
         ? `<div class="g-pop"><span style="font-weight:700">Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</span><button type="button" onclick="switchTab('settlement')">Вирівняти</button></div>`
-        : `<div class="g-pop"><span style="font-weight:700;display:flex;align-items:center;gap:8px">${ICON('check', 18)} Ви квити</span></div>`;
+        : `<div class="g-pop"><span style="font-weight:700;display:flex;align-items:center;gap:8px">${ICON('check', 18)} Боргу немає</span></div>`;
       const today = getTodayString(), up = [], KI = { expense: 'receipt', savings: 'gem', debt: 'card', income: 'coins', contribution: 'bank' };
       (state.fixedExpenses || []).filter(visibleRec).forEach(fx => fxOccurrences(fx, addDays(today, -30), addDays(today, 14)).forEach(o => { if (!paidKeyFor(fx, o)) up.push({ fx, o }); }));
       up.sort((a, b) => a.o.localeCompare(b.o));
@@ -4530,12 +4555,12 @@ const snapshotFlat = st => clone(flattenState(st));
       const limLine = !limLeft ? '' : card >= limLeft
         ? `<p class="g-hero-lim g-hero-lim-ok">За лімітами лишилось ${fmtMoney(limLeft)} — грошей вистачає</p>`
         : `<p class="g-hero-lim g-hero-lim-bad">За лімітами лишилось ${fmtMoney(limLeft)} — бракує ${fmtMoney(limLeft - Math.max(0, card))}</p>`;
-      const cardLine = `<p class="g-hero-sub">${budget ? `<span>Внесено цього місяця:</span> <b>${fmtMoney(budget)}</b> · <span>витрачено:</span> <b>${fmtMoney(spentAll)}</b>` : '<span>Запишіть внесок на картку — з нього складається бюджет місяця.</span>'}</p>`;
+      const cardLine = `<p class="g-hero-sub">${budget ? `<span>Внесено цього місяця:</span> <b>${fmtMoney(budget)}</b> · <span>витрачено:</span> <b>${fmtMoney(spentAll)}</b>` : '<span>Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</span>'}</p>`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}
           ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${seg}${legend}${limLine}${staleNote()}` : ''}
-          ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внеску ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
+          ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
           ${cardLine}
           <p style="margin:8px 0 0;font-size:15px;line-height:1.45;max-width:34rem">${sentence}</p>
         </div>
@@ -4554,12 +4579,13 @@ const snapshotFlat = st => clone(flattenState(st));
       if (!rows.length) return '';
       const tag = r => {
         const st = r.left <= 0 ? 'bad' : r.ratio <= 0.2 ? 'warn' : 'ok';
-        const note = r.left < 0 ? 'понад ліміт на ' + fmtMoney(-r.left) : r.left === 0 ? 'вичерпано' : 'з ' + fmtMoney(r.lim);
+        // v6.29: стан словами, не лише кольором
+        const note = r.left < 0 ? 'понад ліміт на ' + fmtMoney(-r.left) : r.left === 0 ? 'вичерпано' : (st === 'warn' ? 'мало: лишилось з ' : 'лишилось з ') + fmtMoney(r.lim);
         const used = Math.round(Math.min(1, Math.max(0, 1 - r.left / r.lim)) * 100);
         return `<div class="g-ltag g-ltag-${st}"><span class="g-ltag-fill" style="--fill:${used}%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">${esc(r.c)}</span><span class="g-num g-ltag-sum">${fmtMoney(Math.max(0, r.left))}</span><span class="g-ltag-note">${note}</span></div>`;
       };
       return `<section aria-labelledby="g-limits-h">
-        <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses')">Усі категорії</button></div>
+        <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses')">Усі ліміти</button></div>
         <div class="g-ltags">${rows.map(tag).join('')}</div></section>`;
     }
 
@@ -4925,22 +4951,20 @@ const snapshotFlat = st => clone(flattenState(st));
       m.className = 'fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/50';
       m.innerHTML = `
         <form novalidate class="bg-white dark:bg-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
-          <h3>Швидка витрата</h3>
+          <h3>Витратили гроші</h3>
           <div><label class="${lbl}" for="qa-amount">Сума, ${esc(getCurrency())}</label><input id="qa-amount" type="number" inputmode="decimal" step="any" placeholder="0" class="${inp} g-num" style="font-size:24px"></div>
           <div><label class="${lbl}" for="qa-title">Що купили</label><input id="qa-title" type="text" placeholder="Необов’язково" class="${inp}"></div>
-          <div class="grid grid-cols-2 gap-3">
-          </div>
           <fieldset class="g-chips"><legend class="${lbl}">Категорія</legend>
-            ${orderedCats.map((c, i) => `<label class="g-chip"><input type="radio" name="qa-cat-r" value="${esc(c)}"${i === 0 ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}
+            ${orderedCats.map(c => `<label class="g-chip"><input type="radio" name="qa-cat-r" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}
           </fieldset>
-          <input type="hidden" id="qa-cat" value="${esc(orderedCats[0] || '')}">
-          <details class="g-more">
-            <summary>Хто платив і для кого <span id="qa-more-sum" class="text-slate-500">· Спільна картка, спільна витрата</span></summary>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-              <div><label class="${lbl}" for="qa-payer">Хто платив</label><select id="qa-payer" class="${inp}">${payerOpts().map(o => opt(o[0], o[1], o[0] === 'card')).join('')}</select></div>
-              <div><label class="${lbl}" for="qa-for">Для кого</label><select id="qa-for" class="${inp}">${opt('shared', 'Спільна витрата', true)}${opt('p1', 'Особисте: ' + nameOf('p1'))}${opt('p2', 'Особисте: ' + nameOf('p2'))}</select></div>
-            </div>
-          </details>
+          <input type="hidden" id="qa-cat" value="">
+          <fieldset class="g-chips"><legend class="${lbl}">Для кого</legend>
+            ${[['shared', 'Спільне'], ['p1', 'Особисте: ' + nameOf('p1')], ['p2', 'Особисте: ' + nameOf('p2')]].map(o => `<label class="g-chip"><input type="radio" name="qa-for" value="${o[0]}"${o[0] === 'shared' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
+          </fieldset>
+          <fieldset class="g-chips"><legend class="${lbl}">Чим платили</legend>
+            ${[['card', 'Спільна картка'], ['p1', nameOf('p1') + ', своя картка'], ['p2', nameOf('p2') + ', своя картка']].map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === 'card' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
+          </fieldset>
+          <p id="qa-hint" class="text-xs text-slate-500" aria-live="polite"></p>
           <p id="qa-err" class="text-xs text-rose-500 min-h-4"></p>
           <div class="flex gap-2">
             <button type="button" id="qa-cancel" class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
@@ -4950,14 +4974,23 @@ const snapshotFlat = st => clone(flattenState(st));
       document.body.appendChild(m);
       m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
       m.querySelector('#qa-cancel').onclick = closeEdit;
-      m.querySelectorAll('input[name="qa-cat-r"]').forEach(r => { r.onchange = () => { m.querySelector('#qa-cat').value = r.value; }; });
-      const moreSum = () => { const ps = m.querySelector('#qa-payer'), fs = m.querySelector('#qa-for'); m.querySelector('#qa-more-sum').textContent = '· ' + ps.options[ps.selectedIndex].text + ', ' + fs.options[fs.selectedIndex].text.toLowerCase(); };
-      m.querySelector('#qa-payer').onchange = moreSum; m.querySelector('#qa-for').onchange = moreSum;
+      m.querySelectorAll('input[name="qa-cat-r"]').forEach(r => { r.onchange = () => { m.querySelector('#qa-cat').value = r.value; m.querySelector('#qa-err').textContent = ''; }; });
+      // v6.29: підказка людською мовою, що означає вибір «для кого» + «чим платили»
+      const pick = n => (m.querySelector('input[name="' + n + '"]:checked') || {}).value;
+      const hint = () => {
+        const f = pick('qa-for'), py = pick('qa-payer'), t = m.querySelector('#qa-hint');
+        t.textContent = f === 'shared'
+          ? (py === 'card' ? 'Гроші підуть зі спільної картки.' : 'Платить ' + nameOf(py) + ' — партнер поверне свою частку через борг.')
+          : (py === 'card' ? 'Гроші підуть зі спільної картки, покупка особиста: ' + nameOf(f) + '.' : py === f ? 'Своя покупка за свої гроші — борг не зміниться.' : 'Платить ' + nameOf(py) + ', покупка особиста — ' + nameOf(f) + ' поверне цю суму через борг.');
+      };
+      m.querySelectorAll('input[name="qa-for"], input[name="qa-payer"]').forEach(r => { r.onchange = hint; });
+      hint();
       m.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
         const v = id => m.querySelector('#' + id).value, err = t => { m.querySelector('#qa-err').textContent = t; };
-        const amount = Number(v('qa-amount')), payer = v('qa-payer'), forWhom = v('qa-for'), cat = v('qa-cat');
-        if (!(amount > 0) || amount > 1e9) return err('Вкажіть суму.');
+        const amount = Number(v('qa-amount')), payer = pick('qa-payer'), forWhom = pick('qa-for'), cat = v('qa-cat');
+        if (!(amount > 0) || amount > 1e9) { m.querySelector('#qa-amount').focus(); return err('Вкажіть суму.'); }
+        if (!cat) return err('Виберіть категорію.');
         const before = clone(flattenState(state));
         const rec = { id: Date.now().toString(), date: getTodayString(), title: v('qa-title').trim() || cat || 'Витрата', amount, category: cat };
         if (forWhom === 'shared') state.expenses.push(Object.assign(rec, { payer }, byMe()));
@@ -5137,7 +5170,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const set = document.getElementById('tab-settings');
       if (set && !document.getElementById('g-lang')) {
         const cur = window.USB_LANG || 'uk';
-        set.insertAdjacentHTML('afterbegin', `<div id="g-lang" class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-800/80"><span class="font-semibold" id="g-lang-label">Мова інтерфейсу</span><span class="flex gap-2" role="group" aria-labelledby="g-lang-label">${[['uk', 'Українська'], ['en', 'English']].map(([v, l]) => `<button type="button" class="g-sub" aria-pressed="${cur === v}" onclick="setAppLanguage('${v}')" lang="${v}">${l}</button>`).join('')}</span></div>`);
+        set.insertAdjacentHTML('afterbegin', `<div id="g-lang" class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-800/80"><span class="font-semibold" id="g-lang-label">Мова інтерфейсу</span><span class="flex gap-2" role="group" aria-labelledby="g-lang-label">${[['uk', 'Українська'], ['en', 'English']].map(([v, l]) => `<button type="button" class="g-sub" aria-pressed="${cur === v}" onclick="setAppLanguage('${v}')" lang="${v}">${l}</button>`).join('')}</span></div>`);
       }
     });
   </script>
@@ -5543,7 +5576,7 @@ const snapshotFlat = st => clone(flattenState(st));
           <h3>Що сталося?</h3>
           ${tile('expense', 'receipt', 'Витратили гроші', 'Покупка або платіж: спільний чи особистий')}
           ${tile('put', 'bank', 'Скинули на спільну картку', 'Переказ із зарплати чи авансу на спільну картку')}
-          ${tile('debt', 'scale', 'Повернули борг', 'Один з вас переказав гроші іншому, щоб вирівняти')}
+          ${tile('debt', 'scale', 'Повернули борг', 'Один з вас переказав гроші іншому, щоб закрити борг')}
           ${tile('income', 'coins', 'Отримали гроші', 'Зарплата, аванс чи подарунок на свою картку')}
           <button type="button" id="qa-cancel" class="w-full py-3 rounded-xl border text-sm font-medium">Скасувати</button>`);
         m.querySelector('#qa-cancel').onclick = closeEdit;
@@ -5555,9 +5588,9 @@ const snapshotFlat = st => clone(flattenState(st));
         const s = v4Settle(v4Balance(state)), debt = kind === 'debt' && s.debtor;
         const who = debt ? s.debtor : lastWho();
         const T = {
-          put: { h: 'Скинули на спільну картку', who: 'Хто скинув', btn: 'Записати' },
-          debt: { h: 'Повернули борг', who: 'Хто віддав гроші', btn: 'Записати' },
-          income: { h: 'Отримали гроші', who: 'Хто отримав', btn: 'Записати' }
+          put: { h: 'Скинули на спільну картку', who: 'Хто скинув', btn: 'Записати внесок' },
+          debt: { h: 'Повернули борг', who: 'Хто віддав гроші', btn: 'Записати повернення' },
+          income: { h: 'Отримали гроші', who: 'Хто отримав', btn: 'Записати дохід' }
         }[kind];
         const m = modal(`
           <form novalidate class="space-y-3.5">
@@ -5566,7 +5599,7 @@ const snapshotFlat = st => clone(flattenState(st));
             ${kind === 'debt' ? `<p id="qs-to" class="text-sm text-slate-600 dark:text-slate-300"></p>` : ''}
             <div><label class="${lbl}" for="qs-amount">Сума, ${esc(getCurrency())}</label><input id="qs-amount" type="number" inputmode="decimal" step="any" placeholder="0" value="${debt ? s.toPartner : ''}" class="${inp} g-num" style="font-size:24px"></div>
             ${kind === 'income' ? `<div><label class="${lbl}" for="qs-src">Що це</label><input id="qs-src" type="text" placeholder="Наприклад: зарплата, аванс" class="${inp}"></div>` : ''}
-            <div><label class="${lbl}" for="qs-date">Дата</label><input id="qs-date" type="date" value="${esc(vD)}" class="${inp}"></div>
+            <div><label class="${lbl}" for="qs-date">Дата</label><input id="qs-date" type="date" value="${getTodayString()}" class="${inp}"></div>
             ${kind === 'income' ? `<p class="text-xs text-slate-500">Дохід записується в «Особисте» вибраної людини і не чіпає спільну картку.</p>` : ''}
             <p id="qs-err" class="text-xs text-rose-500 min-h-4"></p>
             <div class="flex gap-2">
@@ -5622,7 +5655,7 @@ const snapshotFlat = st => clone(flattenState(st));
             + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('')
             + (sumOf(exS) ? sub('Відкладено в цілі', fmtMoney(sumOf(exS))) : '')
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
-            + row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Перевитрата внесків цього місяця', fmtMoney(Math.abs(budget - spent)), 'text-base');
+            + (budget ? row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Витратили більше, ніж внесли', fmtMoney(Math.abs(budget - spent)), 'text-base') : '');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
         } else if (kind === 'income') {
           title = 'Скинули на картку';
@@ -5639,14 +5672,14 @@ const snapshotFlat = st => clone(flattenState(st));
           title = 'Лишилось на картці';
           body = row('Було на старті', fmtMoney(Number(state.settings.cardStart) || 0)) + row('Скинули на картку', '+ ' + fmtMoney(sumOf(c))) + row('Витратили зі спільної картки', '− ' + fmtMoney(sumOf(e)))
             + (sumOf(p) ? row('Особисте, куплене з картки', '− ' + fmtMoney(sumOf(p))) : '') + row('Має бути на картці', fmtMoney(v4Card(state)), 'text-base');
-          note = 'Це розрахунок від дати «Облік з». Якщо в банку інакше, звірте суму в «На картку».';
+          note = 'Це розрахунок від дати «Рахувати з дати» в налаштуваннях. Якщо в банку інакше, звірте суму: Записи → На картку.';
         } else if (kind === 'debt') {
           const b = v4Balance(state), s = v4Settle(b), pct = k => (k === 'p1' ? b.pct1 : 1 - b.pct1);
           title = 'Хто кому винен';
           body = names.map(k => row('Заплачено: ' + nameOf(k), fmtMoney(b.put[k])) + sub('Частка ' + Math.round(pct(k) * 100) + '%', fmtMoney(b.T * pct(k)))).join('')
             + names.map(k => { const v = sumOf(v4Lent(state).filter(v4Includer(state)).filter(t => t.from === k)); return v ? row('Особисте за партнера: ' + nameOf(k) + ' → ' + nameOf(k === 'p1' ? 'p2' : 'p1'), fmtMoney(v)) : ''; }).join('')
-            + row(s.debtor ? 'Борг' : 'Результат', s.debtor ? nameOf(s.debtor) + ' → ' + nameOf(s.creditor) + ' · ' + fmtMoney(s.toPartner) : 'Ви квити', 'text-base');
-          note = 'Заплачено = спільне, оплачене зі своєї картки, + ваша доля витрат зі спільної картки (за внесками на неї) − особисте, куплене зі спільної. Витрати діляться за частками, різниця й дає борг. Гроші, що ще лежать на картці, борг не створюють.';
+            + row(s.debtor ? 'Борг' : 'Результат', s.debtor ? nameOf(s.debtor) + ' → ' + nameOf(s.creditor) + ' · ' + fmtMoney(s.toPartner) : 'Боргу немає', 'text-base');
+          note = 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за внесками на неї), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.';
         } else return;
         const m = modal(`<h3>${title}</h3><div>${body}</div><p class="text-xs text-slate-500">${note}</p><button type="button" id="why-close" class="w-full py-3 rounded-xl border text-sm font-medium">Зрозуміло</button>`);
         m.querySelector('#why-close').onclick = closeEdit;
@@ -5716,7 +5749,7 @@ const snapshotFlat = st => clone(flattenState(st));
       function arm() {
         Object.keys(KPI).forEach(id => {
           const h = document.getElementById(id), card = h && h.closest('.rounded-2xl');
-          if (card && !card.dataset.why) { card.dataset.why = KPI[id]; card.classList.add('g-why-card'); card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', 'Звідки це число? ' + card.textContent.trim().slice(0, 40)); }
+          if (card && !card.dataset.why) { card.dataset.why = KPI[id]; card.classList.add('g-why-card'); card.setAttribute('role', 'button'); card.tabIndex = 0; card.insertAdjacentHTML('beforeend', '<span class="sr-only">Звідки це число?</span>'); }
         });
         const hero = document.querySelector('#g-hero .g-hero');
         if (hero && !hero.querySelector('.g-why')) hero.insertAdjacentHTML('beforeend', '<button type="button" class="g-why" data-why="left">Звідки це число?</button>');
@@ -5768,7 +5801,7 @@ const snapshotFlat = st => clone(flattenState(st));
         if (it.kind === 'in') return inRowHtml(it);
         const d = draft[it.id] = draft[it.id] || Object.assign({ amount: it.amount }, guess(it));
         const foreign = it.currency && it.currency !== appCode();
-        const forOpts = [['shared:' + it.who, 'Спільне · платив(ла) ' + nameOf(it.who)], ['shared:card', 'Спільне · зі спільної картки'], ['own', 'Особисте · ' + nameOf(it.who)], ['partner', 'Особисте · ' + nameOf(ownerOf(it, 'partner')) + ' (платив(ла) ' + nameOf(it.who) + ')']];
+        const forOpts = [['shared:' + it.who, 'Спільне · платить ' + nameOf(it.who)], ['shared:card', 'Спільне · зі спільної картки'], ['own', 'Особисте · ' + nameOf(it.who)], ['partner', 'Особисте · ' + nameOf(ownerOf(it, 'partner')) + ' (платив(ла) ' + nameOf(it.who) + ')']];
         return `<div class="py-3 border-t" data-ib="${e(it.id)}">
           <div class="flex items-baseline gap-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${e(it.merchant)}</div>
             <div class="text-xs text-slate-500">${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${it.card ? ' · ' + e(it.card) : ''}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}</div>
@@ -5999,7 +6032,7 @@ const snapshotFlat = st => clone(flattenState(st));
         box.innerHTML = `<h3 class="text-sm">Підсумок ${GEN[ki]}</h3>
           <p class="text-sm mt-1 mb-2"><span>Разом витратили</span> <b class="g-num">${fmtMoney(m.shared)}</b> <span>${cmp}</span></p>
           ${top.map(c => { const q = pctTxt(m.byCat[c], prev.byCat[c] || 0); return row(e(c), fmtMoney(m.byCat[c]), q === null ? '' : ` <span class="text-xs text-slate-500">${q > 0 ? '↑' : q < 0 ? '↓' : ''}${Math.abs(q)}%</span>`); }).join('')}
-          ${['p1', 'p2'].map(k => row('Вніс(ла) на картку · ' + e(nameOf(k)), fmtMoney(m.contrib[k]))).join('')}
+          ${['p1', 'p2'].map(k => row('Внески на картку · ' + e(nameOf(k)), fmtMoney(m.contrib[k]))).join('')}
           ${m.saved > 0 ? row('Відкладено', fmtMoney(m.saved)) : ''}
           <div class="pt-3 flex flex-wrap gap-2"><button type="button" data-msum-more class="g-btn-sm" style="padding:0 16px;font-size:13px">Детальніше</button>
             <button type="button" data-msum-ok class="px-3 rounded-lg border text-sm min-h-[40px]">Зрозуміло</button></div>`;
@@ -6557,6 +6590,90 @@ const snapshotFlat = st => clone(flattenState(st));
       const prevPers = renderPersonalTabs;
       renderPersonalTabs = function () { const r = prevPers.apply(this, arguments); try { rows(); } catch (e) {} return r; };
       document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { build(); rows(); } catch (e) {} }, 0));
+    })();
+  </script>
+  <script id="usbudget-a11y">
+    // v6.29: вікна для клавіатури й програм читання екрана — роль, фокус усередину, Tab по колу, повернення фокусу, Esc
+    (function () {
+      const FOC = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const shown = el => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+      // Верхнє відкрите вікно: повідомлення (z-80) → форма (z-70) → панель fx (z-60)
+      function top() {
+        const bd = document.getElementById('modal-backdrop');
+        if (shown(bd)) return document.getElementById('modal-box');
+        const em = document.getElementById('edit-modal');
+        if (em) return em.firstElementChild || em;
+        const fo = document.getElementById('fx-ov');
+        if (shown(fo)) return document.getElementById('fx-sheet');
+        return null;
+      }
+      const items = box => Array.from(box.querySelectorAll(FOC)).filter(el => el.offsetParent !== null || el === document.activeElement);
+      const back = [];
+      function opened(box) {
+        if (!box) return;
+        const prev = document.activeElement;
+        if (prev && prev !== document.body && !box.contains(prev)) back.push(prev);
+        setTimeout(() => {
+          if (box.contains(document.activeElement)) return;
+          const first = box.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea') || box.querySelector('#modal-confirm-btn') || items(box)[0];
+          if (first) first.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+        }, 90);
+      }
+      function closed() {
+        setTimeout(() => {
+          if (top()) return;
+          while (back.length) { const el = back.pop(); if (el.isConnected && el.offsetParent !== null) { el.focus({ preventScroll: true }); break; } }
+        }, 30);
+      }
+      function label(em) {
+        const box = em.firstElementChild || em, h = box.querySelector('h3, h2');
+        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+        if (h) { if (!h.id) h.id = 'edit-modal-h'; box.setAttribute('aria-labelledby', h.id); }
+      }
+      // Видимий підпис без for= над полем — прив'язати до поля (одна пара підпис + поле в блоці)
+      function linkLabels(root) {
+        root.querySelectorAll('label:not([for])').forEach(l => {
+          const box = l.parentElement;
+          if (!box || l.querySelector('input, select, textarea') || box.querySelectorAll('label').length !== 1) return;
+          const c = box.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea');
+          if (c && c.id && !c.closest('label')) l.htmlFor = c.id;
+        });
+      }
+      // Поле без жодної назви, але з підказкою всередині — назвати підказкою
+      function nameByPlaceholder(root) {
+        root.querySelectorAll('input[placeholder]:not([aria-label]):not([aria-labelledby]):not([title]), textarea[placeholder]:not([aria-label])').forEach(el => {
+          if (!(el.labels && el.labels.length)) el.setAttribute('aria-label', el.getAttribute('placeholder'));
+        });
+      }
+      const linkAll = () => { linkLabels(document); nameByPlaceholder(document); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', linkAll); else linkAll();
+      let linkT = null;
+      new MutationObserver(() => { clearTimeout(linkT); linkT = setTimeout(linkAll, 400); }).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(ms => ms.forEach(m => {
+        m.addedNodes.forEach(n => { if (n.id === 'edit-modal') { label(n); linkLabels(n); opened(n.firstElementChild || n); } });
+        m.removedNodes.forEach(n => { if (n.id === 'edit-modal') closed(); });
+      })).observe(document.body, { childList: true });
+      const watch = (id, box) => {
+        const el = document.getElementById(id);
+        if (!el) return false;
+        let was = shown(el);
+        new MutationObserver(() => { const now = shown(el); if (now && !was) opened(document.getElementById(box)); else if (!now && was) closed(); was = now; }).observe(el, { attributes: true, attributeFilter: ['class'] });
+        return true;
+      };
+      watch('modal-backdrop', 'modal-box');
+      const fxWait = setInterval(() => { if (watch('fx-ov', 'fx-sheet')) clearInterval(fxWait); }, 1000);
+      setTimeout(() => clearInterval(fxWait), 30000);
+      document.addEventListener('keydown', e => {
+        const box = top();
+        if (!box) return;
+        if (e.key === 'Escape' && box.id === 'modal-box') { e.stopImmediatePropagation(); closeModal(); return; }
+        if (e.key !== 'Tab') return;
+        const f = items(box);
+        if (!f.length) { e.preventDefault(); return; }
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      }, true);
     })();
   </script>
 </body>

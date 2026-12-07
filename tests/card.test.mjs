@@ -38,3 +38,26 @@ test('поза лімітами: без ліміту + понад ліміт + �
   assert.deepEqual(r.rows.map(x => [x.c, x.v, !!x.over]), [['Подарунки', 4000, false], ['Особисте зі спільної картки', 700, false], ['Ресторани', 600, true], ['Відкладено в цілі', 500, false]]);
   assert.equal(r.within + r.total, 6400 + 5600 + 4000 + 500 + 700);
 });
+
+test('гроші на день: сума на день, темп, прогноз і серія днів у межах (v6.32)', () => {
+  const fns = ['curBudgetMonth', 'cardOutOn', 'dailyPlan'].map(n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)?\\) \\{[\\s\\S]*?\\n    \\}\\n'))).join('\n');
+  const helpers = `const monthStartDay = () => 6;
+    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
+    ${grab(/const daysFromTo = .*\n/)}`;
+  const { dailyPlan } = new Function(code + helpers + fns + '; return { dailyPlan };')();
+  const expenses = [];
+  for (let d = 6; d <= 23; d++) expenses.push({ date: '2026-12-' + String(d).padStart(2, '0'), payer: 'card', amount: 800 });
+  expenses.push({ date: '2026-12-10', payer: 'card', amount: 5000 }, { date: '2026-12-12', payer: 'p1', amount: 9999 });
+  const st = { settings: { modelStart: '2026-12-06', cardStart: 0 }, contributions: [{ date: '2026-12-06', from: 'p1', amount: 30000 }], expenses, personalExpenses: [] };
+  const r = dailyPlan(st, '2026-12-24');
+  // на картці 30000 − 14400 − 5000 = 10600; до 5 січня 13 днів; з 6 грудня 19 днів
+  assert.equal(r.card, 10600);
+  assert.equal(r.left, 13);
+  assert.equal(r.perDay, 815);
+  assert.equal(r.avg, 1021);
+  assert.deepEqual(r.fc, { ok: false, runout: '2027-01-03' });
+  assert.equal(r.streak, 13); // 11–23 грудня; 10-го пішло 5800
+  assert.equal(r.to, '2027-01-05');
+});

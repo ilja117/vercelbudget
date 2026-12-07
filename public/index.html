@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.37.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.38.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -2108,15 +2108,28 @@ const snapshotFlat = st => clone(flattenState(st));
       try { return { Authorization: 'Bearer ' + await u.getIdToken() }; } catch (e) { return {}; }
     }
 
+    // v6.38: нові спільні витрати цього телефона (свіжі, не імпорт пачкою) → сповіщення партнеру
+    function newMineFor(updates, prev) {
+      let me = ''; try { me = localStorage.getItem('usbudget_push_owner') || ''; } catch (e) {}
+      if (me !== 'p1' && me !== 'p2') return [];
+      const lo = new Date(Date.now() - 2 * 864e5), from = toLocalISO(lo);
+      const ids = Object.keys(updates).filter(k => /^expenses\/[^/]+$/.test(k) && !prev[k]).map(k => updates[k])
+        .filter(r => r && r.by === me && Number(r.amount) > 0 && String(r.date || '') >= from).map(r => r.id);
+      return ids.length <= 3 ? ids : [];
+    }
+    async function notifyPartner(ids) {
+      try { await fetch('/api/notify', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await authHeader()), body: JSON.stringify({ ids }) }); } catch (e) {}
+    }
     function saveToCloud() {
       try { localStorage.setItem('usbudget_state', JSON.stringify(state)); } catch (e) {}
       if (!db || !syncReady) return;
       const flat = flattenState(state), updates = diffFlat(lastSynced, flat);
       if (!Object.keys(updates).length) return;
+      const fresh = newMineFor(updates, lastSynced);
       lastSynced = clone(flat);
       pendingWrites++;
       db.ref(DB_ROOT).update(updates)
-        .then(() => { pendingWrites--; if (netOnline && pendingWrites === 0) writeBase(lastSynced); })
+        .then(() => { pendingWrites--; if (netOnline && pendingWrites === 0) writeBase(lastSynced); if (fresh.length) notifyPartner(fresh); })
         .catch(err => { pendingWrites--; console.error('Firebase err:', err); updateSyncBadge(false); });
     }
 
@@ -5174,7 +5187,18 @@ const snapshotFlat = st => clone(flattenState(st));
       const owner = pushOwner();
       if (sub) {
         pu.innerHTML = row('check', `<b>Нагадування увімкнено</b> на цьому пристрої для ${esc(nameOf(owner))}: спільні платежі та особисті ${esc(nameOf(owner))}, щоранку о 8–9 годині.`,
-          `<div class="flex flex-wrap gap-2">${btn('sendTestPush()', 'Надіслати тестове')}${btn('disablePush()', 'Вимкнути')}</div>`);
+          `<div class="flex flex-wrap gap-2">${btn('sendTestPush()', 'Надіслати тестове')}${btn('disablePush()', 'Вимкнути')}</div>
+          <div class="flex flex-wrap items-center gap-2"><label for="push-partner" class="text-sm">Витрати партнера (${esc(nameOf(owner === 'p1' ? 'p2' : 'p1'))}):</label>
+            <select id="push-partner" class="p-2.5 rounded-xl border text-sm"><option value="">Не сповіщати</option><option value="0">Усі</option>${[500, 1000, 2000].map(v => `<option value="${v}">Від ${fmtMoney(v)}</option>`).join('')}</select></div>`);
+        const ps = document.getElementById('push-partner');
+        if (ps) {
+          try { ps.value = localStorage.getItem('usbudget_partner_min') || ''; } catch (e) {}
+          ps.onchange = async () => {
+            try { localStorage.setItem('usbudget_partner_min', ps.value); } catch (e) {}
+            try { if (db) await db.ref('push_subs/' + subKey(sub.endpoint) + '/partnerMin').set(ps.value === '' ? null : Number(ps.value)); }
+            catch (e) { showModal('Не вдалося зберегти', 'Перевірте інтернет і спробуйте ще раз.'); }
+          };
+        }
       } else {
         pu.innerHTML = row('clock', 'Нагадування про платежі на сьогодні й завтра, а також про непроведені.', `
           <div class="flex flex-wrap items-center gap-2">
@@ -5204,7 +5228,7 @@ const snapshotFlat = st => clone(flattenState(st));
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC) });
         const key = subKey(sub.endpoint);
-        if (db) await db.ref('push_subs/' + key).set({ subscription: JSON.parse(JSON.stringify(sub)), owner, created: getTodayString(), device: navigator.userAgent.slice(0, 120) });
+        if (db) await db.ref('push_subs/' + key).set({ subscription: JSON.parse(JSON.stringify(sub)), owner, created: getTodayString(), device: navigator.userAgent.slice(0, 120), partnerMin: (() => { try { const v = localStorage.getItem('usbudget_partner_min'); return v ? Number(v) : null; } catch (e) { return null; } })() });
         try { localStorage.setItem('usbudget_push_owner', owner); localStorage.setItem('usbudget_push_key', key); } catch (e) {}
         await renderAppCard();
         sendTestPush(sub);

@@ -31,6 +31,9 @@
     'Усе': 'All', 'Разом': 'Total', 'Календар витрат': 'Spending calendar', 'Топ-5 витрат': 'Top 5 expenses', 'Категорії за рік': 'Categories over the year', 'Менше': 'Less', 'Більше': 'More', 'Проти минулого місяця': 'Compared with last month',
     'Пн': 'Mo', 'Вт': 'Tu', 'Ср': 'We', 'Чт': 'Th', 'Пт': 'Fr', 'Сб': 'Sa', 'Нд': 'Su', 'У цьому місяці ще немає спільних витрат.': 'No shared spending this month yet.',
     'Дрібних покупок (5 і більше в одній категорії) цього місяця немає.': 'No small purchases (5 or more in one category) this month.', 'Цього дня спільних витрат немає.': 'No shared spending on this day.',
+    'Список покупок': 'Shopping list', 'Додати: молоко, хліб…': 'Add: milk, bread…', 'Що купити': 'What to buy', 'Список порожній. Що треба купити?': 'The list is empty. What do we need to buy?',
+    'Підписки': 'Subscriptions', '/міс': '/mo', '/рік': '/yr', 'Сказати голосом': 'Say it out loud', 'Слухаю… Скажіть, наприклад: «кава 85»': 'Listening… Say, for example, “coffee 85”',
+    'Не вдалося розпізнати. Спробуйте ще раз або введіть вручну.': 'Could not recognise that. Try again or type it in.', 'Немає доступу до мікрофона — дозвольте його в налаштуваннях браузера.': 'No microphone access — allow it in the browser settings.',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -323,6 +326,9 @@
   };
 
   var P = [
+    // v6.36: швидкий запис
+    [/^Прибрати куплене \((\d+)\)$/, 'Remove bought ($1)'], [/^Категорія як минулого разу: (.+)$/, 'Category as last time: $1'], [/^Категорія з правил імпорту: (.+)$/, 'Category from import rules: $1'],
+    [/^Почуто: «(.+)»$/, 'Heard: “$1”'], [/^(\d[^А-Яа-яЇїІіЄєҐґ]*)\/міс$/, '$1/mo'], [/^(\d[^А-Яа-яЇїІіЄєҐґ]*)\/рік$/, '$1/yr'], [/^наступна (\d{1,2}\s\S{3})$/, function (m, d) { return 'next ' + dayEn(d); }],
     // v6.35: куди пішли гроші
     [/^Проти минулого місяця, за перші (\d+) (?:день|дні|днів)$/, function (m, n) { return 'Compared with last month, first ' + n + (n === '1' ? ' day' : ' days'); }],
     [/^Порівняно перші (\d+) (?:день|дні|днів) обох місяців$/, 'Comparing the first $1 days of both months'],

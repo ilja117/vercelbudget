@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.35.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.36.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -295,6 +295,11 @@
     .g-cal-today { outline: 2px solid currentColor; outline-offset: 1px; }
     .g-cal-future { opacity: .45; }
     .g-cal-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+    .g-mic { flex: none; width: 52px; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .g-mic.is-on { background: #FF7A66; color: #2A1E17; }
+    .g-shop-row { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); font-size: 15px; }
+    .g-shop-row input { width: 20px; height: 20px; flex: none; }
+    .g-shop-row.is-done span { text-decoration: line-through; opacity: .55; }
     .g-hero-streak { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); }
     .g-hero-stale { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); max-width: 34rem; }
     .g-hero-stale svg { flex: none; margin-top: 1px; }
@@ -862,6 +867,7 @@
           <label class="g-switch"><input type="checkbox" id="rec-show-personal" aria-label="Показувати особисті платежі" onchange="setShowPersonalRec(this.checked)"><span></span></label>
         </div>
         <div id="rec-overdue"></div>
+        <div id="rec-subs"></div>
         <div id="rec-list" class="space-y-2.5"></div>
       </div>
     </section>
@@ -1371,7 +1377,7 @@
     // v4.3: синхронізація окремих записів. Колекції зберігаються в базі за id, тож
     // одночасні правки двох партнерів не затирають одна одну, а змінюються лише потрібні шляхи.
     const DB_ROOT = 'shared_budget_data';
-    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions'];
+    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions', 'shopping'];
     const OWNER_COLL = ['personalGoals', 'personalFixed'];
     const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
     const DEFAULT_PCATS = { p1: ['Хобі', 'Косметика/Догляд', 'Книги', 'Одежа'], p2: ['Ґаджети', 'Авто/Спорт', 'Ігри/Підписки', 'Одежа'] };
@@ -2375,6 +2381,24 @@ const snapshotFlat = st => clone(flattenState(st));
           </div>
           <p class="text-xs text-slate-500">Покупки в категоріях без ліміту й перевитрата лімітів.</p>
         </div>`;
+    }
+
+    // v6.36: категорія за назвою — останній такий самий спільний запис, інакше правило імпорту
+    const titleKey = s => String(s || '').toLowerCase().replace(/[\d*#№.,:;/\\'"()«»\-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    function guessCategory(st, title, cats) {
+      const k = titleKey(title), ok = c => c && cats.indexOf(c) >= 0;
+      if (k.length < 2) return null;
+      const hit = (st.expenses || []).filter(e => titleKey(e.title) === k && ok(e.category)).sort((a, b) => String(b.date).localeCompare(a.date))[0];
+      if (hit) return { cat: hit.category, from: 'last' };
+      const r = ((st.settings || {}).importRules || []).find(x => x.k === k && !x.skip && ok(x.cat));
+      return r ? { cat: r.cat, from: 'rule' } : null;
+    }
+    // v6.36: «кава 85» → { amount: 85, title: 'кава' }
+    function parseSpoken(t) {
+      const s = String(t || '').trim(), m = s.match(/(\d+(?:[.,]\d+)?)/);
+      if (!m) return { amount: 0, title: s };
+      const title = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/₴/g, ' ').replace(/(^|\s)(грн|гривень|гривні|гривня|hryvnias?|uah)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+      return { amount: Number(m[1].replace(',', '.')), title };
     }
 
     // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
@@ -4250,9 +4274,26 @@ const snapshotFlat = st => clone(flattenState(st));
     const showPersonalRec = () => !!(state.settings && state.settings.showPersonalRec);
     function setShowPersonalRec(on) { state.settings.showPersonalRec = !!on; saveToCloud(); renderAll(); }
 
+    // v6.36: підписки — регулярні платежі з категорією «Передплати»
+    function subsOf(st, today) {
+      const list = (st.fixedExpenses || []).filter(fx => fx.category === 'Передплати' && (!fx.kind || fx.kind === 'expense') && (!fx.endDate || fx.endDate >= today))
+        .map(fx => ({ fx, month: Math.round(monthlyOf(fx)), next: fxOccurrences(fx, today, addDays(today, 400))[0] || '' }))
+        .sort((a, b) => b.month - a.month);
+      const month = list.reduce((t, x) => t + x.month, 0);
+      return { list, month, year: Math.round(month * 12) };
+    }
+    function renderSubs() {
+      const box = document.getElementById('rec-subs');
+      if (!box) return;
+      const today = getTodayString(), all = (state.fixedExpenses || []).filter(visibleRec), showP = showPersonalRec();
+      const s = subsOf({ fixedExpenses: showP ? all : all.filter(fx => !isPersonalRec(fx)) }, today);
+      box.innerHTML = s.list.length ? `<div class="p-3 rounded-xl border mb-2.5" data-fold="0"><div class="flex items-baseline justify-between gap-3"><b class="text-sm">Підписки</b><span class="text-sm g-num whitespace-nowrap">${fmtMoney(s.month)}/міс · ${fmtMoney(s.year)}/рік</span></div>
+        ${s.list.map(x => `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm mt-1.5"><span class="min-w-0 truncate">${esc(x.fx.title)}${x.fx.scope && x.fx.scope !== 'shared' ? ' · ' + esc(nameOf(x.fx.scope)) : ''}</span><span class="whitespace-nowrap"><b class="g-num">${fmtMoney(x.fx.amount)}</b>${x.next ? ' · наступна ' + fmtDay(x.next) : ''}</span></div>`).join('')}</div>` : '';
+    }
     function renderRecurring() {
       const list = document.getElementById('rec-list');
       if (!list) return;
+      renderSubs();
       const today = getTodayString(), { from, to } = monthRange(), all = (state.fixedExpenses || []).filter(visibleRec);
       const showP = showPersonalRec(), items = showP ? all : all.filter(fx => !isPersonalRec(fx)), hiddenN = all.length - items.length;
       const sw = document.getElementById('rec-show-personal');
@@ -5202,8 +5243,10 @@ const snapshotFlat = st => clone(flattenState(st));
       m.innerHTML = `
         <form novalidate class="bg-white dark:bg-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
           <h3>Витратили гроші</h3>
-          <div><label class="${lbl}" for="qa-amount">Сума, ${esc(getCurrency())}</label><input id="qa-amount" type="number" inputmode="decimal" step="any" placeholder="0" class="${inp} g-num" style="font-size:24px"></div>
-          <div><label class="${lbl}" for="qa-title">Що купили</label><input id="qa-title" type="text" placeholder="Необов’язково" class="${inp}"></div>
+          <div><label class="${lbl}" for="qa-amount">Сума, ${esc(getCurrency())}</label><div class="flex gap-2"><input id="qa-amount" type="number" inputmode="decimal" step="any" placeholder="0" class="${inp} g-num" style="font-size:24px">
+            ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button type="button" id="qa-mic" class="g-mic" aria-label="Сказати голосом"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ''}</div>
+            <p id="qa-voice" class="text-xs text-slate-500" aria-live="polite"></p></div>
+          <div><label class="${lbl}" for="qa-title">Що купили</label><input id="qa-title" type="text" placeholder="Необов’язково" class="${inp}"><p id="qa-autocat" class="text-xs text-slate-500" aria-live="polite"></p></div>
           <fieldset class="g-chips"><legend class="${lbl}">Категорія</legend>
             ${orderedCats.map(c => `<label class="g-chip"><input type="radio" name="qa-cat-r" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}
           </fieldset>
@@ -5225,7 +5268,34 @@ const snapshotFlat = st => clone(flattenState(st));
       document.body.appendChild(m);
       m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
       m.querySelector('#qa-cancel').onclick = closeEdit;
-      m.querySelectorAll('input[name="qa-cat-r"]').forEach(r => { r.onchange = () => { m.querySelector('#qa-cat').value = r.value; m.querySelector('#qa-err').textContent = ''; }; });
+      // v6.36: автокатегорія — поки людина не вибрала категорію сама
+      let manualCat = false;
+      m.querySelectorAll('input[name="qa-cat-r"]').forEach(r => { r.onchange = () => { m.querySelector('#qa-cat').value = r.value; m.querySelector('#qa-err').textContent = ''; if (r.dataset.auto !== '1') { manualCat = true; m.querySelector('#qa-autocat').textContent = ''; } }; });
+      const autoCat = () => {
+        if (manualCat) return;
+        const g = guessCategory(state, m.querySelector('#qa-title').value, cats), hint = m.querySelector('#qa-autocat');
+        m.querySelectorAll('input[name="qa-cat-r"]').forEach(r => { if (r.dataset.auto === '1') { r.checked = false; delete r.dataset.auto; } });
+        if (!g) { hint.textContent = ''; m.querySelector('#qa-cat').value = ''; return; }
+        const r = [...m.querySelectorAll('input[name="qa-cat-r"]')].find(x => x.value === g.cat);
+        if (r) { r.checked = true; r.dataset.auto = '1'; m.querySelector('#qa-cat').value = g.cat; hint.textContent = (g.from === 'last' ? 'Категорія як минулого разу: ' : 'Категорія з правил імпорту: ') + g.cat; }
+      };
+      m.querySelector('#qa-title').addEventListener('input', autoCat);
+      // v6.36: голосом — «кава 85»
+      const mic = m.querySelector('#qa-mic');
+      if (mic) mic.onclick = () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = new SR(), say = m.querySelector('#qa-voice');
+        rec.lang = window.USB_LANG === 'en' ? 'en-US' : 'uk-UA'; rec.interimResults = false; rec.maxAlternatives = 1;
+        say.textContent = 'Слухаю… Скажіть, наприклад: «кава 85»'; mic.classList.add('is-on');
+        rec.onresult = ev => {
+          const t = ev.results[0][0].transcript, p = parseSpoken(t);
+          say.textContent = 'Почуто: «' + t + '»';
+          if (p.amount > 0) { const a = m.querySelector('#qa-amount'); a.value = p.amount; a.dispatchEvent(new Event('input')); }
+          if (p.title) { const ti = m.querySelector('#qa-title'); ti.value = p.title; ti.dispatchEvent(new Event('input')); }
+        };
+        rec.onerror = ev => { say.textContent = ev.error === 'not-allowed' ? 'Немає доступу до мікрофона — дозвольте його в налаштуваннях браузера.' : 'Не вдалося розпізнати. Спробуйте ще раз або введіть вручну.'; };
+        rec.onend = () => mic.classList.remove('is-on');
+        try { rec.start(); } catch (err) { mic.classList.remove('is-on'); }
+      };
       // v6.29: підказка людською мовою, що означає вибір «для кого» + «чим платили»
       const pick = n => (m.querySelector('input[name="' + n + '"]:checked') || {}).value;
       const hint = () => {
@@ -5990,6 +6060,34 @@ const snapshotFlat = st => clone(flattenState(st));
         it.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i);
         return it.slice(0, 5);
       }
+      // v6.36: спільний список покупок (колекція shopping)
+      function renderShop(recent) {
+        let box = document.getElementById('g-shop');
+        if (!box) {
+          box = document.createElement('div'); box.id = 'g-shop'; box.dataset.fold = '0'; box.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4';
+          box.innerHTML = `<h3 class="text-sm mb-1">Список покупок</h3><div id="g-shop-list"></div>
+            <form id="g-shop-form" class="flex gap-2 mt-2"><input id="g-shop-new" type="text" maxlength="80" placeholder="Додати: молоко, хліб…" aria-label="Що купити" class="flex-1 min-w-0 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"><button type="submit" class="g-btn-sm" style="padding:0 16px;font-size:18px" aria-label="Додати">+</button></form>
+            <div id="g-shop-act" class="flex flex-wrap gap-2 mt-3"></div>`;
+          box.querySelector('#g-shop-form').onsubmit = ev => {
+            ev.preventDefault();
+            const inp = box.querySelector('#g-shop-new'), list = inp.value.split(',').map(x => x.trim()).filter(Boolean);
+            if (!list.length) return;
+            state.shopping = (state.shopping || []).concat(list.map((text, i) => Object.assign({ id: 'sh_' + Date.now() + '_' + i, text, done: false, at: getTodayString() }, byMe())));
+            inp.value = ''; saveToCloud(); renderAll(); inp.focus();
+          };
+          box.addEventListener('change', ev => { const c = ev.target.closest('[data-shop]'); if (!c) return; const it = (state.shopping || []).find(x => x.id === c.dataset.shop); if (it) { it.done = c.checked; saveToCloud(); renderAll(); } });
+          box.addEventListener('click', ev => {
+            const done = (state.shopping || []).filter(x => x.done);
+            if (ev.target.closest('#g-shop-rec')) { openQuickExpense(); setTimeout(() => { const t = document.getElementById('qa-title'); if (t) { t.value = done.map(x => x.text).join(', ').slice(0, 120); t.dispatchEvent(new Event('input')); } const a = document.getElementById('qa-amount'); if (a) a.focus(); }, 80); }
+            else if (ev.target.closest('#g-shop-clear')) { state.shopping = (state.shopping || []).filter(x => !x.done); saveToCloud(); renderAll(); }
+          });
+        }
+        if (box.previousElementSibling !== recent) recent.after(box);
+        const items = (state.shopping || []).slice().sort((a, b) => (a.done - b.done) || String(a.id).localeCompare(b.id)), nDone = items.filter(x => x.done).length;
+        box.querySelector('#g-shop-list').innerHTML = items.length ? items.map(x => `<label class="g-shop-row${x.done ? ' is-done' : ''}"><input type="checkbox" data-shop="${esc(x.id)}"${x.done ? ' checked' : ''}><span class="min-w-0 break-words">${esc(x.text)}</span></label>`).join('')
+          : '<p class="text-sm text-slate-500 py-1">Список порожній. Що треба купити?</p>';
+        box.querySelector('#g-shop-act').innerHTML = nDone ? `<button type="button" id="g-shop-rec" class="g-btn-sm" style="padding:0 14px;font-size:13px">Записати витрату</button><button type="button" id="g-shop-clear" class="px-3 rounded-lg border text-sm min-h-[40px]">Прибрати куплене (${nDone})</button>` : '';
+      }
       function homeLayout() {
         const host = document.getElementById('g-hero'), tab = document.getElementById('tab-dashboard');
         if (!host || !tab) return;
@@ -6006,6 +6104,7 @@ const snapshotFlat = st => clone(flattenState(st));
         const body = more.querySelector('#g-home-more-body'), ins = document.getElementById('g-insights');
         [...body.children].forEach(c => { if (c !== ins) c.remove(); });
         [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-pop')) body.insertBefore(c, ins); });
+        renderShop(recent);
         const rows = recentRows();
         recent.innerHTML = `<div class="flex items-center justify-between mb-1"><h3 class="text-sm">Останні записи</h3><button type="button" onclick="switchTab('expenses')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усі</button></div>`
           + (rows.length ? rows.map(r => `<div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(r.t)}</div><div class="text-xs text-slate-500">${esc((r.d ? fmtDay(r.d) + ' · ' : '') + r.sub)}</div></div><span class="g-num${r.plus ? ' text-emerald-600' : ''}" style="font-size:15px">${esc(r.v)}</span></div>`).join('')

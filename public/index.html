@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.42.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.42.1</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -296,14 +296,14 @@
     .g-grow-d.is-up { background: color-mix(in srgb, #FF7A66 40%, #fff); color: #2A1E17; }
     .g-grow-d.is-down { background: #C6F06A; color: #2A1E17; }
     .g-mini-t { width: 100%; font-size: 13px; border-collapse: collapse; }
-    .g-mini-t th { font-size: 11px; font-weight: 600; opacity: .7; padding: 0 0 6px; text-align: right; }
+    .g-mini-t th { font-size: 12px; font-weight: 600; opacity: .7; padding: 0 0 6px; text-align: right; }
     .g-mini-t td { padding: 7px 0; border-top: 1px solid var(--g-line, #e5e7eb); text-align: right; white-space: nowrap; }
     .g-mini-t .text-left { text-align: left; }
     .g-pstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .g-pstats > div { padding: 10px 12px; border-radius: 18px; background: var(--g-card, #fff); min-width: 0; }
     .g-pstats span { display: block; font-size: 12px; opacity: .7; }
     .g-pstats b { display: block; font-size: 16px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .g-pstats small { display: block; font-size: 11px; opacity: .7; }
+    .g-pstats small { display: block; font-size: 12px; opacity: .7; }
     .g-seg { display: inline-flex; padding: 4px; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 7%, transparent); }
     .g-seg button { min-height: 40px; padding: 0 18px; border-radius: 99px; font-size: 14px; font-weight: 700; color: inherit; background: none; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .g-seg button.is-on { background: var(--g-card, #fff); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -3115,7 +3115,7 @@ const snapshotFlat = st => clone(flattenState(st));
           <td class="py-3 font-medium">${formatPartnerBadge(i.partner)}</td>
           <td class="py-3">${esc(i.source)}</td>
           <td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
-          <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-xs font-medium mr-3">Редагувати</button></td>
+          <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
         </tr>
       `).join('') : `<tr><td colspan="5" class="py-4 text-center text-slate-400 text-xs">Немає записів за період</td></tr>`;
       if (incTable) incTable.innerHTML = incHtml;
@@ -3132,7 +3132,7 @@ const snapshotFlat = st => clone(flattenState(st));
             </div>
             <div class="text-right">
               <span class="font-bold text-emerald-600 text-sm block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
-              <span class="block mt-1"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-[11px] font-medium mr-3">Редагувати</button></span>
+              <span class="block mt-1"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></span>
             </div>
           </div>
         `).join('') : `<p class="text-center text-slate-400 text-xs py-4">Немає доходів за період</p>`;
@@ -3150,7 +3150,7 @@ const snapshotFlat = st => clone(flattenState(st));
           <td class="py-3">${formatPartnerBadge(e.payer)}</td>
           <td class="py-3 text-xs text-slate-500">${getSplitName(e.split)}</td>
           <td class="py-3 font-semibold text-rose-600">-${e.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
-          <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('expense', '${e.id}')" class="text-pink-600 text-xs font-medium mr-3">Редагувати</button></td>
+          <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('expense', '${e.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
         </tr>
       `).join('') : `<tr><td colspan="7" class="py-4 text-center text-slate-400 text-xs">Немає записів за період</td></tr>`;
       if (expTable) expTable.innerHTML = expHtml;
@@ -3556,11 +3556,11 @@ const snapshotFlat = st => clone(flattenState(st));
         }
 
         const sharedRows = d.mode === 'integrated' ? d.shared.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)} <span class="text-[10px] text-slate-400">спільний</span></td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td></td></tr>`) : [];
-        const ownRows = d.pi.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)}</td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td class="text-right"><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></td></tr>`);
+        const ownRows = d.pi.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)}</td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td class="text-right"><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td></tr>`);
         const allInc = sharedRows.concat(ownRows);
 
         document.getElementById(`pp-${k}-inc-body`).innerHTML = allInc.length ? allInc.join('') : emptyInc;
-        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
+        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
 
         const pe = applyListFilter(listFilters.pexp[k], d.pe);
         toolbarSummary('pexp:' + k, pe, d.pe, curr);
@@ -3570,7 +3570,7 @@ const snapshotFlat = st => clone(flattenState(st));
             <td class="py-3 font-medium">${esc(x.title)}</td>
             <td class="py-3"><span class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-700">${esc(x.category)}</span></td>
             <td class="py-3 font-semibold text-rose-600">-${x.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
-            <td class="py-3 text-right"><button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button></td>
+            <td class="py-3 text-right"><button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
           </tr>`);
         document.getElementById(`pp-${k}-exp-body`).innerHTML = allExp.length ? allExp.join('') : emptyExp;
 
@@ -3583,7 +3583,7 @@ const snapshotFlat = st => clone(flattenState(st));
             </div>
             <div class="text-right">
               <span class="font-bold text-rose-600 block">-${x.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
-              <button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium mr-2">Редагувати</button>
+              <button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button>
             </div>
           </div>
         `).join('') : emptyExp;
@@ -4074,7 +4074,7 @@ const snapshotFlat = st => clone(flattenState(st));
           </div>
           <div class="text-right shrink-0">
             <div class="font-bold text-emerald-600">+${c.amount.toLocaleString(APP_LOCALE)} ${curr}</div>
-            <div class="mt-1 text-xs"><button onclick="openEdit('contribution', '${c.id}')" class="text-pink-600 font-medium mr-3">Редагувати</button></div>
+            <div class="mt-1 text-xs"><button onclick="openEdit('contribution', '${c.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div>
           </div>
         </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-4">Внесків за цей місяць немає</p>';
     }
@@ -5140,7 +5140,7 @@ const snapshotFlat = st => clone(flattenState(st));
     function avatarBadge(key, color, letter, size) {
       size = size || 24;
       const inner = key !== 'initial' && AVATAR_ICONS[key] ? avatarSvg(key, Math.round(size * 0.6)) : esc(letter);
-      return `<span class="g-mono" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.46)}px;background:${color};color:${onColor(color)}">${inner}</span>`;
+      return `<span class="g-mono" style="width:${size}px;height:${size}px;font-size:${Math.max(12, Math.round(size * 0.46))}px;background:${color};color:${onColor(color)}">${inner}</span>`;
     }
     function avatarInner(k, size) { const key = avatarKeyOf(k); return key !== 'initial' && AVATAR_ICONS[key] ? avatarSvg(key, size) : esc(initialOf(k)); }
     // Емодзі-аватари більше ніде не виводяться: позначка партнера — ініціал або іконка

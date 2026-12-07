@@ -34,6 +34,10 @@
     'Список покупок': 'Shopping list', 'Додати: молоко, хліб…': 'Add: milk, bread…', 'Що купити': 'What to buy', 'Список порожній. Що треба купити?': 'The list is empty. What do we need to buy?',
     'Підписки': 'Subscriptions', '/міс': '/mo', '/рік': '/yr', 'Сказати голосом': 'Say it out loud', 'Слухаю… Скажіть, наприклад: «кава 85»': 'Listening… Say, for example, “coffee 85”',
     'Не вдалося розпізнати. Спробуйте ще раз або введіть вручну.': 'Could not recognise that. Try again or type it in.', 'Немає доступу до мікрофона — дозвольте його в налаштуваннях браузера.': 'No microphone access — allow it in the browser settings.',
+    'Завершити челендж?': 'End the challenge?', 'Челендж зникне з головної.': 'The challenge will disappear from the home screen.', 'Спробувати знову': 'Try again', 'Подивитись': 'Take a look',
+    'Найбільше пішло на': 'Most went to', 'Найдорожчий день': 'Most expensive day', 'Найекономніший місяць': 'Thriftiest month', 'Разом у спільне': 'Into the shared budget', 'Відклали в цілі': 'Saved into goals',
+    'Дякуємо за рік разом!': 'Thank you for a year together!', 'Наступного року — ще більше спільних цілей.': 'Next year — even more shared goals.', 'Стільки ви разом витратили за рік': 'What you spent together this year',
+    'Завершити': 'End', 'Почати': 'Start', 'Сховати': 'Hide', 'Челендж': 'Challenge', 'Кілька днів без однієї категорії. Покажу, скільки це заощадить.': 'A few days without one category. I will show how much it saves.', 'Скільки днів': 'How many days',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -326,6 +330,17 @@
   };
 
   var P = [
+    // v6.37: мотивація
+    [/^День (\d+) з (\d+)$/, 'Day $1 of $2'],
+    [/^(Тиждень|Два тижні|Місяць) без «(.+)»$/, function (m, w, c) { return { 'Тиждень': 'A week', 'Два тижні': 'Two weeks', 'Місяць': 'A month' }[w] + ' without “' + c + '”'; }],
+    [/^(\d+) (?:день|дні|днів) без «(.+)»$/, '$1 days without “$2”'],
+    [/^Зараз: (.+), день (\d+) з (\d+)\.$/, function (m, t, d, n) { var r = tr(t); return 'Now: ' + (r === null ? t : r) + ', day ' + d + ' of ' + n + '.'; }],
+    [/^заощаджено ~(.+)$/, 'saved ~$1'], [/^до того заощаджено ~(.+)$/, 'saved ~$1 before that'],
+    [/^Виконано! Заощаджено ~(.+)$/, 'Done! Saved ~$1'], [/^Виконано!$/, 'Done!'],
+    [/^Челендж зірвано (\d{1,2}\s\S{3}) \((.+)\)$/, function (m, d, x) { return 'Challenge broken on ' + dayEn(d) + ' (' + x + ')'; }],
+    [/^Ваш (\d{4}) рік$/, 'Your $1 in review'], [/^Ваш (\d{4}) рік разом$/, 'Your $1 together'], [/^Підсумок (\d{4}) року$/, '$1 summary'],
+    [/^записів: (\d+)$/, 'entries: $1'], [/^(\d+) днів$/, '$1 days'], [/^(\d+)% усіх витрат$/, '$1% of all spending'],
+    [/^найбільша покупка: «(.+)», (.+)$/, 'biggest purchase: “$1”, $2'], [/^Витратили (\d.*)$/, 'Spent $1'],
     // v6.36: швидкий запис
     [/^Прибрати куплене \((\d+)\)$/, 'Remove bought ($1)'], [/^Категорія як минулого разу: (.+)$/, 'Category as last time: $1'], [/^Категорія з правил імпорту: (.+)$/, 'Category from import rules: $1'],
     [/^Почуто: «(.+)»$/, 'Heard: “$1”'], [/^(\d[^А-Яа-яЇїІіЄєҐґ]*)\/міс$/, '$1/mo'], [/^(\d[^А-Яа-яЇїІіЄєҐґ]*)\/рік$/, '$1/yr'], [/^наступна (\d{1,2}\s\S{3})$/, function (m, d) { return 'next ' + dayEn(d); }],

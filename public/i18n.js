@@ -116,7 +116,7 @@
     'Немає доступу до бази': 'No access to the database',
     // Загальне
     'Скасувати': 'Cancel', 'Підтвердити': 'Confirm', 'Зрозуміло': 'OK', 'Сповіщення': 'Notice', 'Успіх': 'Done', 'Збережено': 'Saved', 'Готово': 'Done',
-    'Зберегти': 'Save', 'Додати': 'Add', '+ Додати': '+ Add', 'Редагувати': 'Edit', 'Видалити': 'Delete', 'Відмінити': 'Undo', 'Прибрати': 'Remove',
+    'Зберегти': 'Save', 'Додати': 'Add', '+ Додати': '+ Add', 'Редагувати': 'Edit', 'Редагувати витрату': 'Edit expense', 'Редагувати дохід': 'Edit income', 'Редагувати регулярний платіж': 'Edit recurring payment', 'Редагувати ціль': 'Edit goal', 'Редагувати особистий дохід': 'Edit personal income', 'Редагувати особисту витрату': 'Edit personal expense', 'Редагувати передплату': 'Edit subscription', 'Видалити': 'Delete', 'Відмінити': 'Undo', 'Прибрати': 'Remove',
     'Усі': 'All', 'Новіші': 'Newest', 'Старіші': 'Oldest', 'Сума ↓': 'Amount ↓', 'Сума ↑': 'Amount ↑', 'Пошук…': 'Search…', 'Пошук...': 'Search…',
     'Дата': 'Date', 'Назва': 'Name', 'Сума': 'Amount', 'Сума (': 'Amount (', 'Категорія': 'Category', 'Тип': 'Type', 'Примітка': 'Note', 'Джерело': 'Source',
     'Немає записів': 'No records', 'Необов’язково': 'Optional', 'Необов’язково': 'Optional', 'Профілі та дати оновлено!': 'Profiles and dates updated!', 'Параметри збережено!': 'Settings saved!',

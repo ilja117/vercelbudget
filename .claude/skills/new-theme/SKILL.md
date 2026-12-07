@@ -13,6 +13,8 @@ description: Додати або змінити тему оформлення Us
 3. Блок змінних `html[data-skin="<id>"] { --g-page … --g-ink … }` у `<style id="usbudget-skins">` (за зразком `hamster`/`mochi`) + візерунок фону.
 4. Переклад назви й підпису в `public/i18n.js` (словник `D`, поруч із 'Мочі').
 
+Святкова тема `h-<id>` (v6.41–v6.42) — теж 4 місця: запис у `HOLI` (id, назва, підпис, кольори `a`/`b`, символ `sym`) + вікно дат у `holidayOn` (рухомі дати — як `easterOf`, «друга неділя травня»); символ монетки в `SYM`; палітра `html.g-seasons[data-season="h-<id>"]`; переклад назви й підпису в i18n. «Авто» вмикає свято в його дні; у виборі — група «Свята» по 3 в ряд (назва має вміщатися, uk і en). Перевірка дат — Playwright `page.clock.setFixedTime` на день свята й наступний.
+
 Сезонна палітра місяця: `html.g-seasons[data-season="…"]` міняє лише `--g-shell/--g-pop/--g-nav/--g-page`; монетка з символом місяця — `SYM`/`coinSvg` у `#usbudget-theme-engine-js`; форма — `<style id="usbudget-clay">`.
 
 Правила (не порушувати):
@@ -20,4 +22,4 @@ description: Додати або змінити тему оформлення Us
 - Кольори цінників лімітів (зелений/жовтий/кораловий) постійні. Текст на кольорі — `--g-ink` (темне, не чисто чорне). Мін. 12px, контраст AA.
 - Рух лише під `html.g-motion` і з `prefers-reduced-motion`.
 
-Перевірка: `npm run css` (якщо нові класи), `npm test`, `SKIN=sk-<id> node tools/preview/shot.cjs dashboard settings` світла й `DARK=1`, uk і en — без помилок; глянути знімки.
+Перевірка: `npm run css` (якщо нові класи), `npm test`, `node tools/preview/audit.cjs` (усі теми, світлі й темні), `SKIN=sk-<id> node tools/preview/shot.cjs dashboard settings` світла й `DARK=1`, uk і en — без помилок; глянути знімки.

@@ -10,12 +10,12 @@ description: Випуск нової версії UsBudget і злиття в ma
 3. Новий текст інтерфейсу → переклад у `public/i18n.js` (див. скіл `new-ui`).
 4. Нові класи Tailwind → `npm run css`.
 5. Перевірки (усе має пройти):
-   - `node --check` для змінених `.js/.mjs`; для inline-скриптів — витягти й перевірити або покладатися на `pageerror` у перегляді;
+   - `node --check` для змінених `.js/.mjs`; inline-скрипти — `node tools/preview/syntax.cjs`;
    - `npm test`;
-   - скіл `preview-check` (uk і en, без помилок сторінки);
+   - скіл `preview-check` (uk і en, без помилок сторінки; `smoke.cjs`, для вигляду — `audit.cjs`);
    - ручна звірка чисел, якщо чіпали підрахунки.
 6. Документи: змінилась структура/ключі/потоки → `docs/ARCHITECTURE.md`; нова функція для людей → коротко в `README.md`; урок із помилки → рядок у «Досвід» `CLAUDE.md`.
 7. Коміт у робочу гілку, `git push -u origin <гілка>`.
 8. Спитати кнопками (`AskUserQuestion`) «зливати в main?» з коротким списком змін простими словами (без коду, з прикладом, якщо змінились числа).
-9. Після «так»: `git checkout main && git pull && git merge --no-ff <гілка> && git push origin main`, повернутися на гілку. Vercel розгорне сам; телефон оновиться при наступному відкритті.
+9. Після «так»: `git checkout main && git pull --ff-only && git merge --no-ff <гілка> -m "Злиття vX.Y.Z: … (відкат: git revert -m 1 цього коміту)"`, `npm test`, `git push origin main`; повернутися на гілку й `git merge --ff-only main && git push`. Vercel розгорне сам; телефон оновиться при наступному відкритті.
 10. Запропонувати `/compact`.

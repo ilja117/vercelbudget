@@ -1,15 +1,15 @@
 # UsBudget — карта проєкту (щоб не перечитувати код)
 
-Версія на момент запису: v6.19.0 (точна — у `<title>` index.html і `CACHE` у sw.js). Номери рядків `public/index.html` змінюються — перед правкою шукати `grep -n "назва"` і читати `sed -n 'A,Bp'`.
+Версія на момент запису: v6.42.1 (точна — у `<title>` index.html і `CACHE` у sw.js). Номери рядків `public/index.html` змінюються — перед правкою шукати `grep -n "назва"` і читати `sed -n 'A,Bp'`.
 Правила роботи й підрахунки — у `CLAUDE.md`; дизайн — `DESIGN.md`; для кого — `PRODUCT.md`.
 
 ## 1. Що це
-PWA «бюджет для двох» (пара). Один файл `public/index.html` (~6300 рядків, Chart.js і Firebase з CDN; стилі Tailwind зібрані заздалегідь у `public/tw.css`), англійська поверх нього — `public/i18n.js`, офлайн — `public/sw.js`. Дані — Firebase Realtime DB, функції — Vercel (`api/`, `lib/`). Сайт: usbudget-groshi.vercel.app. Репозиторій: ilja117/vercelbudget.
+PWA «бюджет для двох» (пара). Один файл `public/index.html` (~7400 рядків, Chart.js і Firebase з CDN; стилі Tailwind зібрані заздалегідь у `public/tw.css`), англійська поверх нього — `public/i18n.js`, офлайн — `public/sw.js`. Дані — Firebase Realtime DB, функції — Vercel (`api/`, `lib/`). Сайт: usbudget-groshi.vercel.app. Репозиторій: ilja117/vercelbudget.
 
 ## 2. Файли
 | Файл | Для чого |
 |---|---|
-| `public/index.html` | весь застосунок (HTML + CSS + 8 inline-скриптів + головний скрипт) |
+| `public/index.html` | весь застосунок (HTML + CSS + 14 inline-скриптів після головного; перелік — розділ 4) |
 | `public/i18n.js` | переклад en: словник `D`, шаблони `P` (регулярки, замінник може бути функцією), масиви місяців `MONTHS/M_NOM/M_LOC/M_GEN/M_SHORT` |
 | `public/tw.css`, `tailwind.config.cjs`, `tailwind.in.css` | готові стилі Tailwind (з v6.15.1 замість CDN): `npm run css` після нових класів у index.html; `tests/css.test.mjs` перевіряє, що файл свіжий |
 | `public/sw.js` | кеш `CACHE='usbudget-vX.Y.Z'`; сторінка — спершу мережа; Firebase/API завжди з мережі; share-target для виписок |
@@ -25,36 +25,38 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 | `lib/backup.mjs` | `makeBackup`, `toPrune`, `countRecords`; 30 днів / макс. 60 |
 | `lib/schedule.mjs` | регулярні платежі `fxOccurrences`, `messageFor` (текст ранкового push) |
 | `lib/rates.mjs` | `parseNbu/parseGecko/parseYahoo`, `convert`, `loadRates` |
-| `tests/*.test.mjs` | `npm test` (30 тестів: balance, inbox, backup, rates, server, css) |
+| `tests/*.test.mjs` | `npm test` (45 тестів: balance, card, inbox, backup, rates, server, notify, i18n, css) |
 | `database.rules.json` | правила Firebase: усе закрито; `shared_budget_data`, `inbox` і `push_subs` — лише `members` |
 | `vercel.json` | cron, заголовки sw/manifest, `outputDirectory: public` |
-| `tools/preview/` | перегляд без CDN і живої бази (`build.sh`, `fakefb.js`, `shot.cjs`; «жива» заглушка `livefb.js` + сценарій `inbox-accept.cjs` — перевірка синхронізації) |
+| `tools/preview/` | перегляд без CDN і живої бази (`build.sh`, `fakefb.js`, `shot.cjs`, `smoke.cjs` — усі вкладки й вікна uk/en без помилок, `syntax.cjs` — синтаксис скриптів, `audit.cjs` — повний огляд вигляду, перекладу й тем; «жива» заглушка `livefb.js` + сценарій `inbox-accept.cjs` — перевірка синхронізації) |
 
 ## 3. Дані (Firebase `shared_budget_data`)
 Масиви-колекції (`COLL`): `incomes, expenses, fixedExpenses, goals, personalIncomes, personalExpenses, settlements, contributions`.
 По власниках (`OWNER_COLL`): `personalGoals, personalFixed`. Об'єкти (`BLOB_OWNER`): `personalCategories, personalCategoryLimits, personalModes`. Окремо: `settings` (там `inboxKeys{p1,p2}`, `modelStart`, `monthStartDay`, `personalRange`, `importRules`, `showPersonalRec`, імена/кольори партнерів), `inbox/<id>` — з v6.15 у корені бази, поза `shared_budget_data` (платежі з телефона), `backups/<id>` + `backup_meta/<id>` (копії), `push_subs`, `members/<uid>=true`.
-Клієнт: `state` (≈1223), `fromRemote` ↔ `toTree`, зміни — `flattenState` + `diffFlat` → `saveToCloud` (≈1877). Ключі Firebase кодуються `encKey/decKey`. Локальний кеш `usbudget_state`.
+Клієнт: `state` (≈1374), `fromRemote` ↔ `toTree`, зміни — `flattenState` + `diffFlat` → `saveToCloud` (≈2261). Ключі Firebase кодуються `encKey/decKey`. Локальний кеш `usbudget_state`.
 Записи мають `id`, `date`, `amount`; витрата: `title, category, payer, split, scope` (`shared|p1|p2`), `bank` (захист від дублів імпорту: `inbox:<id>` або id із виписки).
 
 ## 4. Скрипти в index.html (порядок = шари)
 | Скрипт / місце | Що там |
 |---|---|
-| головний `<script>` (≈1220–4470) | стан, синк, вхід, копії, модалки, усі вкладки, `renderAll` (≈2628), `switchTab` (≈2074), особисті вкладки, приватність/PIN, регулярні, експорт, `renderGraphicHero` (≈4303), аналітика |
-| `#usbudget-theme-engine-js` (≈474) | теми: `SKINS`, `mascotSvg`, `setThemePref`, `THEMES`, `PLAIN`, `current()`, `apply()`; сховище `usbudget_theme` (`off`/`auto`/місяць/`sk-<id>`) |
-| `#usbudget-nav-v5` (≈4842) | навігація (v6.16: Головна · Записи · «+» · Моє · Ще; `NAV_GROUPS`: `me` = p1/p2, «Моє» відкриває вкладку власника телефона `usbudget_push_owner`; `more` = Борги, Регулярні, Цілі, Аналітика, Налаштування), `renderAllV5`, `switchTabV5`, інсайти |
-| `#usbudget-import` (≈4964) | імпорт виписок (CSV/XLSX), `impClassify`, правила |
-| `#usbudget-fold` (≈5264) | автозгортання карток; нову картку з полями позначати `data-fold="0"` |
-| `#usbudget-simple` (≈5326) | «+» → «Що сталося?», «Звідки це число?», розкладка головної, `openIntro` |
-| `#usbudget-inbox` (≈5536) | «Нові з картки»: `render`, `accept`, `skip`, власник телефона `me()`; «Інший телефон» |
-| `#usbudget-msum` (≈5756) | картка «Підсумок місяця» (1–5 числа) |
-| `#usbudget-convert` (≈5800) | конвертер валют/крипти/акцій |
+| головний `<script>` (≈1337–5600) | стан, синк, вхід, копії, модалки, усі вкладки, `renderAll` (≈3095), `switchTab` (≈2462), особисті вкладки, приватність/PIN, регулярні, експорт, `renderGraphicHero` (≈4900), аналітика |
+| `#usbudget-theme-engine-js` (≈558) | теми: `SKINS`, `mascotSvg`, `setThemePref`, `THEMES`, `HOLI` (свята, v6.41–v6.42), `PLAIN`, `current()`, `byCalendar()`, `apply()`, `buildPicker()`; сховище `usbudget_theme` (`off`/`auto`/місяць/`sk-<id>`/`h-<свято>`) |
+| `#usbudget-nav-v5` (≈5609) | навігація (v6.16: Головна · Записи · «+» · Моє · Ще; `NAV_GROUPS`: `me` = p1/p2, «Моє» відкриває вкладку власника телефона `usbudget_push_owner`; `more` = Борги, Регулярні, Цілі, Аналітика, Налаштування), `renderAllV5`, `switchTabV5`, інсайти |
+| `#usbudget-import` (≈5715) | імпорт виписок (CSV/XLSX), `impClassify`, правила |
+| `#usbudget-fold` (≈6015) | автозгортання карток; нову картку з полями позначати `data-fold="0"` |
+| `#usbudget-simple` (≈6077) | «+» → «Що сталося?», «Звідки це число?», розкладка головної, `openIntro` |
+| `#usbudget-inbox` (≈6451) | «Нові з картки»: `render`, `accept`, `skip`, власник телефона `me()`; «Інший телефон» |
+| `#usbudget-msum` (≈6695) | картка «Підсумок місяця» (1–5 числа) |
+| `#usbudget-convert` (≈6794) | конвертер валют/крипти/акцій |
 | `#usbudget-tidy` | v6.19: «Видалити запис» у вікні редагування з підтвердженням (`DEL` за видом запису; з рядків списків кнопку прибрано); вибір місяця прихований у налаштуваннях; довгі списки (історія витрат, мої витрати/доходи) — 5 записів + «Показати всі (N)» (`clipLists`, `CLIP_IDS`, обгортки `renderAll`/`renderPersonalTabs`) |
 | `#usbudget-settings-order` | v6.18: групи налаштувань (Пара і бюджет · Телефон і сповіщення · Вигляд · Безпека і копії); картки за id `set-*`, `app-card`, `ib-setup`, `g-lang`, `g-account-card`; обгортка `switchTab` + DOMContentLoaded |
-| `#usbudget-desk` + `#usbudget-desk-css` (останній) | v6.22: комп'ютер ≥1024px — бічна панель `#g-side` (усі розділи, «Додати запис», партнери, налаштування; верхнє меню, підменю й «+» сховані), вміст до 1120px, головна у дві колонки (`#g-hero` | `#g-recent`), вибір місяця `#g-period` компактний; клавіша N — «Що сталося?»; клік по рядку таблиці (`tr.g-row-edit`) — редагування; у `clipLists` на комп'ютері 20 рядків замість 5 |
+| `#usbudget-fx` + `#usbudget-fx-css` | v6.21: заставка, святкування, настрій талісмана, термометри лімітів, свайп (див. розділ 10) |
+| `#usbudget-desk` + `#usbudget-desk-css` | v6.22: комп'ютер ≥1024px — бічна панель `#g-side` (усі розділи, «Додати запис», партнери, налаштування; верхнє меню, підменю й «+» сховані), вміст до 1120px, головна у дві колонки (`#g-hero` | `#g-recent`), вибір місяця `#g-period` компактний; клавіша N — «Що сталося?»; клік по рядку таблиці (`tr.g-row-edit`) — редагування; у `clipLists` на комп'ютері 20 рядків замість 5 |
+| `#usbudget-a11y` (останній) | v6.29: вікна для клавіатури й читачів екрана — роль `dialog`, фокус усередину, Tab по колу, Esc, повернення фокусу |
 Стилі: `#usbudget-graphic` (токени `--g-*`), `#usbudget-skins` (рожеві теми), `#usbudget-clay` (форма «Глина»).
 
 ## 5. Ключі localStorage
-`usbudget_state` (кеш даних), `usbudget_backups` (копії на пристрої), `usbudget_theme`, `usbudget_push_owner` (чий це телефон: p1/p2), `usbudget_push_key`, `usbudget_local_remind`, `usbudget_msum` (місяць, де «Зрозуміло»), `usbudget_rates`, `usbudget_motion`, `usbudget_intro`, `usbudget_lang`, `usbudget_qa_cat/qa_who`, `usbudget_home_more`, `usbudget_banner_dismissed`, `usbudget_base`, `usbudget_calview` (`'1'` — дивитись календарний місяць замість «від зарплати»), `usbudget_partner_min` (поріг сповіщень про витрати партнера на цьому телефоні).
+`usbudget_state` (кеш даних), `usbudget_backups` (копії на пристрої), `usbudget_theme`, `usbudget_push_owner` (чий це телефон: p1/p2), `usbudget_push_key`, `usbudget_local_remind`, `usbudget_msum` (місяць, де «Зрозуміло»), `usbudget_rates`, `usbudget_motion`, `usbudget_intro`, `usbudget_lang`, `usbudget_qa_cat/qa_who`, `usbudget_home_more`, `usbudget_banner_dismissed`, `usbudget_base`, `usbudget_calview` (`'1'` — дивитись календарний місяць замість «від зарплати»), `usbudget_partner_min` (поріг сповіщень про витрати партнера на цьому телефоні), `usbudget_fold_<id>` / `usbudget_fold_ib` (згорнуті картки), `usbudget_year_seen` (огляд року), `usbudget_party_fx` / `usbudget_ch_fx` / `usbudget_streak_fx` (святкування раз на день), `usbudget_splash_at` (заставка), `usbudget_conv_pair` (конвертер), `usbudget_limhint_off`, `usbudget_season_off`, `usbudget_unlocked` (PIN-розділи, сесія).
 
 ## 6. Змінні Vercel (лише там, не в репозиторії)
 `FIREBASE_SERVICE_ACCOUNT` (JSON), `FIREBASE_DB_URL`, `FIREBASE_API_KEY`, `REQUIRE_AUTH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT`, `CRON_SECRET`. Публічний VAPID у `index.html` (`VAPID_PUBLIC`) — пара з приватним. Змінні діють після Redeploy.
@@ -67,6 +69,7 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 - **Реліз:** підняти версію в `<title>` index.html і `CACHE` у sw.js, додати переклади в i18n, нові класи Tailwind → `npm run css`, `npm test`, прогін у перегляді (uk і en), коміт у робочу гілку, питання «так/ні», злиття в `main` → Vercel деплоїть сам.
 
 ## 8. Перевірка
+Після кожної зміни `public/`: `node tools/preview/syntax.cjs`, `npm test`, `bash tools/preview/build.sh`, `node tools/preview/smoke.cjs`; вигляд/теми/тексти — `node tools/preview/audit.cjs` (ще `W=360`, `W=1280`).
 `cd tools/preview && ./build.sh`, сервер `cd out && python3 -m http.server 8766` (інколи падає — перезапустити), Playwright-скрипти: `serviceWorkers:'block'`, `usbudget_intro=1`, `page.clock.install` для дати; перевіряти `pageerror`. Тести сервера: `npm test`.
 
 ## 9. Пастки
@@ -110,3 +113,4 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 - v6.40.0: Налаштування. «Персоналізація партнерів»: `setupPartnerPicker` — перемикач `#pp-seg` (один партнер на екрані, `ppCur`), аватари кружечками `#pp-<k>-av` (`data-av`, прихований `settings-<k>-avatar`), кольори `#pp-<k>-col` (палітра з `#g-partner-colors` + «інший» — прихований `input[type=color]`), збереження одразу `savePartnerSettings(e, true)` з позначкою `#pp-saved`; `refreshPartnerPicker` викликається з `updateSettingsPreviews`. «Тема оформлення»: `buildPicker` малює групи Автоматично / Тваринки / Місяці (`.g-tp-*`, монетки `coinSvg`, смужка кольорів теми, галочка `.g-tp-tick`); перемикач «Темний режим» `#dark-toggle` у `setupMotion` (синхронно з шапкою через MutationObserver).
 - v6.41.0: святкові теми. `HOLI` у `#usbudget-theme-engine-js` (`h-newyear` 20.12–7.01, `h-valentine` 10–14.02, `h-easter` ±3 дні від православної Пасхи `easterOf`, `h-independence` 20–24.08, `h-halloween` 25–31.10, `h-bday` — день народження з `settings.partner1Bday/partner2Bday`, `h-anniversary` — `settings.anniversaryDate`); `holidayOn(now)` має перевагу над місяцем у `byCalendar` («Авто»), вручну — група «Свята» в `buildPicker`. Палітри `html.g-seasons[data-season="h-*"]`, символи монетки `SYM` (egg, pumpkin, cake, rings, wheat). `checkHolidaysAndAnniversaries` більше не ставить `data-moment`, а кличе `window.usbThemeApply` (тема бере дати з `state` після завантаження); у банері — монетка свята `usbHolidayCoin` замість емодзі; конфеті в день народження/річниці раз на день (`usbudget_party_fx`).
 - v6.42.0: ще 6 свят у `HOLI`: `h-womens` 6–8.03, `h-mother` друга неділя травня й субота перед нею, `h-vyshyvanka` третій четвер травня, `h-constitution` 27–28.06, `h-defenders` 30.09–1.10, `h-nicholas` 5–6.12; символи `tulip`, `rhombus`, `scroll`, `shield`, `gift`; група «Свята» — по 3 в ряд (`.g-tp-skins`).
+- v6.42.1: повна перевірка. Кнопки «Редагувати» в таблицях — зона дотику ≥24px (`inline-block py-2 px-2`); заголовки вікон редагування перекладено; шрифт таблиць аналітики, ініціалів і плиток «Моє» — 12px. Нові інструменти: `tools/preview/syntax.cjs` (синтаксис скриптів), `tools/preview/audit.cjs` (огляд вигляду, перекладу, усіх тем; `W=360|1280`).

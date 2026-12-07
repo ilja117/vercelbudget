@@ -28,6 +28,9 @@
     'Покупки в категоріях без ліміту й перевитрата лімітів.': 'Purchases in categories without a limit, plus spending over limits.', 'Сховати підказку': 'Hide this tip', 'З лімітів лишилось': 'Left from limits:',
     '✓ Залишок лімітів за цей місяць уже перенесено в ціль': '✓ This month’s limit remainder has already been moved to a goal',
     'Що буде, якщо купити…': 'What if we buy…', 'Записати покупку': 'Record the purchase', 'Введіть суму — покажу, як зміняться гроші на картці, ліміти й цілі.': 'Enter an amount to see how the card, limits and goals would change.', '. Почати відкладати?': '. Start saving?',
+    'Усе': 'All', 'Разом': 'Total', 'Календар витрат': 'Spending calendar', 'Топ-5 витрат': 'Top 5 expenses', 'Категорії за рік': 'Categories over the year', 'Менше': 'Less', 'Більше': 'More', 'Проти минулого місяця': 'Compared with last month',
+    'Пн': 'Mo', 'Вт': 'Tu', 'Ср': 'We', 'Чт': 'Th', 'Пт': 'Fr', 'Сб': 'Sa', 'Нд': 'Su', 'У цьому місяці ще немає спільних витрат.': 'No shared spending this month yet.',
+    'Дрібних покупок (5 і більше в одній категорії) цього місяця немає.': 'No small purchases (5 or more in one category) this month.', 'Цього дня спільних витрат немає.': 'No shared spending on this day.',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -320,6 +323,11 @@
   };
 
   var P = [
+    // v6.35: куди пішли гроші
+    [/^Проти минулого місяця, за перші (\d+) (?:день|дні|днів)$/, function (m, n) { return 'Compared with last month, first ' + n + (n === '1' ? ' day' : ' days'); }],
+    [/^Порівняно перші (\d+) (?:день|дні|днів) обох місяців$/, 'Comparing the first $1 days of both months'],
+    [/^Разом \(([+−]\d+%)\)$/, 'Total ($1)'], [/^Дрібні витрати \(до (.+)\)$/, 'Small purchases (up to $1)'],
+    [/^(\d+) (?:раз|рази|разів)$/, function (m, n) { return n === '1' ? '1 time' : n + ' times'; }], [/^у середньому (\d.*)$/, 'on average $1'],
     // v6.34: цілі
     [/^Темп ≈ (.+)\/міс — зберете ~(\S+) (\d{4})(, пізніше за дедлайн)?$/, function (m, p, mo, y, late) { var i = monthOf(mo, M_SHORT); if (i === null) return null; return 'Pace ≈ ' + p + '/mo — you will reach it around ' + MONTHS[i].slice(0, 3) + ' ' + y + (late ? ', after the deadline' : ''); }],
     [/^На картці лишиться (.+) — ≈ (.+)\/день до (.+)$/, function (m, a, d, t) { return a + ' will be left on the card — ≈ ' + d + '/day until ' + dayEn(t); }],

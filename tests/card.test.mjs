@@ -108,3 +108,28 @@ test('цілі: темп і прогноз; сезонні нагадуванн�
   assert.deepEqual(seasonalHints({ expenses: ex }, '2026-12-08'), [{ c: 'Подарунки', v: 6000, target: '2026-12', goal: 6000 }]);
   assert.deepEqual(seasonalHints({ expenses: ex.slice(9) }, '2026-12-08'), []); // мало історії — мовчимо
 });
+
+test('куди пішли гроші: чесне порівняння за однакові дні, топ-5, дрібні, дні, категорії за рік (v6.35)', () => {
+  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
+  const helpers = `const monthStartDay = () => 6;
+    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
+    ${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthFrom = .*\n/)}${grab(/const sharedSpendOf = .*\n/)}`;
+  const f = new Function(helpers + ['categoryGrowth', 'topExpenses', 'smallGroups', 'daySpend', 'catsByMonth'].map(fn).join('\n') + '; return { categoryGrowth, topExpenses, smallGroups, daySpend, catsByMonth };')();
+  const ex = [
+    { date: '2026-11-08', category: 'Кафе', amount: 1000, title: 'a' }, { date: '2026-11-30', category: 'Кафе', amount: 5000, title: 'b' }, // друге — пізніше за 18-й день
+    { date: '2026-12-07', category: 'Кафе', amount: 2800, title: 'c' }, { date: '2026-12-07', category: 'Продукти', amount: 9000, title: 'Пилосос' },
+    { date: '2026-12-10', category: 'Скарбничка', amount: 50000, kind: 'savings' }];
+  for (let i = 0; i < 6; i++) ex.push({ date: '2026-12-0' + (6 + (i % 3)), category: 'Кава', amount: 80 + i, title: 'кава' });
+  const st = { expenses: ex };
+  // 18 днів: 6.11–23.11 проти 6.12–23.12
+  const g = f.categoryGrowth(st, '2026-12', '2026-11', 18);
+  assert.deepEqual(g.find(r => r.cat === 'Кафе'), { cat: 'Кафе', cur: 2800, prev: 1000, delta: 1800, pct: 180 });
+  assert.equal(f.categoryGrowth(st, '2026-12', '2026-11').find(r => r.cat === 'Кафе').prev, 6000);
+  assert.deepEqual(f.topExpenses(st, '2026-12', 2).map(e => e.amount), [9000, 2800]);
+  assert.deepEqual(f.smallGroups(st, '2026-12', 300), [{ c: 'Кава', n: 6, sum: 495, avg: 83 }]);
+  assert.equal(f.daySpend(st, '2026-12')['2026-12-07'], 2800 + 9000 + 81 + 84);
+  const cb = f.catsByMonth(st, ['2026-11', '2026-12'], 1);
+  assert.deepEqual(cb, { cats: ['Продукти'], data: [[0, 9000]], other: [6000, 2800 + 495] });
+});

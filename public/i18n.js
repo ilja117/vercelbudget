@@ -21,7 +21,10 @@
   var M_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
   var monthOf = function (w, list) { var i = list.indexOf(String(w).toLowerCase()); return i < 0 ? null : i; };
 
+  // v6.32: «5 січ» → «5 Jan»
+  var dayEn = function (x) { var p = String(x).match(/^(\d{1,2})\s(\S{3})$/), i = p ? monthOf(p[2], M_SHORT) : null; return i === null ? x : p[1] + ' ' + MONTHS[i].slice(0, 3); };
   var D = {
+    'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
     'Як додати запис': 'How to add an entry', 'Натисніть «+» і виберіть, що сталося: витратили гроші, скинули на спільну картку, повернули борг чи отримали гроші. Далі кілька полів, і готово.': 'Tap “+” and choose what happened: we spent money, put money on the shared card, paid a debt back or received money. Then a few fields and you are done.',
@@ -313,6 +316,15 @@
   };
 
   var P = [
+    // v6.32: гроші на день, прогноз, серія
+    [/^≈ (.+) на день$/, '≈ $1 a day'], [/^ще (\d+) (?:день|дні|днів)$/, function (m, n) { return n === '1' ? '1 day left' : n + ' days left'; }],
+    [/^Якщо так і далі — на (.+) лишиться ~(.+)$/, function (m, d, v) { return 'At this pace, about ' + v + ' will be left on ' + dayEn(d); }],
+    [/^Якщо витрачати як зараз \((.+)\/\u2060?день\), гроші закінчаться ~(.+)$/, function (m, v, d) { return 'At the current pace (' + v + '/\u2060day), the money runs out around ' + dayEn(d); }],
+    [/^(\d+) (?:день|дні|днів) поспіль у межах$/, '$1 days in a row within the plan'],
+    [/^Після цього: ≈ (.+)\/день до (.+)$/, function (m, v, d) { return 'After this: ≈ ' + v + '/day until ' + dayEn(d); }],
+    [/^Після цього на картці −(.+)$/, 'After this the card will be at −$1'],
+    [/^(.+) ÷ (\d+) (?:день|дні|днів) до (.+)$/, function (m, v, n, d) { return v + ' ÷ ' + n + ' days until ' + dayEn(d); }],
+    [/^(.+)\/день$/, '$1/day'],
     [/^— (.+)$/, function (a, b) { var r = tr(b); return r === null ? null : '— ' + r; }],
     [/^Поза лімітами витрачено (.+)$/, 'Spent outside limits: $1'], [/^(.+): понад ліміт$/, '$1: over the limit'],
     // v6.29: раніше за загальне «… з …»

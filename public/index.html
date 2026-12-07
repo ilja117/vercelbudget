@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.31.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.32.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -287,6 +287,9 @@
     .g-hero-lim { display: inline-block; margin: 10px 0 2px; padding: 7px 12px; border-radius: 14px; font-size: 14px; font-weight: 700; color: var(--g-ink); }
     .g-hero-lim-ok { background: #C6F06A; }
     .g-hero-lim-bad { background: #FF7A66; }
+    .g-hero-day { margin: 4px 0 0; font-size: 16px; color: var(--g-ink); }
+    .g-hero-fc-bad { display: inline-block; margin: 6px 0 0; padding: 5px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #2A1E17; background: color-mix(in srgb, #FF7A66 45%, #fff); max-width: 34rem; }
+    .g-hero-streak { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); }
     .g-hero-stale { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); max-width: 34rem; }
     .g-hero-stale svg { flex: none; margin-top: 1px; }
     .g-sec-head { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 2px 8px; }
@@ -1572,6 +1575,38 @@ const snapshotFlat = st => clone(flattenState(st));
       const carry = v4CardUntil(state, toLocalISO(startD));
       return { card, carry, month: Math.round((card - carry) * 100) / 100, from, to };
     }
+    // v6.32: гроші на день — поточний бюджетний місяць (незалежно від вибраного на екрані), витрати зі спільної картки
+    function curBudgetMonth(today) {
+      const D = monthStartDay(), t = parseLocalDate(today), m = t.getMonth() - (t.getDate() < D ? 1 : 0);
+      return { from: toLocalISO(new Date(t.getFullYear(), m, D, 12)), to: toLocalISO(new Date(t.getFullYear(), m + 1, D - 1, 12)) };
+    }
+    const daysFromTo = (a, b) => Math.round((parseLocalDate(b) - parseLocalDate(a)) / 864e5);
+    function cardOutOn(st, iso) {
+      const inc = v4Includer(st), on = x => inc(x) && cardDateOf(st, x) === iso, s = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+      return s((st.expenses || []).filter(e => e.payer === 'card' && on(e))) + s((st.personalExpenses || []).filter(e => e.fromCard && on(e)));
+    }
+    function dailyPlan(st, today) {
+      const r = curBudgetMonth(today), card = v4Card(st), left = daysFromTo(today, r.to) + 1, gone = daysFromTo(r.from, today) + 1;
+      const perDay = card > 0 ? Math.floor(card / left) : 0;
+      let spent = 0; for (let d = r.from; d <= today; d = addDays(d, 1)) spent += cardOutOn(st, d);
+      const avg = Math.round(spent / gone);
+      // Прогноз — лише з 3-го дня місяця (на початку темп випадковий) і коли є що витрачати
+      let fc = null;
+      if (gone >= 3 && avg > 0 && card > 0) {
+        const end = Math.round(card - avg * (left - 1));
+        fc = end >= 0 ? { ok: true, end } : { ok: false, runout: addDays(today, Math.floor(card / avg)) };
+      }
+      // Серія: завершені дні цього місяця (до вчора), коли з картки пішло не більше за денну суму того дня
+      let streak = 0;
+      for (let d = addDays(today, -1); d >= r.from; d = addDays(d, -1)) {
+        // гроші, що були того дня: залишок на кінець дня + витрачене за день (внесок того ж дня теж рахується)
+        const out = cardOutOn(st, d), had = v4CardUntil(st, d) + out, allow = had > 0 ? had / (daysFromTo(d, r.to) + 1) : 0;
+        if (allow <= 0 || out > allow + 0.5) break;
+        streak++;
+      }
+      return { card, left, perDay, avg, fc, streak, to: r.to, from: r.from };
+    }
+    const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дні' : 'днів'; };
     // v6.25: остання дата запису, пов'язаного з партнером (записи не знають автора — беремо платника, власника, `by`)
     function lastRecordOf(st, k) {
       let last = '';
@@ -4571,11 +4606,17 @@ const snapshotFlat = st => clone(flattenState(st));
       const limLine = !limLeft ? '' : card >= limLeft
         ? `<p class="g-hero-lim g-hero-lim-ok">За лімітами лишилось ${fmtMoney(limLeft)} — грошей вистачає</p>`
         : `<p class="g-hero-lim g-hero-lim-bad">За лімітами лишилось ${fmtMoney(limLeft)} — бракує ${fmtMoney(limLeft - Math.max(0, card))}${outsideLimits().total > 0 ? `<br><span style="font-weight:600">Поза лімітами витрачено ${fmtMoney(outsideLimits().total)}</span>` : ''}</p>`;
+      // v6.32: гроші на день, прогноз, серія — лише коли на екрані поточний місяць і є гроші
+      const today2 = getTodayString(), dp = has && card > 0 && today2 >= hm.from && today2 <= hm.to ? dailyPlan(state, today2) : null;
+      const dayHtml = !dp ? '' : `<p class="g-hero-day"><b>≈ ${fmtMoney(dp.perDay)} на день</b> · ще ${dp.left} ${dayWord(dp.left)}</p>`
+        + (dp.fc ? (dp.fc.ok ? `<p class="g-hero-sub">Якщо так і далі — на ${fmtDay(dp.to)} лишиться ~${fmtMoney(dp.fc.end)}</p>`
+          : `<p class="g-hero-fc-bad">Якщо витрачати як зараз (${fmtMoney(dp.avg).replace(/\s/g, '\u00a0')}/\u2060день), гроші закінчаться ~${fmtDay(dp.fc.runout).replace(' ', '\u00a0')}</p>`) : '')
+        + (dp.streak >= 2 ? `<p class="g-hero-streak">${ICON('sparkle', 15)}<span>${dp.streak} ${dayWord(dp.streak)} поспіль у межах</span></p>` : '');
       const cardLine = `<p class="g-hero-sub">${budget ? `<span>Внесено цього місяця:</span> <b>${fmtMoney(budget)}</b> · <span>витрачено:</span> <b>${fmtMoney(spentAll)}</b>` : '<span>Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</span>'}</p>`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}
-          ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${seg}${legend}${limLine}${staleNote()}` : ''}
+          ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${dayHtml}${seg}${legend}${limLine}${staleNote()}` : ''}
           ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
           ${cardLine}
           <p style="margin:8px 0 0;font-size:15px;line-height:1.45;max-width:34rem">${sentence}</p>
@@ -4984,6 +5025,7 @@ const snapshotFlat = st => clone(flattenState(st));
             ${[['card', 'Спільна картка'], ['p1', nameOf('p1') + ', своя картка'], ['p2', nameOf('p2') + ', своя картка']].map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === 'card' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
           </fieldset>
           <p id="qa-hint" class="text-xs text-slate-500" aria-live="polite"></p>
+          <p id="qa-day" class="text-xs font-semibold" aria-live="polite"></p>
           <p id="qa-err" class="text-xs text-rose-500 min-h-4"></p>
           <div class="flex gap-2">
             <button type="button" id="qa-cancel" class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
@@ -5002,7 +5044,16 @@ const snapshotFlat = st => clone(flattenState(st));
           ? (py === 'card' ? 'Гроші підуть зі спільної картки.' : 'Платить ' + nameOf(py) + ' — партнер поверне свою частку через борг.')
           : (py === 'card' ? 'Гроші підуть зі спільної картки, покупка особиста: ' + nameOf(f) + '.' : py === f ? 'Своя покупка за свої гроші — борг не зміниться.' : 'Платить ' + nameOf(py) + ', покупка особиста — ' + nameOf(f) + ' поверне цю суму через борг.');
       };
-      m.querySelectorAll('input[name="qa-for"], input[name="qa-payer"]').forEach(r => { r.onchange = hint; });
+      // v6.32: скільки лишиться на день після цієї покупки зі спільної картки
+      const dayHint = () => {
+        const t = m.querySelector('#qa-day'), amt = Number(m.querySelector('#qa-amount').value), today = getTodayString();
+        if (pick('qa-payer') !== 'card' || !(amt > 0)) { t.textContent = ''; return; }
+        const r = curBudgetMonth(today), c = Math.round((v4Card(state) - amt) * 100) / 100, left = daysFromTo(today, r.to) + 1;
+        t.textContent = c >= 0 ? `Після цього: ≈ ${fmtMoney(Math.floor(c / left))}/день до ${fmtDay(r.to)}` : `Після цього на картці −${fmtMoney(-c)}`;
+        t.style.color = c >= 0 ? '' : '#BE123C';
+      };
+      m.querySelectorAll('input[name="qa-for"], input[name="qa-payer"]').forEach(r => { r.onchange = () => { hint(); dayHint(); }; });
+      m.querySelector('#qa-amount').addEventListener('input', dayHint);
       hint();
       m.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
@@ -5676,6 +5727,9 @@ const snapshotFlat = st => clone(flattenState(st));
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
             + (ol.has && ol.total > 0 ? sub('З них у межах лімітів', fmtMoney(ol.within)) + sub('З них поза лімітами', fmtMoney(ol.total)) + ol.rows.map(r => sub('— ' + r.c + (r.over ? ': понад ліміт' : ''), fmtMoney(r.v))).join('') : '')
             + (budget ? row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Витратили більше, ніж внесли', fmtMoney(Math.abs(budget - spent)), 'text-base') : '');
+          const today3 = getTodayString(), dp = hm.card > 0 && today3 >= hm.from && today3 <= hm.to ? dailyPlan(state, today3) : null;
+          if (dp) body += '<div class="pt-3 text-xs text-slate-500">На день</div>' + row('Можна витрачати на день', fmtMoney(dp.perDay)) + sub(fmtMoney(dp.card) + ' ÷ ' + dp.left + ' ' + dayWord(dp.left) + ' до ' + fmtDay(dp.to), '')
+            + (dp.avg ? row('Зараз іде з картки в середньому', fmtMoney(dp.avg) + '/день') : '');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
         } else if (kind === 'income') {
           title = 'Скинули на картку';
@@ -6494,6 +6548,13 @@ const snapshotFlat = st => clone(flattenState(st));
             if (hero) { hero.classList.add('g-fx-spin'); setTimeout(() => hero.classList.remove('g-fx-spin'), 1100); }
           }
           if (cur.g.some(id => prev.g.indexOf(id) < 0)) confetti();
+        }
+        // v6.32: серія «днів у межах» — святкуємо 3, 7, 14, 21, 30 днів, один раз на кожну
+        const st = document.querySelector('#g-hero .g-hero-streak');
+        if (st && motion()) {
+          const n = parseInt(st.textContent, 10), key = 'usbudget_streak_fx', mark = getTodayString().slice(0, 7) + ':' + n;
+          let seen = ''; try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+          if ([3, 7, 14, 21, 30].indexOf(n) >= 0 && seen !== mark) { try { localStorage.setItem(key, mark); } catch (e) {} confetti(); }
         }
         // ліміти-термометри: наповнення піднімається при відкритті й коли змінилось
         document.querySelectorAll('.g-ltag').forEach(t => {

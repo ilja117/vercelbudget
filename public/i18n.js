@@ -27,6 +27,7 @@
     'Чому так вийшло': 'Why it turned out this way', 'Грошей вистачило на весь місяць': 'The money lasted the whole month', 'Непередбачене': 'Unexpected', 'Непередбачене (усе без ліміту)': 'Unexpected (everything without a limit)',
     'Покупки в категоріях без ліміту й перевитрата лімітів.': 'Purchases in categories without a limit, plus spending over limits.', 'Сховати підказку': 'Hide this tip', 'З лімітів лишилось': 'Left from limits:',
     '✓ Залишок лімітів за цей місяць уже перенесено в ціль': '✓ This month’s limit remainder has already been moved to a goal',
+    'Що буде, якщо купити…': 'What if we buy…', 'Записати покупку': 'Record the purchase', 'Введіть суму — покажу, як зміняться гроші на картці, ліміти й цілі.': 'Enter an amount to see how the card, limits and goals would change.', '. Почати відкладати?': '. Start saving?',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -319,6 +320,15 @@
   };
 
   var P = [
+    // v6.34: цілі
+    [/^Темп ≈ (.+)\/міс — зберете ~(\S+) (\d{4})(, пізніше за дедлайн)?$/, function (m, p, mo, y, late) { var i = monthOf(mo, M_SHORT); if (i === null) return null; return 'Pace ≈ ' + p + '/mo — you will reach it around ' + MONTHS[i].slice(0, 3) + ' ' + y + (late ? ', after the deadline' : ''); }],
+    [/^На картці лишиться (.+) — ≈ (.+)\/день до (.+)$/, function (m, a, d, t) { return a + ' will be left on the card — ≈ ' + d + '/day until ' + dayEn(t); }],
+    [/^Картка піде в мінус на (.+)$/, 'The card will go $1 into the negative'],
+    [/^На ліміти потрібно ще (.+) — бракуватиме (.+)$/, 'Limits still need $1 — you will be $2 short'], [/^На ліміти потрібно ще (.+) — вистачить$/, 'Limits still need $1 — there will be enough'],
+    [/^Якщо взяти з «(.+)» — ціль відсунеться менш ніж на місяць$/, 'If taken from “$1”, the goal moves back by less than a month'],
+    [/^Якщо взяти з «(.+)» — ціль відсунеться на ~(\d+) міс\.$/, function (m, g, n) { return 'If taken from “' + g + '”, the goal moves back by ~' + n + (n === '1' ? ' month' : ' months'); }],
+    [/^Торік у (\S+) «(.+)» забрали$/, function (m, mo, c) { var i = monthOf(mo, M_LOC); return i === null ? null : 'Last ' + MONTHS[i] + ', “' + c + '” took'; }],
+    [/^Створити ціль (\d.*)$/, 'Create a $1 goal'],
     // v6.33: кінець місяця
     [/^Гроші на картці закінчились ~(.+), за (\d+) (?:день|дні|днів) до кінця місяця$/, function (m, d, n) { return 'The card ran out of money around ' + dayEn(d) + ', ' + n + (n === '1' ? ' day' : ' days') + ' before the month ended'; }],
     [/^Поза лімітами (\d.*?): (.+)$/, function (m, v, l) { return 'Outside limits ' + v + ': ' + l.replace(/ \(понад ліміт\)/g, ' (over the limit)'); }],

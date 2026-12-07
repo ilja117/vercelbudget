@@ -38,6 +38,7 @@
     'Найбільше пішло на': 'Most went to', 'Найдорожчий день': 'Most expensive day', 'Найекономніший місяць': 'Thriftiest month', 'Разом у спільне': 'Into the shared budget', 'Відклали в цілі': 'Saved into goals',
     'Дякуємо за рік разом!': 'Thank you for a year together!', 'Наступного року — ще більше спільних цілей.': 'Next year — even more shared goals.', 'Стільки ви разом витратили за рік': 'What you spent together this year',
     'Завершити': 'End', 'Почати': 'Start', 'Сховати': 'Hide', 'Челендж': 'Challenge', 'Кілька днів без однієї категорії. Покажу, скільки це заощадить.': 'A few days without one category. I will show how much it saves.', 'Скільки днів': 'How many days',
+    'Не сповіщати': 'Do not notify',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -330,6 +331,8 @@
   };
 
   var P = [
+    // v6.38: пара
+    [/^Витрати партнера \((.+)\):$/, 'Partner spending ($1):'], [/^Від (\d.*)$/, 'From $1'],
     // v6.37: мотивація
     [/^День (\d+) з (\d+)$/, 'Day $1 of $2'],
     [/^(Тиждень|Два тижні|Місяць) без «(.+)»$/, function (m, w, c) { return { 'Тиждень': 'A week', 'Два тижні': 'Two weeks', 'Місяць': 'A month' }[w] + ' without “' + c + '”'; }],

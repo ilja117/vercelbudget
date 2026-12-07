@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.34.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.35.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -289,6 +289,12 @@
     .g-hero-lim-bad { background: #FF7A66; }
     .g-hero-day { margin: 4px 0 0; font-size: 16px; color: var(--g-ink); }
     .g-hero-fc-bad { display: inline-block; margin: 6px 0 0; padding: 5px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #2A1E17; background: color-mix(in srgb, #FF7A66 45%, #fff); max-width: 34rem; }
+    .g-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 26rem; }
+    .g-cal-wd { font-size: 12px; text-align: center; color: var(--g-muted, #64748b); padding-bottom: 2px; }
+    .g-cal-d { aspect-ratio: 1; min-height: 36px; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: none; font: 600 13px/1 inherit; color: inherit; cursor: pointer; }
+    .g-cal-today { outline: 2px solid currentColor; outline-offset: 1px; }
+    .g-cal-future { opacity: .45; }
+    .g-cal-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
     .g-hero-streak { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); }
     .g-hero-stale { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--g-ink); max-width: 34rem; }
     .g-hero-stale svg { flex: none; margin-top: 1px; }
@@ -890,6 +896,7 @@
 
     <!-- АНАЛІТИКА (v4.3) -->
     <section id="tab-analytics" class="tab-content hidden space-y-4 sm:space-y-6">
+      <div id="an-where" class="space-y-4 sm:space-y-6" data-fold="0"></div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-base sm:text-lg font-bold">📊 Спільні витрати та внески</h3>
@@ -897,6 +904,7 @@
         </div>
         <div class="relative h-64"><canvas id="an-trend"></canvas></div>
       </div>
+      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">Категорії за рік</h3><div class="relative h-72"><canvas id="an-cats"></canvas></div></div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Залишок на картці на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">📈 Категорії: цей місяць проти минулого</h3><div id="an-growth" class="overflow-x-auto"></div></div>
@@ -1821,11 +1829,34 @@ const snapshotFlat = st => clone(flattenState(st));
     }
 
     // Спільні витрати за категоріями: поточний місяць проти попереднього, найбільше зростання першим
-    function categoryGrowth(st, curKey, prevKey) {
-      const sum = key => { const m = {}; (st.expenses || []).forEach(e => { if (e.kind !== 'savings' && monthKeyOf(e.date) === key) m[e.category] = (m[e.category] || 0) + e.amount; }); return m; };
+    // v6.35: days — порівнювати лише перші N днів кожного місяця (чесно для неповного поточного)
+    function categoryGrowth(st, curKey, prevKey, days) {
+      const inW = (e, key) => monthKeyOf(e.date) === key && (!days || (e.date || '') < addDays(monthFrom(key), days));
+      const sum = key => { const m = {}; (st.expenses || []).forEach(e => { if (e.kind !== 'savings' && inW(e, key)) m[e.category] = (m[e.category] || 0) + e.amount; }); return m; };
       const a = sum(curKey), b = sum(prevKey);
       return Object.keys(Object.assign({}, a, b)).map(c => ({ cat: c, cur: a[c] || 0, prev: b[c] || 0, delta: (a[c] || 0) - (b[c] || 0), pct: b[c] ? Math.round(((a[c] || 0) - b[c]) / b[c] * 100) : null }))
         .sort((x, y) => y.delta - x.delta);
+    }
+
+    // v6.35: «Куди пішли гроші» — спільні витрати місяця без відкладеного
+    const sharedSpendOf = (st, key) => (st.expenses || []).filter(e => e.kind !== 'savings' && monthKeyOf(e.date) === key);
+    function topExpenses(st, key, n) {
+      return sharedSpendOf(st, key).slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || String(a.date).localeCompare(b.date)).slice(0, n || 5);
+    }
+    function smallGroups(st, key, max) {
+      const g = {};
+      sharedSpendOf(st, key).forEach(e => { const v = Number(e.amount) || 0; if (v > 0 && v <= (max || 300)) { const r = g[e.category] = g[e.category] || { c: e.category, n: 0, sum: 0 }; r.n++; r.sum += v; } });
+      return Object.keys(g).map(c => g[c]).filter(r => r.n >= 5).map(r => ({ c: r.c, n: r.n, sum: Math.round(r.sum * 100) / 100, avg: Math.round(r.sum / r.n) })).sort((a, b) => b.sum - a.sum);
+    }
+    function daySpend(st, key) {
+      const m = {};
+      sharedSpendOf(st, key).forEach(e => { m[e.date] = (m[e.date] || 0) + (Number(e.amount) || 0); });
+      return m;
+    }
+    function catsByMonth(st, keys, top) {
+      const tot = {}, per = keys.map(k => { const m = {}; sharedSpendOf(st, k).forEach(e => { m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); tot[e.category] = (tot[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
+      const cats = Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, top || 5);
+      return { cats, data: cats.map(c => per.map(m => Math.round(m[c] || 0))), other: per.map(m => Math.round(Object.keys(m).filter(c => cats.indexOf(c) < 0).reduce((t, c) => t + m[c], 0))) };
     }
 
     // Особистий підсумок за місяць (та сама формула, що й в особистій вкладці)
@@ -4719,8 +4750,27 @@ const snapshotFlat = st => clone(flattenState(st));
           <p style="margin:8px 0 0;font-size:15px;line-height:1.45;max-width:34rem">${sentence}</p>
         </div>
         ${limitTagsHtml()}
+        ${compareHtml()}
         <div style="display:grid;grid-template-columns:${Math.max(1, pct1)}fr ${Math.max(1, 100 - pct1)}fr;gap:8px">${tile('p1', pct1)}${tile('p2', 100 - pct1)}</div>
         ${strip}${upHtml}`;
+    }
+
+    // v6.35: скільки днів поточного місяця минуло (для чесного порівняння); 0 — місяць не поточний
+    function sameDaysOf(key) {
+      const today = getTodayString(), from = monthFrom(key);
+      return today >= from && today <= monthEnd(key) ? daysFromTo(from, today) + 1 : 0;
+    }
+    function compareHtml() {
+      const key = monthRange().key, prev = monthKeys(key, 2)[0], days = sameDaysOf(key);
+      if (days && days < 3) return '';
+      const g = categoryGrowth(state, key, prev, days), cur = g.reduce((t, r) => t + r.cur, 0), was = g.reduce((t, r) => t + r.prev, 0);
+      if (!cur || !was) return '';
+      const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtMoney(Math.abs(v)), pct = Math.round((cur - was) / was * 100);
+      const pick = g.filter(r => r.delta > 0).slice(0, 2).concat(g.filter(r => r.delta < 0).slice(-1));
+      const row = (l, v, b) => `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm"><span class="min-w-0 truncate${b ? ' font-semibold' : ''}">${esc(l)}</span><b class="g-num whitespace-nowrap ${v > 0 ? 'text-rose-600' : v < 0 ? 'text-emerald-600' : ''}">${sign(v)}</b></div>`;
+      return `<div class="bg-white dark:bg-slate-800/80 rounded-2xl p-4" data-fold="0">
+        <div class="flex items-center justify-between mb-1"><h3 class="text-sm">${days ? `Проти минулого місяця, за перші ${days} ${dayWord(days)}` : 'Проти минулого місяця'}</h3><button type="button" onclick="switchTab('analytics')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усе</button></div>
+        ${pick.map(r => row(r.cat, Math.round(r.delta))).join('')}${row('Разом' + (pct ? ` (${pct > 0 ? '+' : '−'}${Math.abs(pct)}%)` : ''), Math.round(cur - was), true)}</div>`;
     }
 
     // v5: ліміти категорій як кольорові цінники — зелений є запас, жовтий мало, червоний вичерпано
@@ -4798,9 +4848,9 @@ const snapshotFlat = st => clone(flattenState(st));
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: axes } });
       const td = (label, html, cls) => `<td data-label="${label}" class="${cls || 'text-right'}">${html}</td>`;
 
-      const prev = monthKeys(last, 2)[0], growth = categoryGrowth(state, last, prev).slice(0, 8), g = document.getElementById('an-growth');
+      const prev = monthKeys(last, 2)[0], gDays = sameDaysOf(last), growth = categoryGrowth(state, last, prev, gDays).slice(0, 8), g = document.getElementById('an-growth');
       if (g) g.innerHTML = growth.length ? `<table class="w-full text-sm g-rtable"><thead><tr class="text-xs border-b"><th class="text-left py-2">Категорія</th><th class="text-right">${mLabel(prev)}</th><th class="text-right">${mLabel(last)}</th><th class="text-right">Зміна</th></tr></thead><tbody>${growth.map(r => `
-          <tr class="border-b">${td('Категорія', esc(r.cat), 'py-2 text-left')}${td(mLabel(prev), fmtMoney(r.prev))}${td(mLabel(last), fmtMoney(r.cur))}${td('Зміна', `<span class="font-semibold ${r.delta > 0 ? 'text-rose-600' : r.delta < 0 ? 'text-emerald-600' : ''}">${r.delta > 0 ? '+' : ''}${fmtMoney(r.delta)}${r.pct !== null ? ` (${r.pct > 0 ? '+' : ''}${r.pct}%)` : ''}</span>`)}</tr>`).join('')}</tbody></table>`
+          <tr class="border-b">${td('Категорія', esc(r.cat), 'py-2 text-left')}${td(mLabel(prev), fmtMoney(r.prev))}${td(mLabel(last), fmtMoney(r.cur))}${td('Зміна', `<span class="font-semibold ${r.delta > 0 ? 'text-rose-600' : r.delta < 0 ? 'text-emerald-600' : ''}">${r.delta > 0 ? '+' : ''}${fmtMoney(r.delta)}${r.pct !== null ? ` (${r.pct > 0 ? '+' : ''}${r.pct}%)` : ''}</span>`)}</tr>`).join('')}</tbody></table>${gDays ? `<p class="text-xs text-slate-500 pt-2">Порівняно перші ${gDays} ${dayWord(gDays)} обох місяців</p>` : ''}`
         : '<p class="text-xs text-slate-500 py-3 text-center">Немає спільних витрат за ці два місяці</p>';
 
       const t = document.getElementById('an-table'), n1 = getPartner1Name(), n2 = getPartner2Name();
@@ -4819,6 +4869,46 @@ const snapshotFlat = st => clone(flattenState(st));
           <tr class="border-b">${td('Місяць', mLabelLong(r.key), 'py-1.5 text-left')}${td('Дохід', fmtMoney(r.income))}${td('У спільне', fmtMoney(r.toShared))}${td('Витрачено', fmtMoney(r.spent))}${td('Відкладено', fmtMoney(r.saved))}${td('Норма заощаджень', `<b>${r.rate === null ? '—' : r.rate + '%'}</b>`)}</tr>`).join('')}</tbody></table></div>`;
       }).join('');
     }
+
+    // v6.35: календар, топ-5, дрібні витрати, категорії за рік — для місяця, вибраного вгорі
+    const renderAnalyticsV34 = renderAnalytics;
+    renderAnalytics = function () {
+      renderAnalyticsV34();
+      const sec = document.getElementById('tab-analytics'), box = document.getElementById('an-where');
+      if (!sec || sec.classList.contains('hidden') || !box) return;
+      const key = monthRange().key, from = monthFrom(key), to = monthEnd(key), today = getTodayString(), ds = daySpend(state, key);
+      const card = (h, body) => `<div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">${h}</h3>${body}</div>`;
+      const vals = Object.keys(ds).map(d => ds[d]).filter(v => v > 0), max = vals.length ? Math.max.apply(null, vals) : 0;
+      const lvl = v => !v ? 0 : v >= max * 0.75 ? 4 : v >= max * 0.45 ? 3 : v >= max * 0.2 ? 2 : 1, MIX = [0, 22, 45, 70, 100];
+      const lead = (parseLocalDate(from).getDay() + 6) % 7, cells = [];
+      for (let i = 0; i < lead; i++) cells.push('<span></span>');
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        const v = ds[d] || 0, L = lvl(v), bg = L ? `background:color-mix(in srgb, #FF7A66 ${MIX[L]}%, transparent)` : '';
+        cells.push(`<button type="button" class="g-cal-d${d === today ? ' g-cal-today' : ''}${d > today ? ' g-cal-future' : ''}" style="${bg}" data-cal="${d}" aria-label="${esc(fmtDay(d) + (v ? ' · ' + fmtMoney(v) : ''))}">${Number(d.slice(8, 10))}</button>`);
+      }
+      const wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map(x => `<span class="g-cal-wd">${x}</span>`).join('');
+      const legend = `<p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5"><span>Менше</span>${[1, 2, 3, 4].map(L => `<i class="g-cal-sw" style="background:color-mix(in srgb, #FF7A66 ${MIX[L]}%, transparent)"></i>`).join('')}<span>Більше</span></p>`;
+      const top = topExpenses(state, key, 5), small = smallGroups(state, key, 300);
+      const line = (l, r, sub) => `<div class="flex items-baseline justify-between gap-3 py-2 border-t text-sm"><span class="min-w-0"><span class="block truncate">${l}</span>${sub ? `<span class="block text-xs text-slate-500">${sub}</span>` : ''}</span><b class="g-num whitespace-nowrap">${r}</b></div>`;
+      box.innerHTML = card('Календар витрат', vals.length ? `<div class="g-cal">${wd}${cells.join('')}</div>${legend}` : '<p class="text-xs text-slate-500">У цьому місяці ще немає спільних витрат.</p>')
+        + (top.length ? card('Топ-5 витрат', top.map(e => line(esc(e.title || e.category), fmtMoney(e.amount), esc(fmtDay(e.date) + ' · ' + e.category))).join('')) : '')
+        + card(`Дрібні витрати (до ${fmtMoney(300)})`, small.length ? small.map(r => line(esc(r.c), fmtMoney(r.sum), `${r.n} ${timesWord(r.n)} · у середньому ${fmtMoney(r.avg)}`)).join('') : '<p class="text-xs text-slate-500">Дрібних покупок (5 і більше в одній категорії) цього місяця немає.</p>');
+      const yk = monthKeys(key, 12), cb = catsByMonth(state, yk, 5), col = usbChartColors(), isDark = document.documentElement.classList.contains('dark'), tc = isDark ? '#A7A7A0' : '#5B5B55';
+      const c = document.getElementById('an-cats');
+      if (c && typeof Chart !== 'undefined') {
+        if (anCharts['an-cats']) anCharts['an-cats'].destroy();
+        const sets = cb.cats.map((cat, i) => ({ label: cat, data: cb.data[i], backgroundColor: col[i % col.length], borderRadius: 4 }));
+        if (cb.other.some(v => v > 0)) sets.push({ label: 'Інше', data: cb.other, backgroundColor: isDark ? '#55554F' : '#CFCFC8', borderRadius: 4 });
+        anCharts['an-cats'] = new Chart(c.getContext('2d'), { type: 'bar', data: { labels: yk.map(mLabel), datasets: sets },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tc, boxWidth: 12 } } }, scales: { x: { stacked: true, ticks: { color: tc } }, y: { stacked: true, ticks: { color: tc } } } } });
+      }
+    };
+    const timesWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'раз' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'рази' : 'разів'; };
+    document.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-cal]'); if (!b) return;
+      const d = b.dataset.cal, list = sharedSpendOf(state, monthKeyOf(d)).filter(e => e.date === d), sum = list.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+      showModal(fmtDay(d) + ' · ' + fmtMoney(sum), list.length ? list.map(e => (e.title || e.category) + ' — ' + fmtMoney(e.amount)).join('\n') : 'Цього дня спільних витрат немає.');
+    });
 
 // ===== v4.3.2: іконки-аватари, анімації Material, стиль графіків =====
     const AVATAR_ICONS = {

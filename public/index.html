@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.36.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.37.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1863,6 +1863,36 @@ const snapshotFlat = st => clone(flattenState(st));
       const tot = {}, per = keys.map(k => { const m = {}; sharedSpendOf(st, k).forEach(e => { m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); tot[e.category] = (tot[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
       const cats = Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, top || 5);
       return { cats, data: cats.map(c => per.map(m => Math.round(m[c] || 0))), other: per.map(m => Math.round(Object.keys(m).filter(c => cats.indexOf(c) < 0).reduce((t, c) => t + m[c], 0))) };
+    }
+
+    // v6.37: челендж «без категорії» — settings.challenge = {cat, days, start}
+    function challengeStatus(st, today) {
+      const ch = (st.settings || {}).challenge;
+      if (!ch || !ch.cat || !ch.start || !(ch.days > 0)) return null;
+      const end = addDays(ch.start, ch.days - 1), upTo = today < end ? today : end;
+      const inCat = e => e.kind !== 'savings' && e.category === ch.cat;
+      const hits = (st.expenses || []).filter(e => inCat(e) && e.date >= ch.start && e.date <= upTo).sort((a, b) => String(a.date).localeCompare(b.date));
+      const base = (st.expenses || []).filter(e => inCat(e) && e.date < ch.start && e.date >= addDays(ch.start, -90)).reduce((t, e) => t + (Number(e.amount) || 0), 0) / 90;
+      const day = Math.max(0, Math.min(ch.days, daysFromTo(ch.start, today) + 1));
+      const status = hits.length ? 'broken' : today > end ? 'done' : 'active';
+      const full = status === 'done' ? ch.days : status === 'broken' ? daysFromTo(ch.start, hits[0].date) : Math.max(0, day - 1);
+      return { ch, end, day, status, hit: hits[0] || null, saved: Math.round(base * full) };
+    }
+    // v6.37: підсумок року (рік — за бюджетними місяцями)
+    function yearReview(st, year) {
+      const inY = x => monthKeyOf(x.date).slice(0, 4) === String(year), amt = x => Number(x.amount) || 0;
+      const ex = (st.expenses || []).filter(e => e.kind !== 'savings' && inY(e)), total = ex.reduce((t, e) => t + amt(e), 0);
+      const by = (f) => { const m = {}; ex.forEach(e => { const k = f(e); m[k] = (m[k] || 0) + amt(e); }); return m; }, maxOf = m => Object.keys(m).sort((a, b) => m[b] - m[a])[0];
+      const cats = by(e => e.category), days = by(e => e.date), months = by(e => monthKeyOf(e.date));
+      const topCat = maxOf(cats), topDay = maxOf(days), big = ex.slice().sort((a, b) => amt(b) - amt(a))[0];
+      const mk = Object.keys(months).filter(k => months[k] > 0), low = mk.length >= 2 ? mk.sort((a, b) => months[a] - months[b])[0] : null;
+      const put = { p1: 0, p2: 0 };
+      (st.contributions || []).filter(inY).forEach(c => { if (c.from in put) put[c.from] += amt(c); });
+      const saved = (st.expenses || []).filter(e => e.kind === 'savings' && inY(e)).reduce((t, e) => t + amt(e), 0) + (st.personalExpenses || []).filter(e => e.kind === 'savings' && inY(e)).reduce((t, e) => t + amt(e), 0);
+      const r = v => Math.round(v);
+      return { year, total: r(total), count: ex.length, topCat: topCat ? { c: topCat, v: r(cats[topCat]), pct: total ? Math.round(cats[topCat] / total * 100) : 0 } : null,
+        topDay: topDay ? { date: topDay, v: r(days[topDay]) } : null, big: big ? { title: big.title || big.category, v: r(amt(big)), date: big.date } : null,
+        low: low ? { key: low, v: r(months[low]) } : null, put: { p1: r(put.p1), p2: r(put.p2) }, saved: r(saved) };
     }
 
     // Особистий підсумок за місяць (та сама формула, що й в особистій вкладці)
@@ -6060,6 +6090,83 @@ const snapshotFlat = st => clone(flattenState(st));
         it.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i);
         return it.slice(0, 5);
       }
+      // v6.37: челендж і підсумок року на головній
+      const chTitle = ch => (ch.days === 7 ? 'Тиждень' : ch.days === 14 ? 'Два тижні' : ch.days === 30 ? 'Місяць' : ch.days + ' ' + dayWord(ch.days)) + ' без «' + ch.cat + '»';
+      const yearNow = () => { const t = getTodayString(), m = Number(t.slice(5, 7)), d = Number(t.slice(8, 10)); return m === 12 && d >= 15 ? Number(t.slice(0, 4)) : m === 1 ? Number(t.slice(0, 4)) - 1 : 0; };
+      function renderMotiv(recent) {
+        let box = document.getElementById('g-motiv');
+        if (!box) {
+          box = document.createElement('div'); box.id = 'g-motiv'; box.className = 'space-y-3';
+          box.addEventListener('click', ev => {
+            const t = ev.target.closest('[data-motiv]'); if (!t) return;
+            const a = t.dataset.motiv, ch = state.settings.challenge;
+            if (a === 'stop') showConfirmModal('Завершити челендж?', 'Челендж зникне з головної.', () => { delete state.settings.challenge; saveToCloud(); renderAll(); }, 'Завершити');
+            else if (a === 'close') { delete state.settings.challenge; saveToCloud(); renderAll(); }
+            else if (a === 'again' && ch) { state.settings.challenge = Object.assign({}, ch, { start: getTodayString() }); saveToCloud(); renderAll(); }
+            else if (a === 'year') openYear(yearNow(), 0);
+            else if (a === 'year-x') { try { localStorage.setItem('usbudget_year_seen', String(yearNow())); } catch (e) {} renderAll(); }
+          });
+        }
+        if (box.nextElementSibling !== recent) recent.before(box);
+        const st = challengeStatus(state, getTodayString()), y = yearNow(), parts = [];
+        if (st) {
+          const pct = Math.round(Math.min(st.day, st.ch.days) / st.ch.days * 100);
+          const body = st.status === 'broken' ? `<p class="text-sm mt-1">Челендж зірвано ${esc(fmtDay(st.hit.date))} (${esc(st.hit.category)} ${fmtMoney(st.hit.amount)})${st.saved > 0 ? ` · до того заощаджено ~${fmtMoney(st.saved)}` : ''}</p>
+              <div class="flex gap-2 mt-3"><button type="button" class="g-btn-sm" style="padding:0 14px;font-size:13px" data-motiv="again">Спробувати знову</button><button type="button" class="px-3 rounded-lg border text-sm min-h-[40px]" data-motiv="close">Закрити</button></div>`
+            : st.status === 'done' ? `<p class="text-sm mt-1 font-semibold">Виконано!${st.saved > 0 ? ` Заощаджено ~${fmtMoney(st.saved)}` : ''}</p><div class="flex gap-2 mt-3"><button type="button" class="px-3 rounded-lg border text-sm min-h-[40px]" data-motiv="close">Закрити</button></div>`
+            : `<p class="text-sm mt-1"><span>День ${st.day} з ${st.ch.days}</span>${st.saved > 0 ? ` · заощаджено ~${fmtMoney(st.saved)}` : ''}</p>
+              <div class="g-hero-split" style="height:10px" aria-hidden="true"><span style="flex:${pct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - pct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span></div>
+              <button type="button" class="text-xs font-semibold text-pink-600 min-h-[36px] px-0 mt-1" data-motiv="stop">Завершити</button>`;
+          parts.push(`<div class="bg-white dark:bg-slate-800/80 rounded-2xl p-4"><h3 class="text-sm">${esc(chTitle(st.ch))}</h3>${body}</div>`);
+          if (st.status === 'done') { const k = 'usbudget_ch_fx'; let seen = ''; try { seen = localStorage.getItem(k) || ''; } catch (e) {} if (seen !== st.ch.start + st.ch.cat) { try { localStorage.setItem(k, st.ch.start + st.ch.cat); } catch (e) {} if (window.usbConfetti) setTimeout(window.usbConfetti, 300); } }
+        }
+        let seenY = ''; try { seenY = localStorage.getItem('usbudget_year_seen') || ''; } catch (e) {}
+        if (y && seenY !== String(y) && yearReview(state, y).count > 0) parts.push(`<div class="bg-white dark:bg-slate-800/80 rounded-2xl p-4 flex items-center gap-3"><h3 class="text-sm flex-1">Ваш ${y} рік</h3><button type="button" class="g-btn-sm" style="padding:0 14px;font-size:13px" data-motiv="year">Подивитись</button><button type="button" data-motiv="year-x" aria-label="Сховати" class="min-w-[36px] min-h-[36px] rounded-lg border text-base leading-none">×</button></div>`);
+        box.innerHTML = parts.join('');
+      }
+      // Підсумок року: екрани з талісманом
+      function openYear(year, i) {
+        const r = yearReview(state, year), big = (n, t) => `<div class="g-num" style="font-size:34px;line-height:1.1;margin:6px 0">${n}</div><p class="text-sm text-slate-600 dark:text-slate-300">${t}</p>`;
+        const S = [
+          { h: `Ваш ${year} рік разом`, b: big(fmtMoney(r.total), `Стільки ви разом витратили за рік · записів: ${r.count}`) },
+          r.topCat && { h: 'Найбільше пішло на', b: big(esc('«' + r.topCat.c + '»'), `${fmtMoney(r.topCat.v)} · ${r.topCat.pct}% усіх витрат`) },
+          r.topDay && { h: 'Найдорожчий день', b: big(esc(fmtDay(r.topDay.date)), fmtMoney(r.topDay.v) + (r.big ? ` · найбільша покупка: «${esc(r.big.title)}», ${fmtMoney(r.big.v)}` : '')) },
+          r.low && { h: 'Найекономніший місяць', b: big(esc(mLabelLong(r.low.key)), `Витратили ${fmtMoney(r.low.v)}`) },
+          (r.put.p1 + r.put.p2 > 0 || r.saved > 0) && { h: 'Разом у спільне', b: ['p1', 'p2'].map(k => `<p class="text-sm py-1.5 border-t flex justify-between gap-3"><span>${esc(nameOf(k))}</span><b class="g-num">${fmtMoney(r.put[k])}</b></p>`).join('') + (r.saved > 0 ? `<p class="text-sm py-1.5 border-t flex justify-between gap-3"><span>Відклали в цілі</span><b class="g-num">${fmtMoney(r.saved)}</b></p>` : '') },
+          { h: 'Дякуємо за рік разом!', b: `<p class="text-sm text-slate-600 dark:text-slate-300">Наступного року — ще більше спільних цілей.</p>` }
+        ].filter(Boolean);
+        i = Math.max(0, Math.min(i || 0, S.length - 1));
+        const st = S[i], last = i === S.length - 1;
+        const m = modal(`<div style="width:84px;height:84px;margin:0 auto;background:var(--g-hero-mascot) center/contain no-repeat" aria-hidden="true"></div>
+          <h3 class="text-center">${st.h}</h3><div class="text-center">${st.b}</div>
+          <div class="flex gap-1.5 justify-center" aria-hidden="true">${S.map((_, k) => `<span style="width:${k === i ? 22 : 8}px;height:8px;border-radius:99px;background:${k === i ? 'var(--g-ink, #111)' : 'var(--g-tag-line, #ccc)'}"></span>`).join('')}</div>
+          <div class="flex gap-2">${i ? '<button type="button" id="yr-back" class="flex-1 py-3 rounded-xl border text-sm font-medium">Назад</button>' : ''}<button type="button" id="yr-next" class="flex-1 py-3 rounded-xl bg-pink-500 text-white text-sm font-semibold">${last ? 'Зрозуміло' : 'Далі'}</button></div>`);
+        const bk = m.querySelector('#yr-back'); if (bk) bk.onclick = () => openYear(year, i - 1);
+        m.querySelector('#yr-next').onclick = () => { if (last) { closeEdit(); try { localStorage.setItem('usbudget_year_seen', String(year)); } catch (e) {} renderAll(); } else openYear(year, i + 1); };
+        if (last && window.usbConfetti) window.usbConfetti();
+      }
+      window.openYear = openYear;
+      // Аналітика: почати челендж, підсумок року будь-коли
+      const renderAnalyticsV36 = renderAnalytics;
+      renderAnalytics = function () {
+        renderAnalyticsV36();
+        const box = document.getElementById('an-where'); if (!box || box.closest('.hidden')) return;
+        const t = getTodayString(), y = Number(t.slice(0, 4)), active = challengeStatus(state, t), cats = state.settings.categories || [];
+        const c = document.createElement('div');
+        c.className = 'bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs'; c.dataset.fold = '0';
+        c.innerHTML = `<h3 class="text-base font-bold mb-1">Челендж</h3>` + (active && active.status === 'active'
+          ? `<p class="text-sm">Зараз: ${esc(chTitle(active.ch))}, день ${active.day} з ${active.ch.days}.</p>`
+          : `<p class="text-xs text-slate-500 mb-3">Кілька днів без однієї категорії. Покажу, скільки це заощадить.</p>
+            <div class="flex flex-wrap gap-2"><select id="ch-cat" aria-label="Категорія" class="flex-1 min-w-0 p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm">${cats.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
+            <select id="ch-days" aria-label="Скільки днів" class="p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm"><option value="7">7 днів</option><option value="14">14 днів</option><option value="30">30 днів</option></select>
+            <button type="button" id="ch-start" class="g-btn-sm" style="padding:0 16px;font-size:13px">Почати</button></div>`)
+          + `<div class="pt-4 mt-4 border-t flex flex-wrap gap-2">${[y - 1, y].filter(Y => yearReview(state, Y).count > 0).map(Y => `<button type="button" class="px-3 rounded-lg border text-sm min-h-[40px]" data-year="${Y}">Підсумок ${Y} року</button>`).join('')}</div>`;
+        box.appendChild(c);
+        const go = c.querySelector('#ch-start');
+        if (go) go.onclick = () => { state.settings.challenge = { cat: c.querySelector('#ch-cat').value, days: Number(c.querySelector('#ch-days').value), start: getTodayString() }; saveToCloud(); renderAll(); switchTab('dashboard'); };
+        c.querySelectorAll('[data-year]').forEach(b => { b.onclick = () => openYear(Number(b.dataset.year), 0); });
+      };
+
       // v6.36: спільний список покупок (колекція shopping)
       function renderShop(recent) {
         let box = document.getElementById('g-shop');
@@ -6105,6 +6212,7 @@ const snapshotFlat = st => clone(flattenState(st));
         [...body.children].forEach(c => { if (c !== ins) c.remove(); });
         [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-pop')) body.insertBefore(c, ins); });
         renderShop(recent);
+        renderMotiv(recent);
         const rows = recentRows();
         recent.innerHTML = `<div class="flex items-center justify-between mb-1"><h3 class="text-sm">Останні записи</h3><button type="button" onclick="switchTab('expenses')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усі</button></div>`
           + (rows.length ? rows.map(r => `<div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(r.t)}</div><div class="text-xs text-slate-500">${esc((r.d ? fmtDay(r.d) + ' · ' : '') + r.sub)}</div></div><span class="g-num${r.plus ? ' text-emerald-600' : ''}" style="font-size:15px">${esc(r.v)}</span></div>`).join('')
@@ -6859,6 +6967,7 @@ const snapshotFlat = st => clone(flattenState(st));
         l.innerHTML = Array.from({ length: 16 }, (_, i) => { const a = -Math.PI / 2 + rnd(-1.3, 1.3), v = rnd(110, 230);
           return `<span class="g-fx-p" style="left:${x}px;top:${y}px;--dx:${(Math.cos(a) * v).toFixed(0)}px;--dy:${(Math.sin(a) * v).toFixed(0)}px;--r:${rnd(-200, 200).toFixed(0)}deg">${i % 3 ? HEART : COIN}</span>`; }).join('');
       }
+      window.usbConfetti = () => { if (motion()) confetti(); };
       function confetti() {
         const l = layer(3400), cols = ['#FFD43B', '#FF7A66', '#C6F06A', '#7CC8F8', '#FF93C9', '#B794F6'];
         l.innerHTML = Array.from({ length: 60 }, (_, i) => `<span class="g-fx-conf" style="left:${rnd(0, 100)}%;background:${cols[i % cols.length]};--d:${rnd(1.8, 2.9).toFixed(2)}s;--w:${rnd(0, .7).toFixed(2)}s;--dx:${rnd(-80, 80).toFixed(0)}px;--r:${rnd(-720, 720).toFixed(0)}deg"></span>`).join('')

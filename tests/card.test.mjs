@@ -149,3 +149,30 @@ test('швидкий запис: категорія за назвою і роз�
   assert.deepEqual(parseSpoken('150 грн таксі'), { amount: 150, title: 'таксі' });
   assert.deepEqual(parseSpoken('гривня магазин'), { amount: 0, title: 'гривня магазин' });
 });
+
+test('мотивація: челендж (триває, зірвано, виконано) і підсумок року (v6.37)', () => {
+  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
+  const helpers = `const monthStartDay = () => 1;
+    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
+    ${grab(/const daysFromTo = .*\n/)}${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}`;
+  const { challengeStatus, yearReview } = new Function(helpers + fn('challengeStatus') + fn('yearReview') + '; return { challengeStatus, yearReview };')();
+  const ex = [];
+  for (let i = 1; i <= 90; i++) ex.push({ date: '2026-12-01'.slice(0, 0) + (() => { const d = new Date(2026, 11, 10 - i, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), category: 'Кафе', amount: 200 });
+  const st = { settings: { challenge: { cat: 'Кафе', days: 7, start: '2026-12-10' } }, expenses: ex };
+  // 90 днів по 200 → 200/день; 12 грудня — день 3, повних днів 2
+  assert.deepEqual((({ day, status, saved }) => ({ day, status, saved }))(challengeStatus(st, '2026-12-12')), { day: 3, status: 'active', saved: 400 });
+  assert.deepEqual((({ status, saved }) => ({ status, saved }))(challengeStatus(st, '2026-12-20')), { status: 'done', saved: 1400 });
+  const broke = { settings: st.settings, expenses: ex.concat([{ date: '2026-12-13', category: 'Кафе', amount: 250 }]) };
+  const b = challengeStatus(broke, '2026-12-15');
+  assert.equal(b.status, 'broken'); assert.equal(b.hit.date, '2026-12-13'); assert.equal(b.saved, 600);
+  assert.equal(challengeStatus({ settings: {} }, '2026-12-12'), null);
+  const y = yearReview({ expenses: [
+    { date: '2026-03-12', category: 'Техніка', amount: 9000, title: 'Пилосос' }, { date: '2026-03-12', category: 'Продукти', amount: 1000 },
+    { date: '2026-08-02', category: 'Продукти', amount: 2000 }, { date: '2025-12-31', category: 'Продукти', amount: 99999 },
+    { date: '2026-05-01', category: 'Скарбничка', amount: 500, kind: 'savings' }],
+    contributions: [{ date: '2026-01-06', from: 'p1', amount: 7000 }, { date: '2026-02-06', from: 'p2', amount: 5000 }], personalExpenses: [{ date: '2026-06-01', kind: 'savings', amount: 300 }] }, 2026);
+  assert.deepEqual(y, { year: 2026, total: 12000, count: 3, topCat: { c: 'Техніка', v: 9000, pct: 75 }, topDay: { date: '2026-03-12', v: 10000 },
+    big: { title: 'Пилосос', v: 9000, date: '2026-03-12' }, low: { key: '2026-08', v: 2000 }, put: { p1: 7000, p2: 5000 }, saved: 800 });
+});

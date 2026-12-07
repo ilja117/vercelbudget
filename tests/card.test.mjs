@@ -89,3 +89,22 @@ test('розбір місяця: коли скінчились гроші, по�
   assert.deepEqual(r.hints.map(h => [h.c, h.kind, h.v]), [['Ресторани', 'raise', 6000], ['Аптека', 'add', 1500]]);
   assert.equal(r.swept, false);
 });
+
+test('цілі: темп і прогноз; сезонні нагадування з торішнього місяця (v6.34)', () => {
+  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
+  const helpers = `const monthStartDay = () => 6;
+    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
+    ${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthEnd = .*\n/)}`;
+  const { goalEta, seasonalHints } = new Function(helpers + ['goalPace', 'goalEta', 'monthKeys', 'seasonalHints'].map(fn).join('\n') + '; return { goalEta, seasonalHints };')();
+  const g = { target: 40000, current: 18000, deadline: '2027-03-01', history: [{ date: '2026-10-01', amount: 4000 }, { date: '2026-11-01', amount: 4000 }, { date: '2026-12-01', amount: 4000 }, { date: '2026-06-01', amount: 9000 }] };
+  // 22 000 ÷ 4 000 = 5,5 → 6 місяців → червень 2027; до березня 3 місяці → по 7 400
+  assert.deepEqual(goalEta(g, '2026-12-08'), { pace: 4000, months: 6, eta: '2027-06', late: true, need: 7400 });
+  assert.equal(goalEta({ target: 100, current: 0, history: [] }, '2026-12-08'), null);
+  const ex = [];
+  for (let i = 0; i < 12; i++) { const d = new Date(2025, 11 + i, 10); ex.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-10', category: 'Продукти', amount: 5000 }); }
+  ex.push({ date: '2025-12-20', category: 'Подарунки', amount: 6000 }, { date: '2025-12-21', category: 'Скарбничка', amount: 9000, kind: 'savings' });
+  assert.deepEqual(seasonalHints({ expenses: ex }, '2026-12-08'), [{ c: 'Подарунки', v: 6000, target: '2026-12', goal: 6000 }]);
+  assert.deepEqual(seasonalHints({ expenses: ex.slice(9) }, '2026-12-08'), []); // мало історії — мовчимо
+});

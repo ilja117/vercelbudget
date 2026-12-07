@@ -26,7 +26,7 @@ test('перенесений у ціль залишок вичерпує лім�
 });
 
 test('поза лімітами: без ліміту + понад ліміт + відкладене + особисте з картки; разом із «у межах» = усі витрати (v6.31)', () => {
-  const ol = grab(/function outsideLimits\(\) \{[\s\S]*?\n    \}\n/);
+  const ol = grab(/function outsideLimits\(\) \{.*\n/) + grab(/function outsideOf\(limits, ex, pe\) \{[\s\S]*?\n    \}\n/);
   const state = { settings: { categoryLimits: { 'Продукти': 10000, 'Ресторани': 5000 } },
     expenses: [{ category: 'Продукти', amount: 6400 }, { category: 'Ресторани', amount: 5600 }, { category: 'Подарунки', amount: 4000 },
       { category: 'Скарбничка', amount: 500, kind: 'savings' }],
@@ -60,4 +60,32 @@ test('гроші на день: сума на день, темп, прогноз
   assert.deepEqual(r.fc, { ok: false, runout: '2027-01-03' });
   assert.equal(r.streak, 13); // 11–23 грудня; 10-го пішло 5800
   assert.equal(r.to, '2027-01-05');
+});
+
+test('розбір місяця: коли скінчились гроші, поза лімітами, менші внески, залишок лімітів, підказки (v6.33)', () => {
+  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
+  const helpers = `const monthStartDay = () => 6;
+    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
+    ${grab(/const daysFromTo = .*\n/)}${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthFrom = .*\n/)}${grab(/const monthEnd = .*\n/)}`;
+  const body = code + helpers + ['monthKeys', 'cardOutOn', 'outsideOf', 'monthlySummary', 'monthReview'].map(fn).join('\n');
+  const { monthReview } = new Function(body + '; return { monthReview };')();
+  const ex = [];
+  const put = (d, category, amount) => ex.push({ date: d, category, amount, payer: 'card' });
+  ['2026-09', '2026-10'].forEach(m => { put(m + '-06', 'Продукти', 18000); put(m + '-10', 'Ресторани', 6000); put(m + '-20', 'Аптека', 1500); });
+  put('2026-11-06', 'Продукти', 18000); put('2026-11-10', 'Ресторани', 6000); put('2026-11-20', 'Аптека', 1500); put('2026-11-29', 'Подарунки', 2500);
+  const st = { settings: { modelStart: '2026-09-06', cardStart: 0, categoryLimits: { 'Продукти': 20000, 'Ресторани': 5000 } },
+    contributions: [{ date: '2026-09-06', from: 'p1', amount: 25500 }, { date: '2026-10-06', from: 'p1', amount: 25500 }, { date: '2026-11-06', from: 'p2', amount: 22500 }],
+    expenses: ex, personalExpenses: [] };
+  const r = monthReview(st, '2026-11');
+  assert.deepEqual(r.runout, { date: '2026-11-10', days: 25 });
+  assert.equal(r.outside, 5000);
+  assert.deepEqual(r.rows.map(x => [x.c, x.v]), [['Подарунки', 2500], ['Аптека', 1500], ['Ресторани', 1000]]);
+  assert.equal(r.contribLess, 3000);
+  assert.equal(r.cardEnd, -5500);
+  assert.equal(r.leftover, 2000);
+  assert.deepEqual(r.leftCats, { 'Продукти': 2000 });
+  assert.deepEqual(r.hints.map(h => [h.c, h.kind, h.v]), [['Ресторани', 'raise', 6000], ['Аптека', 'add', 1500]]);
+  assert.equal(r.swept, false);
 });

@@ -24,6 +24,9 @@
   // v6.32: «5 січ» → «5 Jan»
   var dayEn = function (x) { var p = String(x).match(/^(\d{1,2})\s(\S{3})$/), i = p ? monthOf(p[2], M_SHORT) : null; return i === null ? x : p[1] + ' ' + MONTHS[i].slice(0, 3); };
   var D = {
+    'Чому так вийшло': 'Why it turned out this way', 'Грошей вистачило на весь місяць': 'The money lasted the whole month', 'Непередбачене': 'Unexpected', 'Непередбачене (усе без ліміту)': 'Unexpected (everything without a limit)',
+    'Покупки в категоріях без ліміту й перевитрата лімітів.': 'Purchases in categories without a limit, plus spending over limits.', 'Сховати підказку': 'Hide this tip', 'З лімітів лишилось': 'Left from limits:',
+    '✓ Залишок лімітів за цей місяць уже перенесено в ціль': '✓ This month’s limit remainder has already been moved to a goal',
     'На день': 'Per day', 'Можна витрачати на день': 'Can spend per day', 'Зараз іде з картки в середньому': 'Leaving the card on average now',
     // простіші слова (v5.8)
     'Спільний бюджет для двох': 'A shared budget for two', 'Тут видно, скільки ще можна витратити цього місяця і хто кому винен. Усе записується разом, а рахунок за вас веде застосунок.': 'Here you can see how much is still safe to spend this month and who owes whom. You record things together and the app keeps the count.',
@@ -316,6 +319,14 @@
   };
 
   var P = [
+    // v6.33: кінець місяця
+    [/^Гроші на картці закінчились ~(.+), за (\d+) (?:день|дні|днів) до кінця місяця$/, function (m, d, n) { return 'The card ran out of money around ' + dayEn(d) + ', ' + n + (n === '1' ? ' day' : ' days') + ' before the month ended'; }],
+    [/^Поза лімітами (\d.*?): (.+)$/, function (m, v, l) { return 'Outside limits ' + v + ': ' + l.replace(/ \(понад ліміт\)/g, ' (over the limit)'); }],
+    [/^Внесли на (.+) менше, ніж у (\S+)$/, function (m, v, mo) { var i = monthOf(mo, M_LOC); return i === null ? null : 'Put in ' + v + ' less than in ' + MONTHS[i]; }],
+    [/^«(.+)» без ліміту 3 місяці поспіль, у середньому (.+)$/, '“$1” has had no limit for 3 months in a row, averaging $2'],
+    [/^«(.+)» 3 місяці поспіль понад ліміт (.+), у середньому (.+)$/, '“$1” has been over its $2 limit for 3 months in a row, averaging $3'],
+    [/^Додати ліміт (\d.*)$/, 'Add a $1 limit'], [/^Підняти до (\d.*)$/, 'Raise to $1'],
+    [/^(.+) буде відкладено (зі спільної картки|з вашого особистого бюджету) у ціль «(.+)»\.$/, function (m, v, src, g) { return v + ' will be set aside ' + (src[0] === 'з' && src[1] === 'і' ? 'from the shared card' : 'from your personal budget') + ' into the goal “' + g + '”.'; }],
     // v6.32: гроші на день, прогноз, серія
     [/^≈ (.+) на день$/, '≈ $1 a day'], [/^ще (\d+) (?:день|дні|днів)$/, function (m, n) { return n === '1' ? '1 day left' : n + ' days left'; }],
     [/^Якщо так і далі — на (.+) лишиться ~(.+)$/, function (m, d, v) { return 'At this pace, about ' + v + ' will be left on ' + dayEn(d); }],

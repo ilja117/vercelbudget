@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.40.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.41.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -61,6 +61,14 @@
     html.g-seasons[data-season="november"] { --g-page: #F3EEE8; --g-shell: #E8C9A0; --g-pop: #E8C9A0; --g-nav: #5A4636; --g-nav-text: #F2F2EE; --g-month: #5A4636; }
     html.g-seasons[data-season="plain"] { --g-page: #F7F3E6; --g-shell: #FFDB6E; --g-pop: #FFDB6E; --g-nav: #2E2A24; --g-nav-text: #F2F2EE; --g-month: #2E2A24; } /* v6.14: «Без сезонності» — м'який фірмовий жовтий */
     html.g-seasons[data-season="december"] { --g-page: #EEF3EF; --g-shell: #FFB3AB; --g-pop: #FFB3AB; --g-nav: #16503A; --g-nav-text: #F2F2EE; --g-month: #16503A; }
+    /* v6.41: святкові теми (вибір вручну або «Авто» у свої дні) */
+    html.g-seasons[data-season="h-newyear"] { --g-page: #EDEEF3; --g-shell: #E9C46A; --g-pop: #E9C46A; --g-nav: #14213D; --g-nav-text: #F2F2EE; --g-month: #14213D; }
+    html.g-seasons[data-season="h-valentine"] { --g-page: #FBEFF3; --g-shell: #FFC2D4; --g-pop: #FFC2D4; --g-nav: #B8325A; --g-nav-text: #F2F2EE; --g-month: #B8325A; }
+    html.g-seasons[data-season="h-easter"] { --g-page: #F7F5EA; --g-shell: #E8F0B8; --g-pop: #E8F0B8; --g-nav: #7A5A12; --g-nav-text: #F2F2EE; --g-month: #7A5A12; }
+    html.g-seasons[data-season="h-independence"] { --g-page: #EEF2F7; --g-shell: #FFD500; --g-pop: #FFD500; --g-nav: #0057B7; --g-nav-text: #F2F2EE; --g-month: #0057B7; }
+    html.g-seasons[data-season="h-halloween"] { --g-page: #F3EFF6; --g-shell: #FF8C2B; --g-pop: #FF8C2B; --g-nav: #3D2A5C; --g-nav-text: #F2F2EE; --g-month: #3D2A5C; }
+    html.g-seasons[data-season="h-bday"] { --g-page: #FBF4E6; --g-shell: #FFE066; --g-pop: #FFE066; --g-nav: #B83A0C; --g-nav-text: #F2F2EE; --g-month: #B83A0C; }
+    html.g-seasons[data-season="h-anniversary"] { --g-page: #FBF0F4; --g-shell: #FFD6E3; --g-pop: #FFD6E3; --g-nav: #A8456F; --g-nav-text: #F2F2EE; --g-month: #A8456F; }
     html.g-seasons[data-moment="newyear"] { --g-page: #EDEEF3; --g-shell: #E9C46A; --g-pop: #E9C46A; --g-nav: #14213D; --g-nav-text: #F2F2EE; --g-month: #14213D; }
     html.g-seasons[data-moment="christmas"] { --g-page: #EEF3EF; --g-shell: #F2D16B; --g-pop: #F2D16B; --g-nav: #1F5C3A; --g-nav-text: #F2F2EE; --g-month: #1F5C3A; }
     html.g-seasons[data-moment="valentine"] { --g-page: #FBEFF3; --g-shell: #FFC2D4; --g-pop: #FFC2D4; --g-nav: #B8325A; --g-nav-text: #F2F2EE; --g-month: #B8325A; }
@@ -583,7 +591,12 @@
         flower: '<g fill="currentColor"><circle cx="12" cy="5.6" r="3.7"/><circle cx="12" cy="5.6" r="3.7" transform="rotate(72 12 12)"/><circle cx="12" cy="5.6" r="3.7" transform="rotate(144 12 12)"/><circle cx="12" cy="5.6" r="3.7" transform="rotate(216 12 12)"/><circle cx="12" cy="5.6" r="3.7" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="2.6" fill="#fff" fill-opacity=".85"/>',
         sun: '<g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g>',
         wave: '<g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M2.5 9c2.4-3 4.8-3 7.2 0s4.8 3 7.2 0 3-2 4.6-1.2M2.5 16c2.4-3 4.8-3 7.2 0s4.8 3 7.2 0 3-2 4.6-1.2"/></g>',
-        fir: '<path fill="currentColor" d="M12 2l5.2 7.5h-3L19.5 17h-5.3v5H9.8v-5H4.5l5.3-7.5h-3z"/>'
+        fir: '<path fill="currentColor" d="M12 2l5.2 7.5h-3L19.5 17h-5.3v5H9.8v-5H4.5l5.3-7.5h-3z"/>',
+        egg: '<path fill="currentColor" d="M12 2.5c-3.6 0-7 6.2-7 11a7 7 0 0 0 14 0c0-4.8-3.4-11-7-11z"/><path d="M5.6 12.5l2.6-1.6 1.9 1.6 1.9-1.6 1.9 1.6 1.9-1.6 2.6 1.6" stroke="rgba(255,255,255,.8)" stroke-width="1.5" fill="none" stroke-linejoin="round"/>',
+        pumpkin: '<g fill="currentColor"><ellipse cx="12" cy="14" rx="9" ry="7.5"/><path d="M11 6.5c0-2 1-3.5 3-4l.6 1.2c-1.3.5-1.8 1.5-1.8 2.8z"/></g><path d="M12 7.5v13M7.6 8.8c-1.4 3.4-1.4 7.2 0 10.6M16.4 8.8c1.4 3.4 1.4 7.2 0 10.6" stroke="rgba(255,255,255,.5)" stroke-width="1.2" fill="none"/>',
+        cake: '<g fill="currentColor"><rect x="4" y="11" width="16" height="10" rx="2.5"/><rect x="11" y="5.5" width="2" height="4.5" rx="1"/><path d="M12 1.5c1.3 1.4 1.3 2.6 0 3.3-1.3-.7-1.3-1.9 0-3.3z"/></g><path d="M4.2 15.2c1.9 1.4 3.8 1.4 5.2 0s3.6 1.4 5.2 0 3.6 0 5.2 0" stroke="rgba(255,255,255,.75)" stroke-width="1.5" fill="none"/>',
+        rings: '<g stroke="currentColor" stroke-width="2.4" fill="none"><circle cx="9" cy="14.5" r="5.5"/><circle cx="15" cy="14.5" r="5.5"/></g><path fill="currentColor" d="M9.2 4.6L11 2.5h2l1.8 2.1L12 7.6z"/>',
+        wheat: '<g fill="currentColor"><path d="M11.2 22V8h1.6v14z"/><ellipse cx="12" cy="4.6" rx="1.8" ry="3"/><ellipse cx="9" cy="9" rx="1.6" ry="3" transform="rotate(-35 9 9)"/><ellipse cx="15" cy="9" rx="1.6" ry="3" transform="rotate(35 15 9)"/><ellipse cx="9" cy="13.6" rx="1.6" ry="3" transform="rotate(-35 9 13.6)"/><ellipse cx="15" cy="13.6" rx="1.6" ry="3" transform="rotate(35 15 13.6)"/></g>'
       };
       var SYM_OF = { january: 'snow', february: 'heart', march: 'sprout', april: 'flower', may: 'flower', june: 'sun', july: 'wave', august: 'sun', september: 'leaf', october: 'leaf', november: 'leaf', december: 'fir' };
       function symSvg(name, cls, style) { return '<svg class="' + cls + '" style="' + style + '" viewBox="0 0 24 24" aria-hidden="true">' + SYM[name] + '</svg>'; }
@@ -617,6 +630,34 @@
         { id: 'november', name: 'Листопад', emoji: '🍂', line: 'Затишний листопад', a: '#5A4636', b: '#E8C9A0' },
         { id: 'december', name: 'Грудень', emoji: '🎄', line: 'Святковий грудень', a: '#16503A', b: '#FFB3AB' }
       ];
+      // v6.41: свята — у «Авто» мають перевагу над темою місяця у свої дні
+      var HOLI = [
+        { id: 'h-newyear', name: 'Новий рік', line: 'Святкові дні разом', a: '#14213D', b: '#E9C46A', sym: 'fir' },
+        { id: 'h-valentine', name: 'День закоханих', line: 'Любов без перевитрат', a: '#B8325A', b: '#FFC2D4', sym: 'heart' },
+        { id: 'h-easter', name: 'Великдень', line: 'Світлого свята', a: '#7A5A12', b: '#E8F0B8', sym: 'egg' },
+        { id: 'h-independence', name: 'Незалежність', line: 'Слава Україні!', a: '#0057B7', b: '#FFD500', sym: 'wheat' },
+        { id: 'h-halloween', name: 'Хелловін', line: 'Солодощі без перевитрат', a: '#3D2A5C', b: '#FF8C2B', sym: 'pumpkin' },
+        { id: 'h-bday', name: 'День народження', line: 'Святкуємо!', a: '#B83A0C', b: '#FFE066', sym: 'cake' },
+        { id: 'h-anniversary', name: 'Річниця', line: 'Разом — найкраще', a: '#A8456F', b: '#FFD6E3', sym: 'rings' }
+      ];
+      HOLI.forEach(function (h) { SYM_OF[h.id] = h.sym; });
+      function easterOf(y) { var a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7; return new Date(y, Math.floor((d + e + 114) / 31) - 1, ((d + e + 114) % 31) + 1 + 13); }
+      function holidayOn(now) {
+        var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate(), md = (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d;
+        var st = null; try { st = (typeof state !== 'undefined' && state && state.settings) || null; } catch (e) {}
+        var same = function (v) { return !!v && String(v).slice(5, 10) === md; };
+        var H = function (id) { for (var i = 0; i < HOLI.length; i++) if (HOLI[i].id === id) return HOLI[i]; return null; };
+        if (st && same(st.anniversaryDate)) return H('h-anniversary');
+        if (st && (same(st.partner1Bday) || same(st.partner2Bday))) return H('h-bday');
+        var day = new Date(y, now.getMonth(), d), ea = easterOf(y), diff = Math.round((day - ea) / 864e5);
+        if ((m === 12 && d >= 20) || (m === 1 && d <= 7)) return H('h-newyear');
+        if (m === 2 && d >= 10 && d <= 14) return H('h-valentine');
+        if (diff >= -3 && diff <= 3) return H('h-easter');
+        if (m === 8 && d >= 20 && d <= 24) return H('h-independence');
+        if (m === 10 && d >= 25) return H('h-halloween');
+        return null;
+      }
+      window.usbHolidayCoin = function (size) { var h = holidayOn(new Date()); return h ? coinSvg(h.sym, size || 40, h.a) : ''; };
       var BY_MONTH = { 0: 'january', 1: 'february', 2: 'march', 3: 'april', 4: 'may', 5: 'june', 6: 'july', 7: 'august', 8: 'september', 9: 'october', 10: 'november', 11: 'december' };
       var BASE = ['#111111', '#FFD43B', '#8CCB2E', '#FF7A66', '#5B8DEF', '#A98BE8', '#8A8F98', '#2BB3A8', '#F29D38'];
       function lighten(hex, f) {
@@ -634,8 +675,8 @@
       };
 
       function pref() { try { return localStorage.getItem(KEY) || 'off'; } catch (e) { return 'off'; } }
-      function find(id) { for (var i = 0; i < THEMES.length; i++) { if (THEMES[i].id === id) return THEMES[i]; } return null; }
-      function byCalendar() { return find(BY_MONTH[new Date().getMonth()]); }
+      function find(id) { var all = THEMES.concat(HOLI); for (var i = 0; i < all.length; i++) { if (all[i].id === id) return all[i]; } return null; }
+      function byCalendar() { return holidayOn(new Date()) || find(BY_MONTH[new Date().getMonth()]); }
       // «Без сезонності» (v6.14) — та сама «Глина» з постійною палітрою plain і монеткою без символу
       var PLAIN = { id: 'plain', name: 'Без сезонності', emoji: '⚪', line: 'Бюджет для двох', a: '#2E2A24', b: '#FFDB6E' };
       function current() { var p = pref(); if (skinOf(p)) return null; if (p === 'off') return PLAIN; return p === 'auto' ? byCalendar() : find(p); }
@@ -676,12 +717,15 @@
           + card('off', offIc, 'Без сезонності', 'одні кольори щомісяця', [PLAIN.a, PLAIN.b]) + '</div>'
           + '<h4 class="g-tp-h">Тваринки</h4><div class="g-tp-skins">'
           + SKINS.map(function (k) { var on = 'sk-' + k.id === p; return '<button type="button" onclick="setThemePref(\'sk-' + k.id + '\')" class="g-tp-mon' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" title="' + k.line + '">' + (on ? tick : '') + mascotSvg(k.mascot, 34) + '<span>' + k.name + '</span>' + strip(k.a, k.b) + '</button>'; }).join('') + '</div>'
+          + '<h4 class="g-tp-h">Свята</h4><div class="g-tp-months">'
+          + HOLI.map(function (t) { var on = t.id === p; return '<button type="button" onclick="setThemePref(\'' + t.id + '\')" class="g-tp-mon' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" title="' + t.line + '">' + (on ? tick : '') + coinSvg(t.sym, 30, t.a) + '<span>' + t.name + '</span>' + strip(t.a, t.b) + '</button>'; }).join('') + '</div>'
           + '<h4 class="g-tp-h">Місяці</h4><div class="g-tp-months">'
           + THEMES.map(function (t) { var on = t.id === p; return '<button type="button" onclick="setThemePref(\'' + t.id + '\')" class="g-tp-mon' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '">' + (on ? tick : '') + coinSvg(SYM_OF[t.id], 30, t.a) + '<span>' + t.name + '</span>' + strip(t.a, t.b) + '</button>'; }).join('') + '</div>';
       }
       window.setThemePref = function (v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); buildPicker(); if (typeof renderAll === 'function') renderAll(); };
       apply();
       window.setInterval(apply, 6 * 60 * 60 * 1000);
+      window.usbThemeApply = function () { var t = current(), want = t ? t.id : null; if (want !== document.documentElement.getAttribute('data-season')) { apply(); buildPicker(); } };
       document.addEventListener('DOMContentLoaded', function () { apply(); buildPicker(); });
     }());
   </script>
@@ -3004,17 +3048,20 @@ const snapshotFlat = st => clone(flattenState(st));
       const mom = getMoment(new Date());
       let pref = 'off'; try { pref = localStorage.getItem('usbudget_theme') || 'off'; } catch (e) {}
       // Палітра моменту діє лише при автоматичній темі
-      if (mom && mom.pal && pref === 'auto') root.setAttribute('data-moment', mom.pal); else root.removeAttribute('data-moment');
+      root.removeAttribute('data-moment'); // v6.41: палітру свята дає сама тема (h-*) у «Авто»
+      if (window.usbThemeApply) window.usbThemeApply();
       const logo = document.getElementById('app-logo');
 
       if (!box) return;
       if (pref === 'off') { box.innerHTML = ''; return; }
       let dismissed = ''; try { dismissed = localStorage.getItem('usbudget_banner_dismissed') || ''; } catch (e) {}
       const key = mom ? mom.id + '-' + new Date().getFullYear() : '';
+      // v6.41: у день народження чи річниці — конфеті раз на день
+      if (mom && /^(bday1|bday2|anniversary)$/.test(mom.id)) { let seen = ''; try { seen = localStorage.getItem('usbudget_party_fx') || ''; } catch (e) {} const today = getTodayString(); if (seen !== today && window.usbConfetti) { try { localStorage.setItem('usbudget_party_fx', today); } catch (e) {} setTimeout(() => window.usbConfetti(), 900); } }
       if (!mom || dismissed === key) { box.innerHTML = ''; return; }
       box.innerHTML = `
         <div class="p-3.5 sm:p-4 rounded-2xl flex items-center gap-3 g-on-pop" style="background: var(--g-pop);">
-          <span class="text-2xl sm:text-3xl shrink-0">${mom.emoji}</span>
+          <span class="shrink-0 inline-flex">${(window.usbHolidayCoin && usbHolidayCoin(36)) || ICON('sparkle', 22)}</span>
           <p class="flex-1 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">${mom.msg}</p>
           <button type="button" onclick="dismissBanner('${key}')" aria-label="Закрити" class="shrink-0 w-9 h-9 rounded-xl text-slate-500 hover:bg-black/5 dark:hover:bg-white/10 transition">✕</button>
         </div>`;

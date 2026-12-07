@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.39.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.40.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -290,6 +290,36 @@
     .g-pstats span { display: block; font-size: 12px; opacity: .7; }
     .g-pstats b { display: block; font-size: 16px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .g-pstats small { display: block; font-size: 11px; opacity: .7; }
+    .g-seg { display: inline-flex; padding: 4px; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 7%, transparent); }
+    .g-seg button { min-height: 40px; padding: 0 18px; border-radius: 99px; font-size: 14px; font-weight: 700; color: inherit; background: none; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-seg button.is-on { background: var(--g-card, #fff); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .g-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+    .g-av-opt { width: 46px; height: 46px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: none; border: 2px solid transparent; }
+    .g-av-opt.is-on, .g-sw.is-on { border-color: var(--g-ink, #111); }
+    .g-sw { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 3px var(--g-card, #fff), 0 0 0 1px var(--g-line, #ddd); font-weight: 800; font-size: 18px; color: var(--g-ink, #111); background: color-mix(in srgb, var(--g-ink, #111) 8%, transparent); }
+    .g-pp-block { padding: 0 !important; border: 0 !important; background: none !important; }
+    .g-pp-block > div:first-child { border: 0 !important; padding-bottom: 0 !important; justify-content: flex-start !important; }
+    .g-pp-block > div:first-child > span:first-child { display: none; }
+    #settings-partners-form > div:has(#settings-anniversary) { padding: 0 !important; border: 0 !important; background: none !important; }
+    .g-color-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .g-tp-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .65; margin: 14px 0 8px; }
+    .g-tp-h:first-child { margin-top: 0; }
+    .g-tp-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .g-tp-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .g-tp-skins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .g-tp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g-tp-months { grid-template-columns: repeat(6, minmax(0, 1fr)); } .g-tp-skins { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .g-tp-card, .g-tp-mon { position: relative; text-align: left; border-radius: 18px; border: 2px solid transparent; background: color-mix(in srgb, var(--g-ink, #111) 5%, transparent); color: inherit; overflow: hidden; }
+    .g-tp-card { display: flex; align-items: center; gap: 8px; padding: 10px 10px 16px; min-height: 64px; }
+    .g-tp-mon { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 11px; font-size: 12px; font-weight: 600; }
+    .g-tp-card.is-on .g-tp-txt { padding-right: 18px; }
+    .g-tp-card.is-on, .g-tp-mon.is-on { border-color: var(--g-ink, #111); background: color-mix(in srgb, var(--g-pop, #D4F25C) 45%, transparent); }
+    .g-tp-ic { flex: none; display: inline-flex; }
+    .g-tp-txt { min-width: 0; font-size: 13px; line-height: 1.25; }
+    .g-tp-txt b { display: block; }
+    .g-tp-txt small { display: block; font-size: 12px; font-weight: 400; opacity: .7; }
+    .g-tp-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; display: flex; }
+    .g-tp-strip i { flex: 1; }
+    .g-tp-tick { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--g-ink, #111); color: var(--g-card, #fff); display: flex; align-items: center; justify-content: center; }
     .g-ins-chips li { display: flex; align-items: center; gap: 6px; }
     .g-ins-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--g-line); font-size: 15px; }
     .g-ins-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
@@ -626,20 +656,28 @@
         if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
         link.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#111"/><circle cx="9.5" cy="12" r="5.5" fill="#D4F25C"/><circle cx="14.5" cy="12" r="5.5" fill="#2A3FD1" opacity=".92"/></svg>');
       }
+      // v6.40: три групи — автоматично, тваринки, місяці (монетки); кольори теми на плитці, вибрана — з галочкою
       function buildPicker() {
         var host = document.getElementById('theme-picker');
         if (!host) return;
+        host.className = 'g-tp';
         var p = pref(), cal = byCalendar();
-        var items = [
-          { id: 'auto', label: '🗓️ Авто за календарем', sub: cal ? 'зараз: ' + cal.name : 'цього місяця стандартна тема' },
-          { id: 'off', label: '⚪ Без сезонності', sub: 'одні кольори щомісяця', sw: [PLAIN.a, PLAIN.b] }
-        ].concat(SKINS.map(function (k) { return { id: 'sk-' + k.id, label: k.name, sub: k.line, sw: [k.a, k.b], mascot: k.mascot }; }))
-         .concat(THEMES.map(function (t) { return { id: t.id, label: t.emoji + ' ' + t.name, sub: '', sw: [t.a, t.b] }; }));
-        host.innerHTML = items.map(function (it) {
-          return '<button type="button" onclick="setThemePref(\'' + it.id + '\')" class="text-left p-3 rounded-xl border text-xs font-semibold transition bg-slate-50 dark:bg-slate-900/40 hover:opacity-90 min-h-[44px]' + (it.id === p ? ' ring-2 ring-pink-500' : '') + '">'
-            + '<span class="flex items-center gap-2">' + (it.mascot ? mascotSvg(it.mascot, 28) : '') + (it.sw && !it.mascot ? '<span class="inline-block w-3.5 h-3.5 rounded-full shrink-0" style="background:linear-gradient(135deg,' + it.sw[0] + ',' + it.sw[1] + ')"></span>' : '') + it.label + '</span>'
-            + (it.sub ? '<span class="block mt-0.5 font-normal text-slate-500">' + it.sub + '</span>' : '') + '</button>';
-        }).join('');
+        var tick = '<span class="g-tp-tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+        var strip = function (a, b) { return '<span class="g-tp-strip" aria-hidden="true"><i style="background:' + a + '"></i><i style="background:' + b + '"></i></span>'; };
+        var card = function (id, icon, label, sub, sw) {
+          var on = id === p;
+          return '<button type="button" onclick="setThemePref(\'' + id + '\')" class="g-tp-card' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '">' + (on ? tick : '')
+            + '<span class="g-tp-ic">' + icon + '</span><span class="g-tp-txt"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (sw ? strip(sw[0], sw[1]) : '') + '</button>';
+        };
+        var calIc = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+        var offIc = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="7" fill="' + PLAIN.a + '"/><circle cx="15" cy="12" r="7" fill="' + PLAIN.b + '" opacity=".92"/></svg>';
+        host.innerHTML = '<h4 class="g-tp-h">Автоматично</h4><div class="g-tp-row">'
+          + card('auto', calIc, 'Авто за календарем', cal ? 'зараз: ' + cal.name : 'цього місяця стандартна тема', cal ? [cal.a, cal.b] : null)
+          + card('off', offIc, 'Без сезонності', 'одні кольори щомісяця', [PLAIN.a, PLAIN.b]) + '</div>'
+          + '<h4 class="g-tp-h">Тваринки</h4><div class="g-tp-skins">'
+          + SKINS.map(function (k) { var on = 'sk-' + k.id === p; return '<button type="button" onclick="setThemePref(\'sk-' + k.id + '\')" class="g-tp-mon' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" title="' + k.line + '">' + (on ? tick : '') + mascotSvg(k.mascot, 34) + '<span>' + k.name + '</span>' + strip(k.a, k.b) + '</button>'; }).join('') + '</div>'
+          + '<h4 class="g-tp-h">Місяці</h4><div class="g-tp-months">'
+          + THEMES.map(function (t) { var on = t.id === p; return '<button type="button" onclick="setThemePref(\'' + t.id + '\')" class="g-tp-mon' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '">' + (on ? tick : '') + coinSvg(SYM_OF[t.id], 30, t.a) + '<span>' + t.name + '</span>' + strip(t.a, t.b) + '</button>'; }).join('') + '</div>';
       }
       window.setThemePref = function (v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); buildPicker(); if (typeof renderAll === 'function') renderAll(); };
       apply();
@@ -1020,7 +1058,7 @@
 
       <div id="set-partners" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-5">
         <h3 class="text-base sm:text-lg font-bold flex items-center gap-2"><span>👥</span> Персоналізація партнерів</h3>
-        <form id="settings-partners-form" onsubmit="savePartnerSettings(event)" class="space-y-5">
+        <form id="settings-partners-form" onsubmit="savePartnerSettings(event, true)" class="space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div class="p-4 sm:p-5 rounded-2xl border border-pink-200 bg-pink-50/40 dark:bg-pink-950/20 space-y-3.5">
               <div class="flex justify-between items-center border-b pb-3">
@@ -2802,7 +2840,7 @@ const snapshotFlat = st => clone(flattenState(st));
       COLL.forEach(c => (state[c] || []).forEach(r => { fix(r); (r.history || []).forEach(fix); }));
     }
 
-    function savePartnerSettings(e) {
+    function savePartnerSettings(e, quiet) {
       if (e) e.preventDefault();
       const old1 = getPartner1Name(), old2 = getPartner2Name();
       const new1 = cleanLabel(document.getElementById('settings-p1-name').value, 40) || 'Партнер 1';
@@ -2819,7 +2857,8 @@ const snapshotFlat = st => clone(flattenState(st));
       state.settings.partner1Color = document.getElementById('settings-p1-color').value;
       state.settings.partner2Color = document.getElementById('settings-p2-color').value;
       saveToCloud(); renderAll();
-      showModal('Збережено', 'Профілі та дати оновлено!');
+      if (quiet) { const m = document.getElementById('pp-saved'); if (m) { m.textContent = 'Збережено'; m.style.opacity = '1'; clearTimeout(m._t); m._t = setTimeout(() => { m.style.opacity = '0'; }, 1600); } }
+      else showModal('Збережено', 'Профілі та дати оновлено!');
     }
 
     function renderCategoriesList() {
@@ -5048,6 +5087,48 @@ const snapshotFlat = st => clone(flattenState(st));
         ['name', 'color'].forEach(f => { const el = document.getElementById(`settings-${k}-${f}`); if (el) el.addEventListener('input', updateSettingsPreviews); });
       });
     }
+    // v6.40: перемикач «Олена | Тарас», аватари й кольори кружечками, збереження без кнопки
+    let ppCur = 'p1';
+    function setupPartnerPicker() {
+      const form = document.getElementById('settings-partners-form');
+      if (!form || form.dataset.pp) return;
+      form.dataset.pp = '1';
+      const grid = form.firstElementChild, blocks = { p1: grid.children[0], p2: grid.children[1] };
+      grid.insertAdjacentHTML('beforebegin', '<div class="flex items-center gap-3"><div class="g-seg" role="tablist" id="pp-seg"><button type="button" role="tab" data-pp="p1"></button><button type="button" role="tab" data-pp="p2"></button></div><span id="pp-saved" class="text-xs font-semibold text-emerald-600" style="opacity:0;transition:opacity .3s" aria-live="polite"></span></div>');
+      const colors = [...document.querySelectorAll('#g-partner-colors option')].map(o => o.value);
+      ['p1', 'p2'].forEach(k => {
+        const b = blocks[k]; b.classList.add('g-pp-block');
+        const sel = document.getElementById(`settings-${k}-avatar`), col = document.getElementById(`settings-${k}-color`);
+        sel.style.display = 'none'; sel.insertAdjacentHTML('afterend', `<div class="g-pick" id="pp-${k}-av" role="radiogroup" aria-label="Аватар"></div>`);
+        col.classList.add('g-color-native'); col.insertAdjacentHTML('beforebegin', `<div class="g-pick" id="pp-${k}-col" role="radiogroup" aria-label="Колір">${colors.map(c => `<button type="button" class="g-sw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<button type="button" class="g-sw g-sw-other" data-col-other aria-label="Інший колір">+</button></div>`);
+        col.addEventListener('change', () => savePartnerSettings(null, true));
+        ['name', 'bday'].forEach(f => { const el = document.getElementById(`settings-${k}-${f}`); if (el) el.addEventListener('change', () => savePartnerSettings(null, true)); });
+        b.addEventListener('click', ev => {
+          const av = ev.target.closest('[data-av]'), sw = ev.target.closest('[data-col]'), other = ev.target.closest('[data-col-other]');
+          if (av) { sel.value = av.dataset.av; updateSettingsPreviews(); savePartnerSettings(null, true); }
+          else if (sw) { col.value = sw.dataset.col; updateSettingsPreviews(); savePartnerSettings(null, true); }
+          else if (other) { try { col.showPicker ? col.showPicker() : col.click(); } catch (e) { col.click(); } }
+        });
+      });
+      const ann = document.getElementById('settings-anniversary'); if (ann) ann.addEventListener('change', () => savePartnerSettings(null, true));
+      const sub = form.querySelector('button[type=submit]'); if (sub) sub.closest('div').style.display = 'none';
+      document.getElementById('pp-seg').addEventListener('click', ev => { const t = ev.target.closest('[data-pp]'); if (t) { ppCur = t.dataset.pp; updateSettingsPreviews(); } });
+      updateSettingsPreviews();
+    }
+    function refreshPartnerPicker() {
+      const seg = document.getElementById('pp-seg'); if (!seg) return;
+      const v = id => (document.getElementById(id) || {}).value;
+      seg.querySelectorAll('[data-pp]').forEach(b => { const k = b.dataset.pp, on = k === ppCur; b.textContent = (v(`settings-${k}-name`) || nameOf(k)).trim() || nameOf(k); b.setAttribute('aria-selected', String(on)); b.classList.toggle('is-on', on); });
+      ['p1', 'p2'].forEach(k => {
+        const blk = document.getElementById(`settings-${k}-name`).closest('.g-pp-block'); if (blk) blk.style.display = k === ppCur ? '' : 'none';
+        const cur = v(`settings-${k}-avatar`) || avatarKeyOf(k), color = v(`settings-${k}-color`) || partnerColor(k), letter = ((v(`settings-${k}-name`) || nameOf(k) || '?').trim().charAt(0) || '?').toUpperCase();
+        const av = document.getElementById(`pp-${k}-av`);
+        if (av) av.innerHTML = ['initial'].concat(Object.keys(AVATAR_ICONS)).map(key => `<button type="button" class="g-av-opt${key === cur ? ' is-on' : ''}" data-av="${key}" role="radio" aria-checked="${key === cur}" aria-label="${key === 'initial' ? 'Ініціал імені' : AVATAR_ICONS[key][0]}">${avatarBadge(key, color, letter, 36)}</button>`).join('');
+        const cl = document.getElementById(`pp-${k}-col`);
+        if (cl) { let hit = false; cl.querySelectorAll('[data-col]').forEach(b => { const on = b.dataset.col.toLowerCase() === String(color).toLowerCase(); hit = hit || on; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+          const o = cl.querySelector('[data-col-other]'); o.classList.toggle('is-on', !hit); o.style.background = hit ? '' : color; o.style.color = hit ? '' : onColor(color); }
+      });
+    }
     function updateSettingsPreviews() {
       ['p1', 'p2'].forEach(k => {
         const v = id => (document.getElementById(id) || {}).value;
@@ -5058,6 +5139,7 @@ const snapshotFlat = st => clone(flattenState(st));
         const pv = document.getElementById(`preview-${k}`);
         if (pv) pv.innerHTML = `<span class="inline-flex items-center gap-2">${avatarBadge(key, color, letter, 24)}${esc(name)}</span>`;
       });
+      refreshPartnerPicker();
     }
     const populateSettingsFormV431 = populateSettingsForm;
     populateSettingsForm = function () {
@@ -5100,6 +5182,11 @@ const snapshotFlat = st => clone(flattenState(st));
         const cb = document.getElementById('motion-toggle');
         cb.checked = motionOn();
         cb.onchange = () => { try { localStorage.setItem(MOTION_KEY, cb.checked ? 'on' : 'off'); } catch (e) {} applyMotion(); renderAll(); };
+        // v6.40: темний режим тут же (раніше — лише значок у шапці); стан синхронно з шапкою
+        cb.closest('.flex').insertAdjacentHTML('beforebegin', `<div class="flex items-center justify-between gap-4 pt-4"><div class="text-sm font-semibold">Темний режим</div><label class="g-switch"><input type="checkbox" id="dark-toggle" aria-label="Темний режим"><span></span></label></div>`);
+        const dk = document.getElementById('dark-toggle'), html = document.documentElement, sync = () => { dk.checked = html.classList.contains('dark'); };
+        sync(); dk.onchange = () => { if (dk.checked !== html.classList.contains('dark')) toggleDarkMode(); };
+        new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ['class'] });
       }
       if (!window.__gRipple) { document.addEventListener('pointerdown', ripple, { passive: true }); window.__gRipple = true; }
     }
@@ -5437,6 +5524,7 @@ const snapshotFlat = st => clone(flattenState(st));
       relabelNav();
       setupAvatarToggle();
       setupAvatarSelects();
+      setupPartnerPicker();
       setupMotion();
       setupAppCard();
       setupFab();

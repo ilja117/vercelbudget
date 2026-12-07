@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.38.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.39.0</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -262,6 +262,35 @@
     .g-ins-bar { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
     .g-ins-bar span { min-width: 4px; }
     .g-ins-list { list-style: none; margin: 0; padding: 0; }
+    .g-ins-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+    #g-shop.g-shop-mini { background: none !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
+    #g-shop.g-shop-mini > :not(#g-shop-open), #g-shop:not(.g-shop-mini) #g-shop-open { display: none; }
+    #g-shop-open { min-height: 44px; padding: 0 18px; border-radius: 99px; font-size: 14px; font-weight: 700; background: color-mix(in srgb, var(--g-ink, #111) 7%, transparent); color: inherit; border: 0; }
+    .g-exp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 2px; min-height: 56px; border-top: 1px solid var(--g-line, #e5e7eb); background: none; color: inherit; }
+    .g-exp-row:first-child { border-top: 0; }
+    #g-limits-card #sweep-shared > div { border: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+    .g-exp-ic .g-mono { width: 32px !important; height: 32px !important; }
+    .g-debt-track { position: relative; height: 12px; margin-top: 6px; border-radius: 99px; }
+    .g-debt-share { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 14%, transparent); }
+    .g-debt-put { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 99px; background: var(--g-ink, #111); }
+    .g-debt-put.is-short { background: #FF7A66; }
+    .g-debt-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--g-ink, #111); }
+    .g-debt-key.is-share { background: color-mix(in srgb, var(--g-ink, #111) 14%, transparent); }
+    .g-grow-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--g-line, #e5e7eb); font-size: 14px; }
+    .g-grow-row:first-child { border-top: 0; }
+    .g-grow-d { min-width: 84px; text-align: right; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 7%, transparent); white-space: nowrap; }
+    .g-grow-d.is-up { background: color-mix(in srgb, #FF7A66 40%, #fff); color: #2A1E17; }
+    .g-grow-d.is-down { background: #C6F06A; color: #2A1E17; }
+    .g-mini-t { width: 100%; font-size: 13px; border-collapse: collapse; }
+    .g-mini-t th { font-size: 11px; font-weight: 600; opacity: .7; padding: 0 0 6px; text-align: right; }
+    .g-mini-t td { padding: 7px 0; border-top: 1px solid var(--g-line, #e5e7eb); text-align: right; white-space: nowrap; }
+    .g-mini-t .text-left { text-align: left; }
+    .g-pstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .g-pstats > div { padding: 10px 12px; border-radius: 18px; background: var(--g-card, #fff); min-width: 0; }
+    .g-pstats span { display: block; font-size: 12px; opacity: .7; }
+    .g-pstats b { display: block; font-size: 16px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-pstats small { display: block; font-size: 11px; opacity: .7; }
+    .g-ins-chips li { display: flex; align-items: center; gap: 6px; }
     .g-ins-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--g-line); font-size: 15px; }
     .g-ins-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
     .g-ins-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -284,7 +313,10 @@
     .g-hero-split { display: flex; gap: 3px; height: 12px; margin: 10px 0 2px; max-width: 34rem; }
     .g-hero-split span { display: block; min-width: 6px; border-radius: 99px; }
     .g-hero-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-    .g-hero-lim { display: inline-block; margin: 10px 0 2px; padding: 7px 12px; border-radius: 14px; font-size: 14px; font-weight: 700; color: var(--g-ink); }
+    .g-hero-lim { display: inline-block; margin: 10px 0 2px; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; color: #2A1E17; }
+    .g-hero-carry { opacity: .75; }
+    .g-hero-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .g-hero-acts .g-chip-btn { margin: 0; padding: 7px 14px; min-height: 36px; border-radius: 99px; font-size: 13px; font-weight: 700; text-decoration: none; opacity: 1; background: color-mix(in srgb, var(--g-ink) 9%, transparent); color: inherit; }
     .g-hero-lim-ok { background: #C6F06A; }
     .g-hero-lim-bad { background: #FF7A66; }
     .g-hero-day { margin: 4px 0 0; font-size: 16px; color: var(--g-ink); }
@@ -774,7 +806,7 @@
           <button type="button" onclick="openBankImport()" title="Імпорт з банку: виписка CSV або XLSX" class="px-3 py-2 rounded-xl text-sm font-semibold min-h-[40px] border">Виписка</button>
         </div>
         <!-- Мобільні картки витрат -->
-        <div id="expenses-mobile-list" class="space-y-2.5 sm:hidden"></div>
+        <div id="expenses-mobile-list" class="sm:hidden"></div>
         <!-- Десктопна таблиця -->
         <div class="hidden sm:block overflow-x-auto custom-scrollbar">
           <table class="w-full text-left text-sm">
@@ -793,7 +825,7 @@
           </table>
         </div>
       </div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3 sm:space-y-4">
+      <div id="g-limits-edit" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3 sm:space-y-4">
         <h3 class="text-base sm:text-lg font-bold">⚙️ Ліміти на категорії (місяць)</h3>
         <p class="text-xs text-slate-500">Вкажіть максимальну суму витрат для кожної категорії.</p>
         <div id="category-limits-editor" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-1"></div>
@@ -891,7 +923,7 @@
       </details>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
         <h3 class="text-base sm:text-lg font-bold mb-1">⚖️ Хто кому винен</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-4">Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.</p>
+        <details class="mb-3 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як рахується?</summary><p class="mt-1">Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють. Кнопку «Записати повернення» натисніть, коли гроші перекажуть партнеру.</p></details>
         <div id="balance-box"></div>
       </div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
@@ -915,7 +947,7 @@
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Залишок на картці на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">📈 Категорії: цей місяць проти минулого</h3><div id="an-growth" class="overflow-x-auto"></div></div>
       </div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">🗓️ Підсумки за місяцями</h3><div class="overflow-x-auto"><table id="an-table" class="w-full text-sm"></table></div></div>
+      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">🗓️ Підсумки за місяцями</h3><div id="an-table"></div></div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">👤 Особисті підсумки</h3><div id="an-personal" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div></div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <h3 class="text-base font-bold">📤 Експорт і звіт</h3>
@@ -3014,23 +3046,14 @@ const snapshotFlat = st => clone(flattenState(st));
       if (expTable) expTable.innerHTML = expHtml;
 
       if (expMob) {
+        // v6.39: один рядок на витрату — значок платника, назва, дата й категорія, сума; дотик — редагувати
+        const payIc = v => { const k = slotFrom(v, getPartner1Name(), getPartner2Name()); return k === 'p1' || k === 'p2' ? mono(k) : `<span class="g-mono" style="background:${k === 'adj' ? 'var(--g-soft)' : 'var(--g-ink)'};color:${k === 'adj' ? 'var(--g-ink)' : 'var(--g-card)'}">${ICON(k === 'adj' ? 'settings' : 'card', 16)}</span>`; };
         expMob.innerHTML = listExp.length ? listExp.map(e => `
-          <div class="p-3.5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-2">
-            <div class="flex justify-between items-start">
-              <div>
-                <span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-700 font-semibold text-slate-600 dark:text-slate-300">${esc(e.category)}</span>
-                <h4 class="font-bold text-sm mt-1 text-slate-900 dark:text-white">${esc(e.title)}</h4>
-              </div>
-              <div class="text-right">
-                <span class="font-bold text-rose-600 text-sm block">-${e.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
-                <span class="text-xs text-slate-400">${dayLabel(e.date)}</span>
-              </div>
-            </div>
-            <div class="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-800 text-xs">
-              <span class="text-slate-500">Хто платив: ${formatPartnerBadge(e.payer)} · ділимо ${getSplitName(e.split)}</span>
-              <span class="flex gap-3"><button onclick="openEdit('expense', '${e.id}')" class="text-pink-600 font-medium">Редагувати</button></span>
-            </div>
-          </div>
+          <button type="button" onclick="openEdit('expense', '${e.id}')" class="g-exp-row" aria-label="${esc((e.title || e.category) + ', ' + nameOf(e.payer))}">
+            <span class="g-exp-ic" title="${esc(nameOf(e.payer))}">${payIc(e.payer)}</span>
+            <span class="flex-1 min-w-0 text-left"><span class="block font-semibold truncate">${esc(e.title || e.category)}</span><span class="block text-xs text-slate-500 truncate">${dayLabel(e.date)}${e.title && e.category && e.title !== e.category ? ' · ' + esc(e.category) : ''}</span></span>
+            <span class="g-num whitespace-nowrap" style="font-size:15px">−${e.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+          </button>
         `).join('') : `<p class="text-center text-slate-400 text-xs py-4">Немає витрат за період</p>`;
       }
 
@@ -3322,13 +3345,13 @@ const snapshotFlat = st => clone(flattenState(st));
             <div class="g-hero-label">Вільний залишок</div>
             <div class="g-num ${d.total < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.total)}</div>
             ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих місяців:' : 'залишок з минулих місяців:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
-            <p class="g-hero-sub">відкладено ${f(d.saved)}</p>
+            ${d.saved ? `<p class="g-hero-sub">відкладено ${f(d.saved)}</p>` : ''}
             ${personalAnchorHtml(k)}
           </div>
-          <div class="g-kpi-line" style="grid-column:1/-1">
-            <span>Дохід <b class="g-num">${f(d.income)}</b></span>
-            <span>У спільне <b class="g-num">${f(d.toShared)}</b></span>
-            <span>Витрачено <b class="g-num">${f(d.spentOwn)}</b>${d.fromCard > 0 ? ` <span class="text-slate-500">+ з картки ${f(d.fromCard)}</span>` : ''}</span>
+          <div class="g-pstats" style="grid-column:1/-1">
+            <div><span>Дохід</span><b class="g-num">${f(d.income)}</b></div>
+            <div><span>У спільне</span><b class="g-num">${f(d.toShared)}</b></div>
+            <div><span>Витрачено</span><b class="g-num">${f(d.spentOwn)}</b>${d.fromCard > 0 ? `<small>+ ${f(d.fromCard)} з картки</small>` : ''}</div>
           </div>`;
 
         const pGoals = state.goals.filter(g => g.scope === k);
@@ -3972,21 +3995,23 @@ const snapshotFlat = st => clone(flattenState(st));
       const box = document.getElementById('balance-box');
       if (!box) return;
       const b = v4Balance(state), s = v4Settle(b), pct1 = getPct1();
+      // v6.39: смужка на людину — заплачене проти своєї частки
+      const top = Math.max(1, b.put.p1, b.put.p2, b.T * b.pct1, b.T * (1 - b.pct1));
       const row = k => {
-        const pct = k === 'p1' ? b.pct1 : 1 - b.pct1;
-        return `<div class="flex justify-between gap-3 text-sm py-1.5 border-b border-slate-100 dark:border-slate-800/60">
-          <span>${avatarOf(k)} ${esc(nameOf(k))}</span>
-          <span class="text-right">заплачено <b>${fmtMoney(b.put[k])}</b> · частка ${Math.round(pct * 100)}% = ${fmtMoney(b.T * pct)}</span></div>`;
+        const pct = k === 'p1' ? b.pct1 : 1 - b.pct1, share = b.T * pct, put = b.put[k], short = put < share - 0.5;
+        return `<div class="py-2">
+          <div class="flex justify-between gap-3 text-sm"><span class="font-semibold">${avatarOf(k)} ${esc(nameOf(k))}</span><span class="g-num">${fmtMoney(put)} <span class="text-slate-500 font-normal">з ${fmtMoney(share)}</span></span></div>
+          <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:${Math.round(share / top * 100)}%"></span><span class="g-debt-put${short ? ' is-short' : ''}" style="width:${Math.round(Math.min(put, top) / top * 100)}%"></span></div>
+        </div>`;
       };
       box.innerHTML = `
         <div class="p-4 sm:p-5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-3">
           <div class="text-lg sm:text-xl font-bold">${s.debtor ? `${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}` : '✓ Боргу немає'}</div>
           <div>${row('p1')}${row('p2')}</div>
-          ${s.debtor ? `<p class="text-sm">${esc(nameOf(s.debtor))}: заплачено ${fmtMoney(b.put[s.debtor])} при частці ${fmtMoney(b.T * (s.debtor === 'p1' ? b.pct1 : 1 - b.pct1))} — бракує ${fmtMoney(s.toPartner)}.</p>` : ''}
-          <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'} · частки ${pct1}/${100 - pct1} · на картці: ${fmtMoney(v4Card(state))}</div>
+          <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
+          <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</div>
           ${s.debtor ? `<div class="flex flex-col gap-1.5 pt-1">
             <button type="button" onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>
-            <p class="text-xs text-slate-500">Натисніть, коли ${esc(nameOf(s.debtor))} перекаже ці гроші партнеру.</p>
           </div>` : ''}
         </div>`;
     }
@@ -4524,6 +4549,9 @@ const snapshotFlat = st => clone(flattenState(st));
     renderAll = function () {
       renderAllV40();
       renderSweep('shared', 'dashboard-limits-container');
+      // v6.39: смужки лімітів — на головній (плитки); тут лишається тільки «Перенести залишок у ціль», коли є що переносити
+      const lc = document.getElementById('g-limits-card'), sw = document.getElementById('sweep-shared');
+      if (lc) { [...lc.children].forEach(c => { if (c !== sw) c.style.display = 'none'; }); lc.style.display = sw && sw.innerHTML.trim() ? '' : 'none'; }
       checkGoalsReached();
     };
 
@@ -4762,26 +4790,7 @@ const snapshotFlat = st => clone(flattenState(st));
     function renderGraphicHero() {
       const host = document.getElementById('g-hero');
       if (!host) return;
-      const key = monthRange().key, prevKey = monthKeys(key, 2)[0], ms = monthlySummary(state, [prevKey, key]), cur = ms[1], prev = ms[0];
-      const mi = Number(key.slice(5, 7)) - 1, pmi = Number(prevKey.slice(5, 7)) - 1;
-      let sentence;
-      // v6.29: місяць «від зарплати» називаємо датами, щоб покупка 4 грудня не дивувала в «листопаді»
-      const pr = getPeriodRange(), byDates = pr.start.getDate() !== 1, dOpt = { day: 'numeric', month: 'short' };
-      const when = byDates ? `З ${pr.start.toLocaleDateString(APP_LOCALE, dOpt)} по ${pr.end.toLocaleDateString(APP_LOCALE, dOpt)}` : `У ${LOC[mi]}`;
-      const than = byDates ? 'ніж за попередній місяць' : `ніж у ${LOC[pmi]}`;
-      if (!cur.shared) sentence = `${when} спільних витрат ще немає.`;
-      else {
-        const pct = prev.shared ? Math.round((cur.shared - prev.shared) / prev.shared * 100) : null;
-        sentence = `${when} ви разом витратили <b>${fmtMoney(cur.shared)}</b>` + (pct === null ? '.' : pct < 0 ? ` — на ${-pct}% менше, ${than}.` : pct > 0 ? ` — на ${pct}% більше, ${than}.` : ` — стільки ж, як ${byDates ? 'за попередній місяць' : 'у ' + LOC[pmi]}.`);
-      }
       const mom = getMoment(new Date()), label = (mom && HERO_LABEL[mom.id]) || 'Спільна картка';
-      const put = { p1: 0, p2: 0 };
-      filterByPeriod(state.contributions || []).forEach(c => { if (c.from in put) put[c.from] += c.amount; });
-      filterByPeriod(state.expenses).forEach(e => { if (e.payer in put) put[e.payer] += e.amount; });
-      const pct1 = getPct1();
-      const tile = (k, pct) => {
-        return `<div class="g-tile g-ptile"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;min-width:0">${mono(k)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(k))} · ${pct}%</span></div><div class="g-num" style="font-size:22px;margin-top:8px">${fmtMoney(put[k])}</div><div style="font-size:12px;opacity:.85;margin-top:2px">у спільне за місяць</div></div>`;
-      };
       const s = v4Settle(v4Balance(state));
       const strip = s.debtor
         ? `<div class="g-pop"><span style="font-weight:700">Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</span><button type="button" onclick="switchTab('settlement')">Вирівняти</button></div>`
@@ -4806,36 +4815,35 @@ const snapshotFlat = st => clone(flattenState(st));
         </div>` : '';
       // v5.6: бюджет місяця = внески на картку за місяць; витрати — усі спільні (з картки й зі своїх) плюс особисті з картки
       const sum = (a, f) => a.reduce((t, x) => t + (Number(x.amount) || 0), 0);
-      const budget = sum(filterByPeriod(state.contributions || []).filter(c => c.from === 'p1' || c.from === 'p2')), spentAll = sum(filterByPeriod(state.expenses)) + sum(filterByPeriod(state.personalExpenses || []).filter(e => e.fromCard));
+      const budget = sum(filterByPeriod(state.contributions || []).filter(c => c.from === 'p1' || c.from === 'p2'));
       // v6.24 (варіант А): велике число — гроші на картці; смужка — залишок з минулих + цей місяць; рядок — чи вистачає на ліміти
       const hm = heroMoney(), card = hm.card, has = budget || card || hm.carry;
       const heroLabel = !has ? 'Бюджет місяця' : card >= 0 ? 'Можна ще витратити' : 'Картка в мінусі';
-      const seg = hm.carry >= 0 && hm.month >= 0 && card > 0
-        ? `<div class="g-hero-split" aria-hidden="true">${hm.month > 0 ? `<span style="flex:${hm.month} 1 0;background:var(--g-ink)"></span>` : ''}${hm.carry > 0 ? `<span style="flex:${hm.carry} 1 0;background:color-mix(in srgb, var(--g-ink) 28%, transparent)"></span>` : ''}</div>` : '';
-      const legend = `<p class="g-hero-sub g-hero-legend"><span><i style="background:var(--g-ink)"></i>з цього місяця:</span> <b>${hm.month < 0 ? '−' : ''}${fmtMoney(Math.abs(hm.month))}</b> · <span><i style="background:color-mix(in srgb, var(--g-ink) 28%, transparent)"></i>залишок з минулих:</span> <b>${hm.carry < 0 ? '−' : ''}${fmtMoney(Math.abs(hm.carry))}</b></p>`;
+      // v6.39: одна смужка — скільки з наявного (внески + залишок з минулих) уже витрачено
+      const pool = budget + Math.max(0, hm.carry), outCard = Math.max(0, pool - card), spentPct = pool > 0 ? Math.min(100, Math.round(outCard / pool * 100)) : 0;
+      const seg = budget ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span></div>` : '';
+      const legend = budget ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}</p>` : '';
       const limits = state.settings.categoryLimits || {}, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
       const limLine = !limLeft ? '' : card >= limLeft
-        ? `<p class="g-hero-lim g-hero-lim-ok">За лімітами лишилось ${fmtMoney(limLeft)} — грошей вистачає</p>`
-        : `<p class="g-hero-lim g-hero-lim-bad">За лімітами лишилось ${fmtMoney(limLeft)} — бракує ${fmtMoney(limLeft - Math.max(0, card))}${outsideLimits().total > 0 ? `<br><span style="font-weight:600">Поза лімітами витрачено ${fmtMoney(outsideLimits().total)}</span>` : ''}</p>`;
+        ? `<span class="g-hero-lim g-hero-lim-ok">Ліміти: вистачає</span>`
+        : `<span class="g-hero-lim g-hero-lim-bad">Ліміти: бракує ${fmtMoney(limLeft - Math.max(0, card))}</span>`;
       // v6.32: гроші на день, прогноз, серія — лише коли на екрані поточний місяць і є гроші
       const today2 = getTodayString(), dp = has && card > 0 && today2 >= hm.from && today2 <= hm.to ? dailyPlan(state, today2) : null;
       const dayHtml = !dp ? '' : `<p class="g-hero-day"><b>≈ ${fmtMoney(dp.perDay)} на день</b> · ще ${dp.left} ${dayWord(dp.left)}</p>`
         + (dp.fc ? (dp.fc.ok ? `<p class="g-hero-sub">Якщо так і далі — на ${fmtDay(dp.to)} лишиться ~${fmtMoney(dp.fc.end)}</p>`
           : `<p class="g-hero-fc-bad">Якщо витрачати як зараз (${fmtMoney(dp.avg).replace(/\s/g, '\u00a0')}/\u2060день), гроші закінчаться ~${fmtDay(dp.fc.runout).replace(' ', '\u00a0')}</p>`) : '')
         + (dp.streak >= 2 ? `<p class="g-hero-streak">${ICON('sparkle', 15)}<span>${dp.streak} ${dayWord(dp.streak)} поспіль у межах</span></p>` : '');
-      const cardLine = `<p class="g-hero-sub">${budget ? `<span>Внесено цього місяця:</span> <b>${fmtMoney(budget)}</b> · <span>витрачено:</span> <b>${fmtMoney(spentAll)}</b>` : '<span>Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</span>'}</p>`;
+      const cardLine = budget ? '' : `<p class="g-hero-sub">Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</p>`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}
-          ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${dayHtml}${seg}${legend}${limLine}${staleNote()}` : ''}
+          ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${seg}${legend}${dayHtml}${limLine}${staleNote()}` : ''}
           ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
           ${cardLine}
-          <p style="margin:8px 0 0;font-size:15px;line-height:1.45;max-width:34rem">${sentence}</p>
         </div>
         ${limitTagsHtml()}
         ${compareHtml()}
-        <div style="display:grid;grid-template-columns:${Math.max(1, pct1)}fr ${Math.max(1, 100 - pct1)}fr;gap:8px">${tile('p1', pct1)}${tile('p2', 100 - pct1)}</div>
         ${strip}${upHtml}`;
     }
 
@@ -4879,7 +4887,7 @@ const snapshotFlat = st => clone(flattenState(st));
       // v6.33: є буфер — замість «Без ліміту» цінник «Непередбачене»; вичерпаний — першим
       const bufTag = buf ? tag({ c: 'Непередбачене', lim: buf.lim, left: buf.left, ratio: buf.left / buf.lim }) : '', bufFirst = buf && buf.left <= 0;
       return `<section aria-labelledby="g-limits-h">
-        <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses')">Усі ліміти</button></div>
+        <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses'); setTimeout(() => { const c = document.getElementById('g-limits-edit'); if (c) c.scrollIntoView({ block: 'start' }); }, 120)">Змінити</button></div>
         <div class="g-ltags">${bufFirst ? bufTag : ''}${short && !buf ? outTag : ''}${rows.map(tag).join('')}${buf && !bufFirst ? bufTag : ''}${short || buf ? '' : outTag}</div></section>`;
     }
 
@@ -4930,27 +4938,27 @@ const snapshotFlat = st => clone(flattenState(st));
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tc } } }, scales: axes } });
       chart('an-card', { type: 'line', data: { labels, datasets: [{ label: 'Картка', data: rows.map(r => r.cardEnd), borderColor: col[0], backgroundColor: col[0], tension: 0.3 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: axes } });
+      { const cc = document.getElementById('an-card'), w = cc && cc.closest('.rounded-2xl'); if (w) w.style.display = rows.some(r => Math.round(r.cardEnd)) ? '' : 'none'; } // v6.39: порожній графік не показуємо
       const td = (label, html, cls) => `<td data-label="${label}" class="${cls || 'text-right'}">${html}</td>`;
 
       const prev = monthKeys(last, 2)[0], gDays = sameDaysOf(last), growth = categoryGrowth(state, last, prev, gDays).slice(0, 8), g = document.getElementById('an-growth');
-      if (g) g.innerHTML = growth.length ? `<table class="w-full text-sm g-rtable"><thead><tr class="text-xs border-b"><th class="text-left py-2">Категорія</th><th class="text-right">${mLabel(prev)}</th><th class="text-right">${mLabel(last)}</th><th class="text-right">Зміна</th></tr></thead><tbody>${growth.map(r => `
-          <tr class="border-b">${td('Категорія', esc(r.cat), 'py-2 text-left')}${td(mLabel(prev), fmtMoney(r.prev))}${td(mLabel(last), fmtMoney(r.cur))}${td('Зміна', `<span class="font-semibold ${r.delta > 0 ? 'text-rose-600' : r.delta < 0 ? 'text-emerald-600' : ''}">${r.delta > 0 ? '+' : ''}${fmtMoney(r.delta)}${r.pct !== null ? ` (${r.pct > 0 ? '+' : ''}${r.pct}%)` : ''}</span>`)}</tr>`).join('')}</tbody></table>${gDays ? `<p class="text-xs text-slate-500 pt-2">Порівняно перші ${gDays} ${dayWord(gDays)} обох місяців</p>` : ''}`
+      // v6.39: один рядок на категорію; підсумки — компактні таблиці без порожніх місяців
+      if (g) g.innerHTML = growth.length ? `<div>${growth.map(r => `<div class="g-grow-row"><span class="flex-1 min-w-0 truncate">${esc(r.cat)}</span><span class="g-num">${fmtMoney(r.cur)}</span><span class="g-grow-d ${r.delta > 0 ? 'is-up' : r.delta < 0 ? 'is-down' : ''}">${r.delta > 0 ? '↑ +' : r.delta < 0 ? '↓ −' : ''}${r.delta ? fmtMoney(Math.abs(r.delta)) : '='}</span></div>`).join('')}</div><p class="text-xs text-slate-500 pt-2">Стрілка — різниця з ${esc(mLabel(prev))}${gDays ? ` за перші ${gDays} ${dayWord(gDays)}` : ''}</p>`
         : '<p class="text-xs text-slate-500 py-3 text-center">Немає спільних витрат за ці два місяці</p>';
 
-      const t = document.getElementById('an-table'), n1 = getPartner1Name(), n2 = getPartner2Name();
+      const t = document.getElementById('an-table');
+      const mini = (head, list) => `<table class="g-mini-t"><thead><tr>${head.map((h, i) => `<th${i ? '' : ' class="text-left"'}>${h}</th>`).join('')}</tr></thead><tbody>${list.join('')}</tbody></table>`;
       if (t) {
-        t.classList.add('g-rtable');
-        t.innerHTML = `<thead><tr class="text-xs border-b"><th class="text-left py-2">Місяць</th><th class="text-right">${esc(n1)}</th><th class="text-right">${esc(n2)}</th><th class="text-right">Спільні витрати</th><th class="text-right">Відкладено</th><th class="text-right">Картка</th></tr></thead>
-          <tbody>${rows.slice().reverse().map(r => `<tr class="border-b">${td('Місяць', mLabelLong(r.key), 'py-2 text-left')}${td('Внески ' + esc(n1), fmtMoney(r.contrib.p1))}${td('Внески ' + esc(n2), fmtMoney(r.contrib.p2))}${td('Спільні витрати', fmtMoney(r.shared))}${td('Відкладено', fmtMoney(r.saved))}${td('Картка на кінець', fmtMoney(r.cardEnd))}</tr>`).join('')}</tbody>`;
+        const full = rows.slice().reverse().filter(r => r.contrib.p1 + r.contrib.p2 + r.shared + r.saved > 0);
+        t.innerHTML = full.length ? mini(['', 'Внески', 'Витрати', 'На картці'], full.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.contrib.p1 + r.contrib.p2)}</td><td>${fmtMoney(r.shared)}</td><td>${fmtMoney(r.cardEnd)}</td></tr>`)) : '<p class="text-xs text-slate-500 py-3 text-center">Ще немає даних</p>';
       }
 
       const pBox = document.getElementById('an-personal');
       if (pBox) pBox.innerHTML = ['p1', 'p2'].map(k => {
         const head = `<div class="font-semibold text-sm mb-2 flex items-center gap-2">${mono(k)}${esc(nameOf(k))}</div>`;
         if (isLocked(k)) return `<div>${head}<p class="text-xs text-slate-500 flex items-center gap-1.5">${ICON('lock', 14)} Розділ заблоковано</p></div>`;
-        const pr = keys.slice(-6).map(key => personalForMonth(state, k, key)).reverse();
-        return `<div class="overflow-x-auto">${head}<table class="w-full text-xs g-rtable"><thead><tr class="border-b"><th class="text-left py-1.5">Місяць</th><th class="text-right">Дохід</th><th class="text-right">У спільне</th><th class="text-right">Витрачено</th><th class="text-right">Відкладено</th><th class="text-right">Норма</th></tr></thead><tbody>${pr.map(r => `
-          <tr class="border-b">${td('Місяць', mLabelLong(r.key), 'py-1.5 text-left')}${td('Дохід', fmtMoney(r.income))}${td('У спільне', fmtMoney(r.toShared))}${td('Витрачено', fmtMoney(r.spent))}${td('Відкладено', fmtMoney(r.saved))}${td('Норма заощаджень', `<b>${r.rate === null ? '—' : r.rate + '%'}</b>`)}</tr>`).join('')}</tbody></table></div>`;
+        const pr = keys.slice(-6).map(key => personalForMonth(state, k, key)).reverse().filter(r => r.income + r.toShared + r.spent + r.saved > 0);
+        return `<div>${head}${pr.length ? mini(['', 'Дохід', 'Витрачено', 'Норма'], pr.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.income)}</td><td>${fmtMoney(r.spent)}</td><td><b>${r.rate === null ? '—' : r.rate + '%'}</b></td></tr>`)) : '<p class="text-xs text-slate-500">Ще немає даних</p>'}</div>`;
       }).join('');
     }
 
@@ -5485,26 +5493,13 @@ const snapshotFlat = st => clone(flattenState(st));
       let rows = Object.keys(by).map(c => ({ c, v: by[c] })).sort((a, b) => b.v - a.v);
       if (rows.length > 6) { const rest = rows.slice(5).reduce((a, r) => a + r.v, 0); rows = rows.slice(0, 5).concat([{ c: 'Решта', v: rest }]); }
       const pct = v => total ? Math.round(v / total * 100) : 0;
+      // v6.39: лише смужка і три головні категорії; «Темп місяця» прибрано (прогноз і «на день» — у верхній картці)
       const where = total ? `
         <div class="g-ins-bar" role="img" aria-label="Частки категорій">${rows.map((r, i) => `<span style="flex:${r.v} 1 0;background:${INS_COL[i % INS_COL.length]}"></span>`).join('')}</div>
-        <ul class="g-ins-list">${rows.map((r, i) => `<li><span class="g-ins-dot" style="background:${INS_COL[i % INS_COL.length]}"></span><span class="g-ins-name">${esc(r.c)}</span><span class="g-ins-pct">${pct(r.v)}%</span><span class="g-num g-ins-sum">${fmtMoney(r.v)}</span></li>`).join('')}</ul>`
+        <ul class="g-ins-chips">${rows.slice(0, 3).map((r, i) => `<li><span class="g-ins-dot" style="background:${INS_COL[i % INS_COL.length]}"></span>${esc(r.c)} <b>${pct(r.v)}%</b></li>`).join('')}</ul>`
         : '<p class="text-sm text-slate-500">Спільних витрат за цей період ще немає.</p>';
-      // Темп: лише для поточного місяця
-      const { start, end } = getPeriodRange(), now = new Date(), cur = now >= start && now <= end && currentPeriod.type === 'month';
-      const days = Math.round((end - start) / 864e5), day = cur ? Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 864e5) + 1 : days, perDay = day ? total / day : 0, forecast = Math.round(perDay * days);
-      const limits = state.settings.categoryLimits || {}, limTotal = Object.keys(limits).reduce((a, c) => a + (Number(limits[c]) || 0), 0);
-      const over = limTotal && forecast > limTotal;
-      const pace = `
-        <div class="g-ins-track" aria-hidden="true"><span class="g-ins-fill" style="width:${Math.round(day / days * 100)}%"></span>${cur ? `<span class="g-ins-today" style="left:${Math.round(day / days * 100)}%"></span>` : ''}</div>
-        <div class="g-ins-days">${cur ? `День ${day} з ${days}` : `Місяць завершено`}</div>
-        <dl class="g-ins-kv">
-          <div><dt>Витрачено</dt><dd class="g-num">${fmtMoney(total)}</dd></div>
-          <div><dt>У середньому за день</dt><dd class="g-num">${fmtMoney(perDay)}</dd></div>
-        </dl>
-        ${cur ? `<p class="g-ins-forecast ${over ? 'is-over' : ''}">Якщо так і далі, до кінця місяця вийде <b class="g-num">≈ ${fmtMoney(forecast)}</b>${limTotal ? (over ? `, це на ${fmtMoney(forecast - limTotal)} більше за ліміти.` : `, у межах лімітів (${fmtMoney(limTotal)}).`) : '.'}</p>` : ''}`;
       host.innerHTML = `
-        <section class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl" aria-labelledby="g-ins-where"><h3 id="g-ins-where" class="mb-3">Куди пішли гроші</h3>${where}</section>
-        <section class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl" aria-labelledby="g-ins-pace"><h3 id="g-ins-pace" class="mb-3">Темп місяця</h3>${pace}</section>`;
+        <section class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl" aria-labelledby="g-ins-where"><div class="flex items-center justify-between mb-3"><h3 id="g-ins-where">Куди пішли гроші</h3><button type="button" onclick="switchTab('analytics')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Докладно</button></div>${where}</section>`;
     }
 
     // Головна сума перелічується від старого значення, цінник гойдається; змінені ліміти перештамповуються
@@ -6112,7 +6107,7 @@ const snapshotFlat = st => clone(flattenState(st));
         (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', i, t: 'Скинули на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));
         (state.settlements || []).forEach((t, i) => it.push({ d: t.date || '', i, t: 'Повернули борг', sub: nameOf(t.from) + ' → ' + nameOf(t.to), v: money(t.amount, '') }));
         it.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i);
-        return it.slice(0, 5);
+        return it.slice(0, 3);
       }
       // v6.37: челендж і підсумок року на головній
       const chTitle = ch => (ch.days === 7 ? 'Тиждень' : ch.days === 14 ? 'Два тижні' : ch.days === 30 ? 'Місяць' : ch.days + ' ' + dayWord(ch.days)) + ' без «' + ch.cat + '»';
@@ -6192,11 +6187,12 @@ const snapshotFlat = st => clone(flattenState(st));
       };
 
       // v6.36: спільний список покупок (колекція shopping)
+      let shopOpen = false;
       function renderShop(recent) {
         let box = document.getElementById('g-shop');
         if (!box) {
           box = document.createElement('div'); box.id = 'g-shop'; box.dataset.fold = '0'; box.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4';
-          box.innerHTML = `<h3 class="text-sm mb-1">Список покупок</h3><div id="g-shop-list"></div>
+          box.innerHTML = `<button type="button" id="g-shop-open" class="g-btn-ghost">+ Список покупок</button><h3 class="text-sm mb-1">Список покупок</h3><div id="g-shop-list"></div>
             <form id="g-shop-form" class="flex gap-2 mt-2"><input id="g-shop-new" type="text" maxlength="80" placeholder="Додати: молоко, хліб…" aria-label="Що купити" class="flex-1 min-w-0 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"><button type="submit" class="g-btn-sm" style="padding:0 16px;font-size:18px" aria-label="Додати">+</button></form>
             <div id="g-shop-act" class="flex flex-wrap gap-2 mt-3"></div>`;
           box.querySelector('#g-shop-form').onsubmit = ev => {
@@ -6208,6 +6204,7 @@ const snapshotFlat = st => clone(flattenState(st));
           };
           box.addEventListener('change', ev => { const c = ev.target.closest('[data-shop]'); if (!c) return; const it = (state.shopping || []).find(x => x.id === c.dataset.shop); if (it) { it.done = c.checked; saveToCloud(); renderAll(); } });
           box.addEventListener('click', ev => {
+            if (ev.target.closest('#g-shop-open')) { shopOpen = true; renderShop(recent); const i = box.querySelector('#g-shop-new'); if (i) i.focus(); return; }
             const done = (state.shopping || []).filter(x => x.done);
             if (ev.target.closest('#g-shop-rec')) { openQuickExpense(); setTimeout(() => { const t = document.getElementById('qa-title'); if (t) { t.value = done.map(x => x.text).join(', ').slice(0, 120); t.dispatchEvent(new Event('input')); } const a = document.getElementById('qa-amount'); if (a) a.focus(); }, 80); }
             else if (ev.target.closest('#g-shop-clear')) { state.shopping = (state.shopping || []).filter(x => !x.done); saveToCloud(); renderAll(); }
@@ -6215,6 +6212,7 @@ const snapshotFlat = st => clone(flattenState(st));
         }
         if (box.previousElementSibling !== recent) recent.after(box);
         const items = (state.shopping || []).slice().sort((a, b) => (a.done - b.done) || String(a.id).localeCompare(b.id)), nDone = items.filter(x => x.done).length;
+        box.classList.toggle('g-shop-mini', !items.length && !shopOpen); // v6.39: порожній список — лише кнопка
         box.querySelector('#g-shop-list').innerHTML = items.length ? items.map(x => `<label class="g-shop-row${x.done ? ' is-done' : ''}"><input type="checkbox" data-shop="${esc(x.id)}"${x.done ? ' checked' : ''}><span class="min-w-0 break-words">${esc(x.text)}</span></label>`).join('')
           : '<p class="text-sm text-slate-500 py-1">Список порожній. Що треба купити?</p>';
         box.querySelector('#g-shop-act').innerHTML = nDone ? `<button type="button" id="g-shop-rec" class="g-btn-sm" style="padding:0 14px;font-size:13px">Записати витрату</button><button type="button" id="g-shop-clear" class="px-3 rounded-lg border text-sm min-h-[40px]">Прибрати куплене (${nDone})</button>` : '';
@@ -6277,8 +6275,7 @@ const snapshotFlat = st => clone(flattenState(st));
           if (card && !card.dataset.why) { card.dataset.why = KPI[id]; card.classList.add('g-why-card'); card.setAttribute('role', 'button'); card.tabIndex = 0; card.insertAdjacentHTML('beforeend', '<span class="sr-only">Звідки це число?</span>'); }
         });
         const hero = document.querySelector('#g-hero .g-hero');
-        if (hero && !hero.querySelector('.g-why[data-why]')) hero.insertAdjacentHTML('beforeend', '<button type="button" class="g-why" data-why="left">Звідки це число?</button>');
-        if (hero && !hero.querySelector('[data-whatif]')) hero.insertAdjacentHTML('beforeend', '<button type="button" class="g-why" data-whatif style="display:block;margin-top:0">Що буде, якщо купити…</button>');
+        if (hero && !hero.querySelector('.g-hero-acts')) hero.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"><button type="button" class="g-why g-chip-btn" data-why="left">Звідки це число?</button><button type="button" class="g-why g-chip-btn" data-whatif>Що якщо купити?</button></div>');
         const link = (host, k) => { if (host && !host.querySelector('.g-why')) host.insertAdjacentHTML('beforeend', `<button type="button" class="g-why" data-why="${k}">Звідки це число?</button>`); };
         link(document.querySelector('#balance-box > div'), 'debt');
         const cb = document.getElementById('card-balance'); link(cb && cb.parentElement.nextElementSibling, 'card');
@@ -6464,7 +6461,12 @@ const snapshotFlat = st => clone(flattenState(st));
         let card = document.getElementById('ib-setup');
         if (!card) {
           card = document.createElement('div'); card.id = 'ib-setup'; card.dataset.fold = '0';
-          card.className = 'bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs';
+          card.className = 'bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs g-fold';
+          // v6.39: згорнута, як інші картки налаштувань; вміст перемальовується, тому слухач — на самій картці
+          const set = o => { card.classList.toggle('g-fold-open', o); const h = card.firstElementChild; if (h) h.setAttribute('aria-expanded', String(o)); };
+          card._ibSet = set;
+          const tog = ev => { const h = card.firstElementChild; if (!h || !(ev.target === h || h.contains(ev.target))) return; if (ev.type === 'keydown') { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); } const o = !card.classList.contains('g-fold-open'); foldTo(card, o, set); try { localStorage.setItem('usbudget_fold_ib', o ? '1' : '0'); } catch (e2) {} };
+          card.addEventListener('click', tog); card.addEventListener('keydown', tog);
           const head = tab.firstElementChild; if (head) head.after(card); else tab.prepend(card);
         }
         const keys = (state.settings || {}).inboxKeys || {};
@@ -6505,6 +6507,7 @@ const snapshotFlat = st => clone(flattenState(st));
               <div class="flex items-center gap-3 mt-2"><button type="button" data-ib-try class="g-btn-sm" style="padding:0 14px;font-size:13px">Перевірити текст</button><span id="ib-try-out" class="text-sm"></span></div></div>
           </details>
           <p class="text-xs text-slate-500 mt-3">«Новий ключ» вимикає старе посилання: тоді його треба вставити в телефон заново. Посилання нікому не пересилайте.</p>`;
+        { const h = card.firstElementChild; h.classList.add('g-fold-head'); h.setAttribute('role', 'button'); h.tabIndex = 0; let o = false; try { o = localStorage.getItem('usbudget_fold_ib') === '1'; } catch (e2) {} card._ibSet(o); }
       }
       document.addEventListener('click', ev => {
         const row = ev.target.closest('#ib-setup [data-ibk]'); if (!row) return;

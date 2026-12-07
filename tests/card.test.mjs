@@ -133,3 +133,19 @@ test('куди пішли гроші: чесне порівняння за од�
   const cb = f.catsByMonth(st, ['2026-11', '2026-12'], 1);
   assert.deepEqual(cb, { cats: ['Продукти'], data: [[0, 9000]], other: [6000, 2800 + 495] });
 });
+
+test('швидкий запис: категорія за назвою і розбір «кава 85» (v6.36)', () => {
+  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
+  const { guessCategory, parseSpoken } = new Function(grab(/const titleKey = .*\n/) + fn('guessCategory') + fn('parseSpoken') + '; return { guessCategory, parseSpoken };')();
+  const st = { expenses: [{ title: 'АТБ', category: 'Продукти', date: '2026-12-01' }, { title: 'атб №12', category: 'Побут', date: '2026-12-05' }, { title: 'Аптека', category: 'Ліки', date: '2026-12-02' }],
+    settings: { importRules: [{ k: 'сільпо', cat: 'Продукти' }, { k: 'старе', cat: 'Видалена' }] } };
+  const cats = ['Продукти', 'Побут', 'Кафе'];
+  assert.deepEqual(guessCategory(st, 'АТБ', cats), { cat: 'Побут', from: 'last' }); // найновіший запис
+  assert.deepEqual(guessCategory(st, 'Сільпо', cats), { cat: 'Продукти', from: 'rule' });
+  assert.equal(guessCategory(st, 'Аптека', cats), null); // категорії «Ліки» немає серед спільних
+  assert.equal(guessCategory(st, 'старе', cats), null);
+  assert.deepEqual(parseSpoken('кава 85'), { amount: 85, title: 'кава' });
+  assert.deepEqual(parseSpoken('продукти 412,50 гривень'), { amount: 412.5, title: 'продукти' });
+  assert.deepEqual(parseSpoken('150 грн таксі'), { amount: 150, title: 'таксі' });
+  assert.deepEqual(parseSpoken('гривня магазин'), { amount: 0, title: 'гривня магазин' });
+});

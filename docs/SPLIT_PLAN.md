@@ -43,7 +43,7 @@ public/
 
 **1. ✅ Стилі — у `css/` (v6.44.0: app.css, themes.css, addons.css).** Найменший ризик. Перевірка: `audit.cjs`, `contrast.cjs`, знімки 4 тем.
 
-**2. Підрахунки — у `js/calc.js`.** `v4Balance`, `v4Card`, `v4CardUntil`, `v4Lent`, `personalOf`/`personalCarryOf`, `getPeriodRange`, `monthKeyOf`, ліміти, `dailyPlan`, аналітичні суми. Файл працює і в браузері, і в Node: тести підключають його напряму, без регулярок. Перевірка: тести + звірка чисел головної.
+**2. ✅ Підрахунки — у `js/calc.js` (v6.44.1: 47 функцій; `personalOf`, `getPeriodRange` лишились у головному — залежать від екрана й налаштувань, переїдуть разом з екранами).** `v4Balance`, `v4Card`, `v4CardUntil`, `v4Lent`, `personalOf`/`personalCarryOf`, `getPeriodRange`, `monthKeyOf`, ліміти, `dailyPlan`, аналітичні суми. Файл працює і в браузері, і в Node: тести підключають його напряму, без регулярок. Перевірка: тести + звірка чисел головної.
 
 **3. Дані й синхронізація — у `js/sync.js`.** `state`, `fromRemote`, `saveToCloud`, офлайн-зміни, вхід, копії. Перевірка: `sync.cjs` (7 сценаріїв) + `inbox-accept.cjs`.
 

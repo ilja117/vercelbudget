@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import calc from './calc.mjs';
 
+// v6.44.1: підрахунки — у public/js/calc.js, тести беруть саме той файл, що працює в застосунку
+const { v4CardUntil, limitSpentMap, dailyPlan, monthReview, goalEta, seasonalHints, guessCategory, parseSpoken, challengeStatus, yearReview } = calc;
+const msd = d => { globalThis.monthStartDay = () => d; };
 const src = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const grab = re => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
-const code = ['v4Includer', 'cardDateOf', 'v4Card', 'v4CardUntil', 'limitSpentMap']
-  .map(n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)?\\) \\{[\\s\\S]*?\\n    \\}\\n'))).join('\n');
-const { v4CardUntil, limitSpentMap } = new Function(code + '; return { v4CardUntil, limitSpentMap };')();
 
 test('старий рахунок, оплачений після «Облік з», зменшує картку в день оплати', () => {
   const st = { settings: { modelStart: '2026-11-06', cardStart: 5000 }, contributions: [], personalExpenses: [],
@@ -26,12 +27,12 @@ test('перенесений у ціль залишок вичерпує лім�
 });
 
 test('поза лімітами: без ліміту + понад ліміт + відкладене + особисте з картки; разом із «у межах» = усі витрати (v6.31)', () => {
-  const ol = grab(/function outsideLimits\(\) \{.*\n/) + grab(/function outsideOf\(limits, ex, pe\) \{[\s\S]*?\n    \}\n/);
+  const ol = grab(/function outsideLimits\(\) \{.*\n/);
   const state = { settings: { categoryLimits: { 'Продукти': 10000, 'Ресторани': 5000 } },
     expenses: [{ category: 'Продукти', amount: 6400 }, { category: 'Ресторани', amount: 5600 }, { category: 'Подарунки', amount: 4000 },
       { category: 'Скарбничка', amount: 500, kind: 'savings' }],
     personalExpenses: [{ amount: 700, fromCard: true }, { amount: 900 }] };
-  const outsideLimits = new Function('state', 'filterByPeriod', 'limitSpentMap', ol + '; return outsideLimits;')(state, a => a, limitSpentMap);
+  const outsideLimits = new Function('state', 'filterByPeriod', 'outsideOf', ol + '; return outsideLimits;')(state, a => a, calc.outsideOf);
   const r = outsideLimits();
   assert.equal(r.within, 11400);
   assert.equal(r.total, 5800);
@@ -40,13 +41,7 @@ test('поза лімітами: без ліміту + понад ліміт + �
 });
 
 test('гроші на день: сума на день, темп, прогноз і серія днів у межах (v6.32)', () => {
-  const fns = ['curBudgetMonth', 'cardOutOn', 'dailyPlan'].map(n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)?\\) \\{[\\s\\S]*?\\n    \\}\\n'))).join('\n');
-  const helpers = `const monthStartDay = () => 6;
-    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
-    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    ${grab(/const daysFromTo = .*\n/)}`;
-  const { dailyPlan } = new Function(code + helpers + fns + '; return { dailyPlan };')();
+  msd(6);
   const expenses = [];
   for (let d = 6; d <= 23; d++) expenses.push({ date: '2026-12-' + String(d).padStart(2, '0'), payer: 'card', amount: 800 });
   expenses.push({ date: '2026-12-10', payer: 'card', amount: 5000 }, { date: '2026-12-12', payer: 'p1', amount: 9999 });
@@ -63,14 +58,7 @@ test('гроші на день: сума на день, темп, прогноз
 });
 
 test('розбір місяця: коли скінчились гроші, поза лімітами, менші внески, залишок лімітів, підказки (v6.33)', () => {
-  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
-  const helpers = `const monthStartDay = () => 6;
-    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
-    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    ${grab(/const daysFromTo = .*\n/)}${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthFrom = .*\n/)}${grab(/const monthEnd = .*\n/)}`;
-  const body = code + helpers + ['monthKeys', 'cardOutOn', 'outsideOf', 'monthlySummary', 'monthReview'].map(fn).join('\n');
-  const { monthReview } = new Function(body + '; return { monthReview };')();
+  msd(6);
   const ex = [];
   const put = (d, category, amount) => ex.push({ date: d, category, amount, payer: 'card' });
   ['2026-09', '2026-10'].forEach(m => { put(m + '-06', 'Продукти', 18000); put(m + '-10', 'Ресторани', 6000); put(m + '-20', 'Аптека', 1500); });
@@ -91,13 +79,7 @@ test('розбір місяця: коли скінчились гроші, по�
 });
 
 test('цілі: темп і прогноз; сезонні нагадування з торішнього місяця (v6.34)', () => {
-  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
-  const helpers = `const monthStartDay = () => 6;
-    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
-    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    ${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthEnd = .*\n/)}`;
-  const { goalEta, seasonalHints } = new Function(helpers + ['goalPace', 'goalEta', 'monthKeys', 'seasonalHints'].map(fn).join('\n') + '; return { goalEta, seasonalHints };')();
+  msd(6);
   const g = { target: 40000, current: 18000, deadline: '2027-03-01', history: [{ date: '2026-10-01', amount: 4000 }, { date: '2026-11-01', amount: 4000 }, { date: '2026-12-01', amount: 4000 }, { date: '2026-06-01', amount: 9000 }] };
   // 22 000 ÷ 4 000 = 5,5 → 6 місяців → червень 2027; до березня 3 місяці → по 7 400
   assert.deepEqual(goalEta(g, '2026-12-08'), { pace: 4000, months: 6, eta: '2027-06', late: true, need: 7400 });
@@ -110,13 +92,7 @@ test('цілі: темп і прогноз; сезонні нагадуванн�
 });
 
 test('куди пішли гроші: чесне порівняння за однакові дні, топ-5, дрібні, дні, категорії за рік (v6.35)', () => {
-  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
-  const helpers = `const monthStartDay = () => 6;
-    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
-    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    ${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}${grab(/const monthFrom = .*\n/)}${grab(/const sharedSpendOf = .*\n/)}`;
-  const f = new Function(helpers + ['categoryGrowth', 'topExpenses', 'smallGroups', 'daySpend', 'catsByMonth'].map(fn).join('\n') + '; return { categoryGrowth, topExpenses, smallGroups, daySpend, catsByMonth };')();
+  msd(6); const f = calc;
   const ex = [
     { date: '2026-11-08', category: 'Кафе', amount: 1000, title: 'a' }, { date: '2026-11-30', category: 'Кафе', amount: 5000, title: 'b' }, // друге — пізніше за 18-й день
     { date: '2026-12-07', category: 'Кафе', amount: 2800, title: 'c' }, { date: '2026-12-07', category: 'Продукти', amount: 9000, title: 'Пилосос' },
@@ -135,8 +111,6 @@ test('куди пішли гроші: чесне порівняння за од�
 });
 
 test('швидкий запис: категорія за назвою і розбір «кава 85» (v6.36)', () => {
-  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
-  const { guessCategory, parseSpoken } = new Function(grab(/const titleKey = .*\n/) + fn('guessCategory') + fn('parseSpoken') + '; return { guessCategory, parseSpoken };')();
   const st = { expenses: [{ title: 'АТБ', category: 'Продукти', date: '2026-12-01' }, { title: 'атб №12', category: 'Побут', date: '2026-12-05' }, { title: 'Аптека', category: 'Ліки', date: '2026-12-02' }],
     settings: { importRules: [{ k: 'сільпо', cat: 'Продукти' }, { k: 'старе', cat: 'Видалена' }] } };
   const cats = ['Продукти', 'Побут', 'Кафе'];
@@ -151,13 +125,7 @@ test('швидкий запис: категорія за назвою і роз�
 });
 
 test('мотивація: челендж (триває, зірвано, виконано) і підсумок року (v6.37)', () => {
-  const fn = n => grab(new RegExp('function ' + n + '\\(\\w+(, \\w+)*\\) \\{[\\s\\S]*?\\n    \\}\\n'));
-  const helpers = `const monthStartDay = () => 1;
-    const toLocalISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const parseLocalDate = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
-    const addDays = (iso, n) => { const d = parseLocalDate(iso); return toLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    ${grab(/const daysFromTo = .*\n/)}${grab(/const monthKeyOf = [\s\S]*?\n    \};\n/)}`;
-  const { challengeStatus, yearReview } = new Function(helpers + fn('challengeStatus') + fn('yearReview') + '; return { challengeStatus, yearReview };')();
+  msd(1);
   const ex = [];
   for (let i = 1; i <= 90; i++) ex.push({ date: '2026-12-01'.slice(0, 0) + (() => { const d = new Date(2026, 11, 10 - i, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), category: 'Кафе', amount: 200 });
   const st = { settings: { challenge: { cat: 'Кафе', days: 7, start: '2026-12-10' } }, expenses: ex };

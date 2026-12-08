@@ -1,18 +1,9 @@
-// npm test: формула боргу з public/index.html
+// npm test: формула боргу з public/js/calc.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import calc from './calc.mjs';
 
-const src = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-const grab = re => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
-const code = [
-  grab(/const clampPct = .*\n/),
-  grab(/function v4Lent\(st\) \{[\s\S]*?\n    \}\n/),
-  grab(/function v4Balance\(st\) \{[\s\S]*?\n    \}\n/),
-  grab(/function v4Settle\(b\) \{[\s\S]*?\n    \}\n/),
-  grab(/function v4Includer\(st\) \{[\s\S]*?\n    \}\n/),
-].join('\n');
-const { v4Balance, v4Settle } = new Function(code + '; return { v4Balance, v4Settle };')();
+const { v4Balance, v4Settle } = calc;
 
 const base = (o = {}) => ({ settings: { modelStart: '2026-01-01', p1Pct: 50, cardStart: 0 }, contributions: [], expenses: [], personalExpenses: [], settlements: [], ...o });
 const ct = (from, amount) => ({ date: '2026-02-01', from, amount });

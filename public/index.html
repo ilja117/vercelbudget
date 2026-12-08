@@ -13,9 +13,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.44.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.44.1</title>
 
-  <!-- Chart.js для графіків — v6.44.0: вантажиться лише тоді, коли треба намалювати графік -->
+  <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
     if (window.Chart || window.__chartLoading) return; window.__chartLoading = true;
     var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'; s.async = true;
@@ -30,13 +30,13 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=6.44.0">
+  <link rel="stylesheet" href="css/app.css?v=6.44.1">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=6.44.0">
+  <link rel="stylesheet" href="css/themes.css?v=6.44.1">
   <script id="usbudget-theme-engine-js">
     (function () {
       'use strict';
@@ -238,7 +238,7 @@
   </script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=6.44.0">
+  <link rel="stylesheet" href="css/addons.css?v=6.44.1">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -818,6 +818,7 @@
   </div>
 
   <!-- JavaScript логіка -->
+  <script src="js/calc.js?v=6.44.1"></script>
   <script>
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
@@ -904,7 +905,7 @@
       currentPeriod.offset = 0; updatePeriodUI(); renderAll();
     }
 
-    // v6.44.0: та сама відповідь для того самого дня й налаштувань — без повторного форматування дат (сотні викликів за перемальовування)
+    // v6.43.4: та сама відповідь для того самого дня й налаштувань — без повторного форматування дат (сотні викликів за перемальовування)
     let periodMemo = null;
     function getPeriodRange() {
       const k = currentPeriod.type + '|' + currentPeriod.offset + '|' + monthStartDay() + '|' + new Date().toDateString() + '|' + APP_LOCALE;
@@ -1126,8 +1127,6 @@ const snapshotFlat = st => clone(flattenState(st));
       }[f.sort];
       return cmp ? r.slice().sort(cmp) : r;
     }
-// --- v4.3: модель внесків (чисті функції, перевіряються тестами) ---
-    const clampPct = v => { if (v === null || v === undefined || v === '') return 50; const n = Number(v); return isFinite(n) ? Math.min(100, Math.max(0, n)) : 50; };
     function slotFrom(v, n1, n2) {
       if (v === 'p1' || v === n1 || v === 'Партнер 1') return 'p1';
       if (v === 'p2' || v === n2 || v === 'Партнер 2') return 'p2';
@@ -1158,66 +1157,14 @@ const snapshotFlat = st => clone(flattenState(st));
       return true;
     }
 
-    // Скільки кожен фактично заплатив за спільне від дати старту. Витрати зі своєї картки рахуються на того, хто платив.
-    // Витрати зі спільної картки (і особисте, куплене з неї) лягають на того, чиї внески лежали на картці в момент покупки
-    // (гроші, що були на старті, — за частками). Гроші, що ще лежать на картці, боргу не створюють.
-    // Далі: мінус особисте з картки, плюс прямі перекази між партнерами
-    // v6.20: особисте, оплачене партнером зі своїх, — як позика: рахується як переказ від платника власнику
-    function v4Lent(st) {
-      return (st.personalExpenses || []).filter(e => !e.fromCard && (e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner).map(e => ({ date: e.date, paidOn: e.paidOn, from: e.paidBy, to: e.owner, amount: e.amount }));
-    }
     // Особистий запис: з картки, зі своїх або оплачений партнером (paidBy)
     function persRec(rec, owner, payer) {
       if (payer === 'card') return Object.assign(rec, { owner, fromCard: true, title: rec.title + ' (з картки)' });
       if ((payer === 'p1' || payer === 'p2') && payer !== owner) return Object.assign(rec, { owner, fromCard: false, paidBy: payer, title: rec.title + ' (оплата: ' + nameOf(payer) + ')' });
       return Object.assign(rec, { owner, fromCard: false });
     }
-    // v6.43: витрату зі спільної картки ділимо за тим, чиї гроші лежали на картці в момент покупки (по черзі за датою).
-    // Новий внесок не змінює, хто заплатив за минулі покупки, — тож сам внесок борг не змінює.
-    function v4Balance(st) {
-      const inRange = v4Includer(st), set = st.settings || {}, S = set.modelStart || '';
-      const pct1 = clampPct(set.p1Pct) / 100, pct = { p1: pct1, p2: 1 - pct1 };
-      const put = { p1: 0, p2: 0 }, start = Math.max(0, Number(set.cardStart) || 0);
-      const pool = { p1: pct.p1 * start, p2: pct.p2 * start };
-      const dOf = x => ((x.date || '') < S && (x.paidOn || '') >= S ? x.paidOn : (x.date || ''));
-      const ev = [];
-      (st.contributions || []).filter(inRange).forEach(x => { if (x.from in pool) ev.push({ d: dOf(x), o: 0, add: x.from, a: x.amount }); });
-      (st.expenses || []).filter(inRange).forEach(e => { if (e.payer in put) put[e.payer] += e.amount; else if (e.payer === 'card') ev.push({ d: dOf(e), o: 1, a: e.amount }); });
-      (st.personalExpenses || []).filter(inRange).forEach(e => { if (e.fromCard && e.owner in put) ev.push({ d: dOf(e), o: 1, a: e.amount, owner: e.owner }); });
-      ev.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.o - y.o);
-      ev.forEach(x => {
-        const a = Number(x.a) || 0;
-        if (x.add) { pool[x.add] += a; return; }
-        const pos = { p1: Math.max(0, pool.p1), p2: Math.max(0, pool.p2) }, P = pos.p1 + pos.p2, cov = Math.min(a, P);
-        ['p1', 'p2'].forEach(k => { const sh = (P > 0 ? cov * pos[k] / P : 0) + (a - cov) * pct[k]; pool[k] -= sh; put[k] += sh; });
-        if (x.owner) put[x.owner] -= a;
-      });
-      (st.settlements || []).concat(v4Lent(st)).filter(inRange).forEach(t => { if (t.from in put) put[t.from] += t.amount; if (t.to in put) put[t.to] -= t.amount; });
-      const T = put.p1 + put.p2;
-      return { put, T, pct1, diff1: put.p1 - pct1 * T };
-    }
 
-    // Хто й скільки винен партнеру
-    function v4Settle(b) {
-      if (Math.abs(b.diff1) < 1) return { debtor: null };
-      const debtor = b.diff1 > 0 ? 'p2' : 'p1', creditor = debtor === 'p1' ? 'p2' : 'p1';
-      return { debtor, creditor, toPartner: Math.round(Math.abs(b.diff1)) };
-    }
 
-    // Розрахунковий баланс спільної картки
-    function v4Card(st) {
-      const inRange = v4Includer(st);
-      let bal = Number(st.settings && st.settings.cardStart) || 0;
-      (st.contributions || []).filter(inRange).forEach(c => { bal += c.amount; });
-      (st.expenses || []).filter(inRange).forEach(e => { if (e.payer === 'card') bal -= e.amount; });
-      (st.personalExpenses || []).filter(inRange).forEach(e => { if (e.fromCard) bal -= e.amount; });
-      return Math.round(bal * 100) / 100;
-    }
-    // v6.24: гроші на картці на кінець дня iso (записи з датою ≤ iso)
-    function v4CardUntil(st, iso) {
-      const upTo = x => cardDateOf(st, x) <= iso;
-      return v4Card(Object.assign({}, st, { contributions: (st.contributions || []).filter(upTo), expenses: (st.expenses || []).filter(upTo), personalExpenses: (st.personalExpenses || []).filter(upTo) }));
-    }
     // Головне число (варіант А): скільки є на картці — залишок на початок періоду + цей період
     function heroMoney() {
       const r = getPeriodRange(), from = toLocalISO(r.start), to = toLocalISO(r.end), today = getTodayString();
@@ -1226,37 +1173,6 @@ const snapshotFlat = st => clone(flattenState(st));
       const startD = new Date(r.start); startD.setDate(startD.getDate() - 1);
       const carry = v4CardUntil(state, toLocalISO(startD));
       return { card, carry, month: Math.round((card - carry) * 100) / 100, from, to };
-    }
-    // v6.32: гроші на день — поточний бюджетний місяць (незалежно від вибраного на екрані), витрати зі спільної картки
-    function curBudgetMonth(today) {
-      const D = monthStartDay(), t = parseLocalDate(today), m = t.getMonth() - (t.getDate() < D ? 1 : 0);
-      return { from: toLocalISO(new Date(t.getFullYear(), m, D, 12)), to: toLocalISO(new Date(t.getFullYear(), m + 1, D - 1, 12)) };
-    }
-    const daysFromTo = (a, b) => Math.round((parseLocalDate(b) - parseLocalDate(a)) / 864e5);
-    function cardOutOn(st, iso) {
-      const inc = v4Includer(st), on = x => inc(x) && cardDateOf(st, x) === iso, s = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0);
-      return s((st.expenses || []).filter(e => e.payer === 'card' && on(e))) + s((st.personalExpenses || []).filter(e => e.fromCard && on(e)));
-    }
-    function dailyPlan(st, today) {
-      const r = curBudgetMonth(today), card = v4Card(st), left = daysFromTo(today, r.to) + 1, gone = daysFromTo(r.from, today) + 1;
-      const perDay = card > 0 ? Math.floor(card / left) : 0;
-      let spent = 0; for (let d = r.from; d <= today; d = addDays(d, 1)) spent += cardOutOn(st, d);
-      const avg = Math.round(spent / gone);
-      // Прогноз — лише з 3-го дня місяця (на початку темп випадковий) і коли є що витрачати
-      let fc = null;
-      if (gone >= 3 && avg > 0 && card > 0) {
-        const end = Math.round(card - avg * (left - 1));
-        fc = end >= 0 ? { ok: true, end } : { ok: false, runout: addDays(today, Math.floor(card / avg)) };
-      }
-      // Серія: завершені дні цього місяця (до вчора), коли з картки пішло не більше за денну суму того дня
-      let streak = 0;
-      for (let d = addDays(today, -1); d >= r.from; d = addDays(d, -1)) {
-        // гроші, що були того дня: залишок на кінець дня + витрачене за день (внесок того ж дня теж рахується)
-        const out = cardOutOn(st, d), had = v4CardUntil(st, d) + out, allow = had > 0 ? had / (daysFromTo(d, r.to) + 1) : 0;
-        if (allow <= 0 || out > allow + 0.5) break;
-        streak++;
-      }
-      return { card, left, perDay, avg, fc, streak, to: r.to, from: r.from };
     }
     const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дні' : 'днів'; };
     // v6.25: остання дата запису, пов'язаного з партнером (записи не знають автора — беремо платника, власника, `by`)
@@ -1290,73 +1206,11 @@ const snapshotFlat = st => clone(flattenState(st));
 
     // Назва для пошуку: у тестах і до старту сторінки повертає значення як є
     function nameOfAny(v) { try { return typeof nameOf === 'function' ? nameOf(v) : (v || ''); } catch (e) { return v || ''; } }
-// --- v4.3: облік від старту моделі та регулярні операції (чисті функції) ---
-    // Імпорт з банку (v5.5) писав час створення в id у base36: bk_<час>_…
-    // Баланс і картка рахують записи за датою від «Облік з»; платіж, проведений після старту, теж (paidOn)
-    function v4Includer(st) {
-      const S = (st.settings && st.settings.modelStart) || '';
-      return x => (x.date || '') >= S || (x.paidOn || '') >= S;
-    }
-    // v6.28: коли запис змінив гроші на картці — старий рахунок, оплачений після «Облік з», рахується за датою оплати
-    function cardDateOf(st, x) {
-      const S = (st.settings && st.settings.modelStart) || '', d = x.date || '';
-      return d < S && (x.paidOn || '') >= S ? x.paidOn : d;
-    }
 
-    const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const dateOf = s => { const p = String(s).split('-').map(Number); return new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12); };
-    const addDays = (iso, n) => { const d = dateOf(iso); return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12)); };
-    const recStart = fx => fx.startDate || (fx.frequency === 'week' ? '2000-01-03' : '2000-01-01');
-    const PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
-    const monthlyOf = fx => fx.amount * (PER_MONTH[fx.frequency] || 1);
 
-    // Дати платежів регулярної операції в межах [from, to]
-    function fxOccurrences(fx, fromISO, toISO) {
-      const out = [], start = recStart(fx), end = fx.endDate && fx.endDate < toISO ? fx.endDate : toISO;
-      const from = fromISO > start ? fromISO : start;
-      if (end < from) return out;
-      const s = dateOf(start);
-      if (fx.frequency === 'week') {
-        const days = Math.round((dateOf(from) - s) / 86400000);
-        let iso = addDays(start, Math.ceil(Math.max(0, days) / 7) * 7);
-        for (let n = 0; n < 1000 && iso <= end; n++) { out.push(iso); iso = addDays(iso, 7); }
-        return out;
-      }
-      const step = { month: 1, quarter: 3, year: 12 }[fx.frequency] || 1, f = dateOf(from);
-      const diff = (f.getFullYear() - s.getFullYear()) * 12 + (f.getMonth() - s.getMonth());
-      for (let k = Math.max(0, Math.floor(diff / step) - 1), n = 0; n < 1000; k++, n++) {
-        const m = s.getMonth() + k * step, y = s.getFullYear() + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
-        const iso = isoOf(new Date(y, mm, Math.min(s.getDate(), new Date(y, mm + 1, 0).getDate()), 12));
-        if (iso > end) break;
-        if (iso >= from) out.push(iso);
-      }
-      return out;
-    }
 
-    // Яким ключем позначено оплату цього платежу (новий — дата, старий — місяць або тиждень)
-    function paidKeyFor(fx, occ) {
-      const p = fx.paidPeriods || [];
-      if (p.indexOf(occ) >= 0) return occ;
-      if (fx.frequency !== 'week' && p.indexOf(occ.slice(0, 7)) >= 0) return occ.slice(0, 7);
-      if (fx.frequency === 'week') {
-        const d = dateOf(occ), ws = addDays(occ, -((d.getDay() + 6) % 7));
-        if (p.indexOf(ws) >= 0) return ws;
-      }
-      return null;
-    }
 
-    function occStatus(paid, occ, today) {
-      if (paid) return 'paid';
-      if (occ < today) return 'overdue';
-      return occ <= addDays(today, 3) ? 'soon' : 'upcoming';
-    }
 
-    // Скільки платежів лишилось до дати «до» (для кредитів)
-    function fxRemaining(fx) {
-      if (!fx.endDate) return null;
-      const left = fxOccurrences(fx, recStart(fx), fx.endDate).filter(o => !paidKeyFor(fx, o));
-      return { count: left.length, sum: left.length * fx.amount };
-    }
 
     // План цілі: скільки треба відкладати щомісяця й чи вистачає запланованого
     function goalPlan(g, plannedMonthly, today) {
@@ -1395,155 +1249,13 @@ const snapshotFlat = st => clone(flattenState(st));
       return true;
     }
 
-// --- v4.3: аналітика й експорт (чисті функції) ---
-    // Ключ місяця бюджету для дати: якщо місяць починається з дня D, то 1..D-1 число — ще попередній місяць
-    const monthKeyOf = iso => {
-      const s = String(iso || ''), D = monthStartDay();
-      if (D === 1 || s.length < 10 || Number(s.slice(8, 10)) >= D) return s.slice(0, 7);
-      const d = new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 2, 1);
-      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    };
-    function monthKeys(lastKey, n) {
-      const p = lastKey.split('-').map(Number), out = [];
-      for (let i = n - 1; i >= 0; i--) { const d = new Date(p[0], p[1] - 1 - i, 1); out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
-      return out;
-    }
-    const monthFrom = key => key + '-' + String(monthStartDay()).padStart(2, '0');
-    const monthEnd = key => { const p = key.split('-').map(Number), D = monthStartDay(); return D === 1 ? key + '-' + String(new Date(p[0], p[1], 0).getDate()).padStart(2, '0') : toLocalISO(new Date(p[0], p[1], D - 1)); };
 
-    // Підсумки за місяцями: внески партнерів, спільні витрати, відкладене, баланс картки на кінець місяця
-    function monthlySummary(st, keys) {
-      const inc = v4Includer(st), start = Number((st.settings || {}).cardStart) || 0, idx = {};
-      const rows = keys.map((k, i) => { idx[k] = i; return { key: k, contrib: { p1: 0, p2: 0 }, shared: 0, saved: 0, byCat: {}, cardEnd: 0 }; });
-      (st.contributions || []).forEach(c => { const r = rows[idx[monthKeyOf(c.date)]]; if (r && c.from in r.contrib) r.contrib[c.from] += c.amount; });
-      (st.expenses || []).forEach(e => {
-        const r = rows[idx[monthKeyOf(e.date)]];
-        if (!r) return;
-        if (e.kind === 'savings') r.saved += e.amount;
-        else { r.shared += e.amount; r.byCat[e.category] = (r.byCat[e.category] || 0) + e.amount; }
-      });
-      rows.forEach(r => {
-        const end = monthEnd(r.key);
-        let bal = start;
-        (st.contributions || []).forEach(c => { if (inc(c) && cardDateOf(st, c) <= end) bal += c.amount; });
-        (st.expenses || []).forEach(e => { if (inc(e) && e.payer === 'card' && cardDateOf(st, e) <= end) bal -= e.amount; });
-        (st.personalExpenses || []).forEach(e => { if (inc(e) && e.fromCard && cardDateOf(st, e) <= end) bal -= e.amount; });
-        r.cardEnd = Math.round(bal * 100) / 100;
-      });
-      return rows;
-    }
 
-    // v6.33: розбір завершеного місяця — чому бракувало, залишок лімітів, підказки лімітів (за 3 місяці)
-    function monthReview(st, key) {
-      const keys = monthKeys(key, 3), prevKey = keys[1], from = monthFrom(key), to = monthEnd(key), inM = k => x => monthKeyOf(x.date) === k;
-      const limits = (st.settings || {}).categoryLimits || {}, ex = (st.expenses || []).filter(inM(key)), pe = (st.personalExpenses || []).filter(inM(key));
-      // перший день, коли картка спорожніла після витрати (і місяць ще не скінчився)
-      let runout = null;
-      for (let d = from; d < to; d = addDays(d, 1)) if (cardOutOn(st, d) > 0 && v4CardUntil(st, d) <= 0) { runout = { date: d, days: daysFromTo(d, to) }; break; }
-      const out = outsideOf(limits, ex, pe), rows = out.rows.filter(r => r.c !== 'Відкладено в цілі');
-      const ms = monthlySummary(st, [prevKey, key]), c0 = ms[0].contrib.p1 + ms[0].contrib.p2, c1 = ms[1].contrib.p1 + ms[1].contrib.p2;
-      const spent = limitSpentMap(ex), leftCats = {};
-      Object.keys(limits).forEach(c => { const v = Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)); if (v > 0) leftCats[c] = v; });
-      const leftover = Math.floor(Object.keys(leftCats).reduce((t, c) => t + leftCats[c], 0));
-      // підказки: категорія без ліміту чи понад ліміт у кожному з трьох місяців
-      const byM = keys.map(k => { const m = {}; (st.expenses || []).filter(inM(k)).forEach(e => { if (e.kind !== 'savings') m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
-      const hints = [];
-      Object.keys(byM[2]).forEach(c => {
-        const v = byM.map(m => m[c] || 0), avg = Math.round((v[0] + v[1] + v[2]) / 3), lim = Number(limits[c]) || 0, up = Math.ceil(avg / 100) * 100;
-        if (!(lim > 0) && v.every(x => x > 0) && avg >= 200) hints.push({ c, kind: 'add', avg, v: up });
-        else if (lim > 0 && v.every(x => x > lim) && up > lim) hints.push({ c, kind: 'raise', avg, lim, v: up });
-      });
-      hints.sort((a, b) => b.avg - a.avg);
-      return { runout, outside: Math.round(rows.reduce((t, r) => t + r.v, 0) * 100) / 100, rows, contribLess: c0 > 0 && c1 < c0 ? Math.round((c0 - c1) * 100) / 100 : 0,
-        cardEnd: ms[1].cardEnd, leftover, leftCats, swept: (st.expenses || []).some(e => e.id === 'sw_shared_' + key), hints: hints.slice(0, 3), prevKey };
-    }
 
-    // v6.34: сезонні нагадування — торішній цей і наступний місяць, категорія від 1000 і вдвічі більша за звичайне
-    function seasonalHints(st, today) {
-      const cur = monthKeyOf(today), keys = monthKeys(cur, 13).slice(0, 12), by = {};
-      keys.forEach(k => { by[k] = {}; });
-      (st.expenses || []).forEach(e => { if (e.kind === 'savings') return; const k = monthKeyOf(e.date); if (by[k]) by[k][e.category] = (by[k][e.category] || 0) + (Number(e.amount) || 0); });
-      if (keys.filter(k => Object.keys(by[k]).length).length < 6) return [];
-      const next = monthKeys(monthKeyOf(addDays(monthEnd(cur), 1)), 1)[0], out = [];
-      [[keys[0], cur], [keys[1], next]].forEach(([ly, target]) => Object.keys(by[ly]).forEach(c => {
-        const v = by[ly][c], others = (keys.reduce((t, k) => t + (by[k][c] || 0), 0) - v) / 11;
-        if (v >= 1000 && v >= 2 * others) out.push({ c, v: Math.round(v), target, goal: Math.ceil(v / 100) * 100 });
-      }));
-      return out.sort((a, b) => b.v - a.v).slice(0, 2);
-    }
 
-    // Спільні витрати за категоріями: поточний місяць проти попереднього, найбільше зростання першим
-    // v6.35: days — порівнювати лише перші N днів кожного місяця (чесно для неповного поточного)
-    function categoryGrowth(st, curKey, prevKey, days) {
-      const inW = (e, key) => monthKeyOf(e.date) === key && (!days || (e.date || '') < addDays(monthFrom(key), days));
-      const sum = key => { const m = {}; (st.expenses || []).forEach(e => { if (e.kind !== 'savings' && inW(e, key)) m[e.category] = (m[e.category] || 0) + e.amount; }); return m; };
-      const a = sum(curKey), b = sum(prevKey);
-      return Object.keys(Object.assign({}, a, b)).map(c => ({ cat: c, cur: a[c] || 0, prev: b[c] || 0, delta: (a[c] || 0) - (b[c] || 0), pct: b[c] ? Math.round(((a[c] || 0) - b[c]) / b[c] * 100) : null }))
-        .sort((x, y) => y.delta - x.delta);
-    }
 
-    // v6.35: «Куди пішли гроші» — спільні витрати місяця без відкладеного
-    const sharedSpendOf = (st, key) => (st.expenses || []).filter(e => e.kind !== 'savings' && monthKeyOf(e.date) === key);
-    function topExpenses(st, key, n) {
-      return sharedSpendOf(st, key).slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || String(a.date).localeCompare(b.date)).slice(0, n || 5);
-    }
-    function smallGroups(st, key, max) {
-      const g = {};
-      sharedSpendOf(st, key).forEach(e => { const v = Number(e.amount) || 0; if (v > 0 && v <= (max || 300)) { const r = g[e.category] = g[e.category] || { c: e.category, n: 0, sum: 0 }; r.n++; r.sum += v; } });
-      return Object.keys(g).map(c => g[c]).filter(r => r.n >= 5).map(r => ({ c: r.c, n: r.n, sum: Math.round(r.sum * 100) / 100, avg: Math.round(r.sum / r.n) })).sort((a, b) => b.sum - a.sum);
-    }
-    function daySpend(st, key) {
-      const m = {};
-      sharedSpendOf(st, key).forEach(e => { m[e.date] = (m[e.date] || 0) + (Number(e.amount) || 0); });
-      return m;
-    }
-    function catsByMonth(st, keys, top) {
-      const tot = {}, per = keys.map(k => { const m = {}; sharedSpendOf(st, k).forEach(e => { m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); tot[e.category] = (tot[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
-      const cats = Object.keys(tot).sort((a, b) => tot[b] - tot[a]).slice(0, top || 5);
-      return { cats, data: cats.map(c => per.map(m => Math.round(m[c] || 0))), other: per.map(m => Math.round(Object.keys(m).filter(c => cats.indexOf(c) < 0).reduce((t, c) => t + m[c], 0))) };
-    }
 
-    // v6.37: челендж «без категорії» — settings.challenge = {cat, days, start}
-    function challengeStatus(st, today) {
-      const ch = (st.settings || {}).challenge;
-      if (!ch || !ch.cat || !ch.start || !(ch.days > 0)) return null;
-      const end = addDays(ch.start, ch.days - 1), upTo = today < end ? today : end;
-      const inCat = e => e.kind !== 'savings' && e.category === ch.cat;
-      const hits = (st.expenses || []).filter(e => inCat(e) && e.date >= ch.start && e.date <= upTo).sort((a, b) => String(a.date).localeCompare(b.date));
-      const base = (st.expenses || []).filter(e => inCat(e) && e.date < ch.start && e.date >= addDays(ch.start, -90)).reduce((t, e) => t + (Number(e.amount) || 0), 0) / 90;
-      const day = Math.max(0, Math.min(ch.days, daysFromTo(ch.start, today) + 1));
-      const status = hits.length ? 'broken' : today > end ? 'done' : 'active';
-      const full = status === 'done' ? ch.days : status === 'broken' ? daysFromTo(ch.start, hits[0].date) : Math.max(0, day - 1);
-      return { ch, end, day, status, hit: hits[0] || null, saved: Math.round(base * full) };
-    }
-    // v6.37: підсумок року (рік — за бюджетними місяцями)
-    function yearReview(st, year) {
-      const inY = x => monthKeyOf(x.date).slice(0, 4) === String(year), amt = x => Number(x.amount) || 0;
-      const ex = (st.expenses || []).filter(e => e.kind !== 'savings' && inY(e)), total = ex.reduce((t, e) => t + amt(e), 0);
-      const by = (f) => { const m = {}; ex.forEach(e => { const k = f(e); m[k] = (m[k] || 0) + amt(e); }); return m; }, maxOf = m => Object.keys(m).sort((a, b) => m[b] - m[a])[0];
-      const cats = by(e => e.category), days = by(e => e.date), months = by(e => monthKeyOf(e.date));
-      const topCat = maxOf(cats), topDay = maxOf(days), big = ex.slice().sort((a, b) => amt(b) - amt(a))[0];
-      const mk = Object.keys(months).filter(k => months[k] > 0), low = mk.length >= 2 ? mk.sort((a, b) => months[a] - months[b])[0] : null;
-      const put = { p1: 0, p2: 0 };
-      (st.contributions || []).filter(inY).forEach(c => { if (c.from in put) put[c.from] += amt(c); });
-      const saved = (st.expenses || []).filter(e => e.kind === 'savings' && inY(e)).reduce((t, e) => t + amt(e), 0) + (st.personalExpenses || []).filter(e => e.kind === 'savings' && inY(e)).reduce((t, e) => t + amt(e), 0);
-      const r = v => Math.round(v);
-      return { year, total: r(total), count: ex.length, topCat: topCat ? { c: topCat, v: r(cats[topCat]), pct: total ? Math.round(cats[topCat] / total * 100) : 0 } : null,
-        topDay: topDay ? { date: topDay, v: r(days[topDay]) } : null, big: big ? { title: big.title || big.category, v: r(amt(big)), date: big.date } : null,
-        low: low ? { key: low, v: r(months[low]) } : null, put: { p1: r(put.p1), p2: r(put.p2) }, saved: r(saved) };
-    }
 
-    // Особистий підсумок за місяць (та сама формула, що й в особистій вкладці)
-    function personalForMonth(st, k, key) {
-      const inM = x => monthKeyOf(x.date) === key;
-      const sum = (arr, f) => (arr || []).filter(x => inM(x) && f(x)).reduce((s, x) => s + x.amount, 0);
-      const income = sum(st.personalIncomes, x => x.owner === k);
-      const toShared = sum(st.contributions, x => x.from === k) + sum(st.expenses, x => x.payer === k) + sum((st.settlements || []).concat(v4Lent(st)), x => x.from === k) - sum((st.settlements || []).concat(v4Lent(st)), x => x.to === k);
-      const spent = sum(st.personalExpenses, x => x.owner === k && !x.fromCard && x.kind !== 'savings');
-      const saved = sum(st.personalExpenses, x => x.owner === k && !x.fromCard && x.kind === 'savings');
-      const kept = income - toShared - spent;
-      return { key, income, toShared, spent, saved, left: kept - saved, rate: income > 0 ? Math.round(kept / income * 100) : null };
-    }
 
     // Рядки для експорту; особисті дані заблокованих партнерів не потрапляють
     function exportRows(st, fromISO, toISO, locked, nm) {
@@ -2064,52 +1776,11 @@ const snapshotFlat = st => clone(flattenState(st));
         </div>`;
     }
 
-    // v6.36: категорія за назвою — останній такий самий спільний запис, інакше правило імпорту
-    const titleKey = s => String(s || '').toLowerCase().replace(/[\d*#№.,:;/\\'"()«»\-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-    function guessCategory(st, title, cats) {
-      const k = titleKey(title), ok = c => c && cats.indexOf(c) >= 0;
-      if (k.length < 2) return null;
-      const hit = (st.expenses || []).filter(e => titleKey(e.title) === k && ok(e.category)).sort((a, b) => String(b.date).localeCompare(a.date))[0];
-      if (hit) return { cat: hit.category, from: 'last' };
-      const r = ((st.settings || {}).importRules || []).find(x => x.k === k && !x.skip && ok(x.cat));
-      return r ? { cat: r.cat, from: 'rule' } : null;
-    }
-    // v6.36: «кава 85» → { amount: 85, title: 'кава' }
-    function parseSpoken(t) {
-      const s = String(t || '').trim(), m = s.match(/(\d+(?:[.,]\d+)?)/);
-      if (!m) return { amount: 0, title: s };
-      const title = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/₴/g, ' ').replace(/(^|\s)(грн|гривень|гривні|гривня|hryvnias?|uah)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
-      return { amount: Number(m[1].replace(',', '.')), title };
-    }
 
-    // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
-    function limitSpentMap(items) {
-      const m = {}, add = (c, v) => { m[c] = (m[c] || 0) + (Number(v) || 0); };
-      items.forEach(x => {
-        if (x.kind !== 'savings') add(x.category, x.amount);
-        else if (x.cats) Object.keys(x.cats).forEach(c => add(c, x.cats[c]));
-      });
-      return m;
-    }
 
     // v6.30: куди пішли гроші поза лімітами — категорії без ліміту, перевищення лімітів, відкладене в цілі, особисте зі спільної картки
     // v6.33: те саме для будь-якого місяця — ліміти, спільні витрати, особисте; unplanned — без відкладеного (для буфера й підсумку)
     function outsideLimits() { return outsideOf(state.settings.categoryLimits || {}, filterByPeriod(state.expenses || []), filterByPeriod(state.personalExpenses || [])); }
-    function outsideOf(limits, ex, pe) {
-      const spent = limitSpentMap(ex);
-      const r2 = v => Math.round(v * 100) / 100, add = (a, f) => a.reduce((t, x) => t + (Number(f ? f(x) : x.amount) || 0), 0);
-      const rows = []; let within = 0;
-      Object.keys(spent).forEach(c => {
-        const v = spent[c] || 0, lim = Number(limits[c]) || 0;
-        if (lim > 0) { within += Math.max(0, Math.min(v, lim)); if (v > lim) rows.push({ c, v: v - lim, over: true }); }
-        else if (v > 0) rows.push({ c, v });
-      });
-      const sv = add(ex.filter(e => e.kind === 'savings' && !e.cats)); if (sv > 0) rows.push({ c: 'Відкладено в цілі', v: sv });
-      const pc = add(pe.filter(e => e.fromCard)); if (pc > 0) rows.push({ c: 'Особисте зі спільної картки', v: pc });
-      rows.forEach(r => { r.v = r2(r.v); }); rows.sort((a, b) => b.v - a.v);
-      const total = r2(add(rows, r => r.v));
-      return { has: Object.keys(limits).some(c => Number(limits[c]) > 0), within: r2(within), total, unplanned: r2(total - sv), rows };
-    }
     // v6.33: буфер «Непередбачене» — ліміт на все без ліміту й перевитрату (без відкладеного в цілі)
     function bufferInfo() {
       const lim = Number(state.settings.bufferLimit) || 0;
@@ -2677,7 +2348,7 @@ const snapshotFlat = st => clone(flattenState(st));
       document.getElementById('kpi-savings-rate').innerText = savingsRate + '%';
 
       calculateSettlement(totalIncome, curr, periodIncomes, periodExpenses);
-      // v6.44.0: сторінки партнерів малюємо, лише коли їх видно (switchTab малює при відкритті)
+      // v6.43.4: сторінки партнерів малюємо, лише коли їх видно (switchTab малює при відкритті)
       if (!persDrawn || activeTabId === 'p1' || activeTabId === 'p2') { persDrawn = true; renderPersonalTabs(); }
       updatePrivacyStatus();
       renderFixedExpenses();
@@ -3192,14 +2863,12 @@ const snapshotFlat = st => clone(flattenState(st));
     const PERS_KEYS = ['personalGoals', 'personalFixed', 'personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
     const FREQ = { week: 'Щотижня', month: 'Щомісяця', quarter: 'Щокварталу', year: 'Щороку' };
 
-    function toLocalISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     // v6.19: дата в списках як на головній — «20 лис»; інший рік — «20.11.2025»
     function dayLabel(iso) {
       const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
       if (!m) return iso ? esc(String(iso)) : '';
       return m[1] === String(new Date().getFullYear()) ? Number(m[3]) + ' ' + ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'][Number(m[2]) - 1] : m[3] + '.' + m[2] + '.' + m[1];
     }
-    function parseLocalDate(str) { const p = String(str).split('-').map(Number); return new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12); }
 
     function dateInPeriod() {
       const { start, end } = getPeriodRange(), n = new Date();
@@ -4022,23 +3691,6 @@ const snapshotFlat = st => clone(flattenState(st));
       });
     }
 
-    // --- цілі ---
-    // v6.34: прогноз цілі за фактичним темпом (внески за останні ~3 місяці)
-    function goalPace(g, today) {
-      const since = addDays(today, -91), sum = (g.history || []).filter(h => (h.date || '') > since && (h.date || '') <= today).reduce((t, h) => t + (Number(h.amount) || 0), 0);
-      return Math.round(sum / 3);
-    }
-    function goalEta(g, today) {
-      const left = (Number(g.target) || 0) - (Number(g.current) || 0), pace = goalPace(g, today);
-      if (!(left > 0) || !(pace > 0)) return null;
-      const t = parseLocalDate(today), months = Math.ceil(left / pace), eta = toLocalISO(new Date(t.getFullYear(), t.getMonth() + months, 1, 12)).slice(0, 7);
-      let late = false, need = 0;
-      if (g.deadline) {
-        const dl = parseLocalDate(g.deadline), mLeft = Math.max(1, (dl.getFullYear() - t.getFullYear()) * 12 + dl.getMonth() - t.getMonth());
-        late = eta > g.deadline.slice(0, 7); need = Math.ceil(left / mLeft / 100) * 100;
-      }
-      return { pace, months, eta, late, need };
-    }
     function goalPlanHtml(g) {
       const base = goalPlanBase(g), e = g.current >= g.target ? null : goalEta(g, getTodayString());
       if (!e) return base;

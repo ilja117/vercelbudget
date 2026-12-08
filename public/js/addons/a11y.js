@@ -1,0 +1,83 @@
+/* UsBudget — доповнення #usbudget-a11y (v6.45.9, крок 6 розділення: перенесено з index.html як є; реєструється через onRender/onTab/onPersonal). */
+    // v6.29: вікна для клавіатури й програм читання екрана — роль, фокус усередину, Tab по колу, повернення фокусу, Esc
+    (function () {
+      const FOC = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const shown = el => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+      // Верхнє відкрите вікно: повідомлення (z-80) → форма (z-70) → панель fx (z-60)
+      function top() {
+        const bd = document.getElementById('modal-backdrop');
+        if (shown(bd)) return document.getElementById('modal-box');
+        const em = document.getElementById('edit-modal');
+        if (em) return em.firstElementChild || em;
+        const fo = document.getElementById('fx-ov');
+        if (shown(fo)) return document.getElementById('fx-sheet');
+        return null;
+      }
+      const items = box => Array.from(box.querySelectorAll(FOC)).filter(el => el.offsetParent !== null || el === document.activeElement);
+      const back = [];
+      function opened(box) {
+        if (!box) return;
+        const prev = document.activeElement;
+        if (prev && prev !== document.body && !box.contains(prev)) back.push(prev);
+        setTimeout(() => {
+          if (box.contains(document.activeElement)) return;
+          const first = box.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea') || box.querySelector('#modal-confirm-btn') || items(box)[0];
+          if (first) first.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+        }, 90);
+      }
+      function closed() {
+        setTimeout(() => {
+          if (top()) return;
+          while (back.length) { const el = back.pop(); if (el.isConnected && el.offsetParent !== null) { el.focus({ preventScroll: true }); break; } }
+        }, 30);
+      }
+      function label(em) {
+        const box = em.firstElementChild || em, h = box.querySelector('h3, h2');
+        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+        if (h) { if (!h.id) h.id = 'edit-modal-h'; box.setAttribute('aria-labelledby', h.id); }
+      }
+      // Видимий підпис без for= над полем — прив'язати до поля (одна пара підпис + поле в блоці)
+      function linkLabels(root) {
+        root.querySelectorAll('label:not([for])').forEach(l => {
+          const box = l.parentElement;
+          if (!box || l.querySelector('input, select, textarea') || box.querySelectorAll('label').length !== 1) return;
+          const c = box.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea');
+          if (c && c.id && !c.closest('label')) l.htmlFor = c.id;
+        });
+      }
+      // Поле без жодної назви, але з підказкою всередині — назвати підказкою
+      function nameByPlaceholder(root) {
+        root.querySelectorAll('input[placeholder]:not([aria-label]):not([aria-labelledby]):not([title]), textarea[placeholder]:not([aria-label])').forEach(el => {
+          if (!(el.labels && el.labels.length)) el.setAttribute('aria-label', el.getAttribute('placeholder'));
+        });
+      }
+      const linkAll = () => { linkLabels(document); nameByPlaceholder(document); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', linkAll); else linkAll();
+      let linkT = null;
+      new MutationObserver(() => { clearTimeout(linkT); linkT = setTimeout(linkAll, 400); }).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(ms => ms.forEach(m => {
+        m.addedNodes.forEach(n => { if (n.id === 'edit-modal') { label(n); linkLabels(n); opened(n.firstElementChild || n); } });
+        m.removedNodes.forEach(n => { if (n.id === 'edit-modal') closed(); });
+      })).observe(document.body, { childList: true });
+      const watch = (id, box) => {
+        const el = document.getElementById(id);
+        if (!el) return false;
+        let was = shown(el);
+        new MutationObserver(() => { const now = shown(el); if (now && !was) opened(document.getElementById(box)); else if (!now && was) closed(); was = now; }).observe(el, { attributes: true, attributeFilter: ['class'] });
+        return true;
+      };
+      watch('modal-backdrop', 'modal-box');
+      const fxWait = setInterval(() => { if (watch('fx-ov', 'fx-sheet')) clearInterval(fxWait); }, 1000);
+      setTimeout(() => clearInterval(fxWait), 30000);
+      document.addEventListener('keydown', e => {
+        const box = top();
+        if (!box) return;
+        if (e.key === 'Escape' && box.id === 'modal-box') { e.stopImmediatePropagation(); closeModal(); return; }
+        if (e.key !== 'Tab') return;
+        const f = items(box);
+        if (!f.length) { e.preventDefault(); return; }
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      }, true);
+    })();

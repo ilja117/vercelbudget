@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.43.2</title>
+  <title>UsBudget — Спільний бюджет пари · v6.43.3</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -53,7 +53,7 @@
     html.g-seasons[data-season="march"] { --g-page: #F2F3EA; --g-shell: #F6E27A; --g-pop: #F6E27A; --g-nav: #4B6B2E; --g-nav-text: #F2F2EE; --g-month: #4B6B2E; }
     html.g-seasons[data-season="april"] { --g-page: #F2F1E8; --g-shell: #FFC8DD; --g-pop: #FFC8DD; --g-nav: #2F7D4F; --g-nav-text: #F2F2EE; --g-month: #2F7D4F; }
     html.g-seasons[data-season="may"] { --g-page: #F5F0F6; --g-shell: #E9F5A9; --g-pop: #E9F5A9; --g-nav: #8E3B8F; --g-nav-text: #F2F2EE; --g-month: #8E3B8F; }
-    html.g-seasons[data-season="june"] { --g-page: #FAF4E6; --g-shell: #FFE066; --g-pop: #FFE066; --g-nav: #B35C00; --g-nav-text: #F2F2EE; --g-month: #B35C00; }
+    html.g-seasons[data-season="june"] { --g-page: #FAF4E6; --g-shell: #FFE066; --g-pop: #FFE066; --g-nav: #A35200; --g-nav-text: #F2F2EE; --g-month: #B35C00; }
     html.g-seasons[data-season="july"] { --g-page: #F5F0E3; --g-shell: #FFD23F; --g-pop: #FFD23F; --g-nav: #0B7477; --g-nav-text: #F2F2EE; --g-month: #0B7477; }
     html.g-seasons[data-season="august"] { --g-page: #F6F1E2; --g-shell: #F5C842; --g-pop: #F5C842; --g-nav: #1F5FA8; --g-nav-text: #F2F2EE; --g-month: #1F5FA8; }
     html.g-seasons[data-season="september"] { --g-page: #EFF2EC; --g-shell: #F4C95D; --g-pop: #F4C95D; --g-nav: #2E5E4E; --g-nav-text: #F2F2EE; --g-month: #2E5E4E; }
@@ -357,6 +357,7 @@
     .g-kpi-line { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 4px; font-size: 14px; color: var(--g-muted); }
     .g-kpi-line b { color: var(--g-ink); font-size: 16px; margin-left: 4px; }
     .g-hero-sub { margin: 6px 0 0; font-size: 14px; color: var(--g-muted); }
+    .g-hero .g-hero-sub { color: color-mix(in srgb, currentColor 78%, transparent); }
     .g-hero-split { display: flex; gap: 3px; height: 12px; margin: 10px 0 2px; max-width: 34rem; }
     .g-hero-split span { display: block; min-width: 6px; border-radius: 99px; }
     .g-hero-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }

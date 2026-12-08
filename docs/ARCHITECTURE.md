@@ -39,7 +39,7 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 ## 4. Скрипти в index.html (порядок = шари)
 | Скрипт / місце | Що там |
 |---|---|
-| головний `<script>` (≈1337–5600) | стан, синк, вхід, копії, модалки, усі вкладки, `renderAll` (≈3095), `switchTab` (≈2462), особисті вкладки, приватність/PIN, регулярні, експорт, `renderGraphicHero` (≈4900), аналітика |
+| головний `<script>` (≈1337–5600) | стан, синк, вхід, копії, модалки, усі вкладки, `renderAll` = `renderBase` + `onRender`-доповнення, `switchTab` = `switchTabBase` + `onTab`, `renderPersonalTabs` = `renderPersonalBase` + `onPersonal` (v6.45.0: замість 12/5/4 обгорток; порядок доповнень = порядок у файлі), особисті вкладки, приватність/PIN, регулярні, експорт, `renderGraphicHero` (≈4900), аналітика |
 | `js/themes.js` (v6.44.3; був `#usbudget-theme-engine-js`) | теми: `SKINS`, `mascotSvg`, `setThemePref`, `THEMES`, `HOLI` (свята, v6.41–v6.42), `PLAIN`, `current()`, `byCalendar()`, `apply()`, `buildPicker()`; сховище `usbudget_theme` (`off`/`auto`/місяць/`sk-<id>`/`h-<свято>`) |
 | `#usbudget-nav-v5` (≈5609) | навігація (v6.16: Головна · Записи · «+» · Моє · Ще; `NAV_GROUPS`: `me` = p1/p2, «Моє» відкриває вкладку власника телефона `usbudget_push_owner`; `more` = Борги, Регулярні, Цілі, Аналітика, Налаштування), `renderAllV5`, `switchTabV5`, інсайти |
 | `#usbudget-import` (≈5715) | імпорт виписок (CSV/XLSX), `impClassify`, правила |

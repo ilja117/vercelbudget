@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.44.3</title>
+  <title>UsBudget — Спільний бюджет пари · v6.45.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -30,17 +30,17 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=6.44.3">
+  <link rel="stylesheet" href="css/app.css?v=6.45.0">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=6.44.3">
-  <script src="js/themes.js?v=6.44.3"></script>
+  <link rel="stylesheet" href="css/themes.css?v=6.45.0">
+  <script src="js/themes.js?v=6.45.0"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=6.44.3">
+  <link rel="stylesheet" href="css/addons.css?v=6.45.0">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -620,12 +620,25 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=6.44.3"></script>
-  <script src="js/sync.js?v=6.44.3"></script>
+  <script src="js/calc.js?v=6.45.0"></script>
+  <script src="js/sync.js?v=6.45.0"></script>
   <script>
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
     // Firebase, стан і синхронізація — у js/sync.js (v6.44.2)
+
+    // v6.45.0 (крок 5): одне перемальовування. renderAll = основа (renderBase) + доповнення в порядку реєстрації
+    // через onRender(fn) — замість 12 обгорток «const prev = renderAll; renderAll = function () { prev(); … }».
+    // Порядок той самий, що давали обгортки: основа → v4 → … → доповнення в кінці сторінки.
+    const renderHooks = [];
+    function onRender(fn) { renderHooks.push(fn); }
+    function renderAll() { renderBase(); for (const f of renderHooks) f(); }
+    // Так само вкладки (switchTab → switchTabBase + onTab) і особисті сторінки (renderPersonalTabs → renderPersonalBase + onPersonal).
+    const tabHooks = [], personalHooks = [];
+    function onTab(fn) { tabHooks.push(fn); }
+    function switchTab(t) { switchTabBase(t); for (const f of tabHooks) f(t); }
+    function onPersonal(fn) { personalHooks.push(fn); }
+    function renderPersonalTabs() { renderPersonalBase(); for (const f of personalHooks) f(); }
 
     let currentPeriod = { type: 'month', offset: 0 };
     let activeTabId = 'dashboard', persDrawn = false;
@@ -1097,7 +1110,7 @@
       document.getElementById('theme-icon').innerHTML = '<svg class="g-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
     }
 
-    function switchTab(tabId) {
+    function switchTabBase(tabId) {
       activeTabId = tabId;
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(el => {
@@ -1689,7 +1702,7 @@
     }
     function dismissBanner(key) { try { localStorage.setItem('usbudget_banner_dismissed', key); } catch (e) {} checkHolidaysAndAnniversaries(); }
 
-    function renderAll() {
+    function renderBase() {
       const curr = getCurrency();
       updateFormOptions();
       populateSettingsForm();
@@ -1974,7 +1987,7 @@
       });
     }
 
-    function renderPersonalTabs() {
+    function renderPersonalBase() {
       PALETTE = usbChartColors();
       const curr = getCurrency();
       const f = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + curr;
@@ -2922,12 +2935,10 @@
       document.querySelectorAll(`[onclick*="switchTab('settlement')"]`).forEach(b => { b.innerHTML = b.innerHTML.replace('Взаєморозрахунки', 'Борги').replace('Розрахунки', 'Борги'); });
     }
 
-    const renderAllV3 = renderAll;
-    renderAll = function () {
-      renderAllV3();
+    onRender(function () {
       renderV4Dashboard();
       renderContributions();
-    };
+    });
 
 // ===== v4.3: регулярні операції, плани цілей, залишки лімітів =====
     const migrateV41 = () => migrateV41In(state);
@@ -3227,22 +3238,18 @@
     updateFormOptions = function () { updateFormOptionsV40(); onRecKindChange(); };
 
     // Особиста вкладка перемальовується й окремо (при відкритті), тож регулярні та залишки малюються разом із нею
-    const renderPersonalTabsV40 = renderPersonalTabs;
-    renderPersonalTabs = function () {
-      renderPersonalTabsV40();
+    onPersonal(function () {
       renderPersonalRecurring();
       ['p1', 'p2'].forEach(k => renderSweep(k, `pp-${k}-categories-limits`));
-    };
+    });
 
-    const renderAllV40 = renderAll;
-    renderAll = function () {
-      renderAllV40();
+    onRender(function () {
       renderSweep('shared', 'dashboard-limits-container');
       // v6.39: смужки лімітів — на головній (плитки); тут лишається тільки «Перенести залишок у ціль», коли є що переносити
       const lc = document.getElementById('g-limits-card'), sw = document.getElementById('sweep-shared');
       if (lc) { [...lc.children].forEach(c => { if (c !== sw) c.style.display = 'none'; }); lc.style.display = sw && sw.innerHTML.trim() ? '' : 'none'; }
       checkGoalsReached();
-    };
+    });
 
 // ===== v4.3: аналітика, експорт і звіт =====
     const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
@@ -3335,10 +3342,8 @@
       showModal('Звіт завантажено', 'Браузер заблокував нове вікно, тож звіт збережено файлом. Відкрийте його й натисніть «Друкувати / PDF».');
     }
 
-    const switchTabV41 = switchTab;
-    switchTab = function (t) { switchTabV41(t); if (t === 'analytics') renderAnalytics(); };
-    const renderAllV41 = renderAll;
-    renderAll = function () { renderAllV41(); renderAnalytics(); };
+    onTab(function (t) { if (t === 'analytics') renderAnalytics(); });
+    onRender(function () { renderAnalytics(); });
 
 // ===== v4.3: графічний стиль — іконки, ініціали, головний екран =====
     const ICON_PATHS = {
@@ -3582,25 +3587,21 @@
 
     // Налаштування: ініціали чи емодзі
 
-    const renderPersonalTabsV42 = renderPersonalTabs;
-    renderPersonalTabs = function () {
-      renderPersonalTabsV42();
+    onPersonal(function () {
       ['p1', 'p2'].forEach(k => {
         const html = mono(k) + `<span>${esc(nameOf(k))}</span>`;
         ['btn-' + k].forEach(id => { const b = document.getElementById(id); if (b) b.innerHTML = html; });
       });
-    };
+    });
 
-    const renderAllV42 = renderAll;
-    renderAll = function () {
-      renderAllV42();
+    onRender(function () {
       setupGraphicDashboard();
       renderGraphicHero();
       const am = document.getElementById('avatar-mode');
       if (am) am.value = state.settings.avatarMode === 'emoji' ? 'emoji' : 'mono';
       restyleNav();
       iconify();
-    };
+    });
 
 // ===== v4.3.1: правки вигляду з телефона =====
     // Індикатор синхронізації: короткий статус, а не «перемикач»
@@ -4143,8 +4144,7 @@
       else if (h && document.getElementById('tab-' + h)) switchTab(h);
     }
 
-    const renderAllV432 = renderAll;
-    renderAll = function () { renderAllV432(); renderAppCard(); };
+    onRender(function () { renderAppCard(); });
 
 // v4.4.2: повертає внески, яких зараз немає, з вибраної автокопії. Інші дані не змінюються
     function restoreContributionsFrom(i) {
@@ -4221,8 +4221,7 @@
         `<button type="button" role="tab" class="g-sub" aria-selected="${t === tab}" onclick="switchTab('${t}')">${esc(subLabel(g, t))}</button>`).join('');
     }
     // Частина блоків малюється після заміни емодзі, тож проходимо ще раз наприкінці
-    const renderAllV5 = renderAll;
-    renderAll = function () { renderAllV5(); try { renderInsights(); } catch (e) {} try { iconify(); } catch (e) {} try { animateMoney(); } catch (e) {} };
+    onRender(function () { try { renderInsights(); } catch (e) {} try { iconify(); } catch (e) {} try { animateMoney(); } catch (e) {} });
 
     const INS_COL = ['var(--g-ink)', 'var(--g-month, #3B5BDB)', '#8FD3FF', '#C6F06A', '#FF7A66', '#B8B2A7'];
     function renderInsights() {
@@ -4276,8 +4275,7 @@
       ind.style.width = a.offsetWidth + 'px'; ind.style.transform = `translateX(${a.offsetLeft}px)`; ind.style.opacity = 1;
     }
     addEventListener('resize', moveNavIndicator);
-    const switchTabV5 = switchTab;
-    switchTab = function (t) { switchTabV5(t); updateGroupNav(t); try { iconify(); } catch (e) {} };
+    onTab(function (t) { updateGroupNav(t); try { iconify(); } catch (e) {} });
 
     document.addEventListener('DOMContentLoaded', () => {
       updateGroupNav(activeTabId || 'dashboard');
@@ -5013,8 +5011,7 @@
       document.addEventListener('click', e => { const t = e.target.closest('[data-why]'); if (t) why(t.dataset.why); });
       document.addEventListener('click', e => { if (e.target.closest('[data-whatif]')) whatIf(); });
       document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('g-why-card')) { e.preventDefault(); why(e.target.dataset.why); } });
-      const renderAllV58 = renderAll;
-      renderAll = function () { renderAllV58(); homeLayout(); arm(); };
+      onRender(function () { homeLayout(); arm(); });
       homeLayout(); arm();
       window.openSimple = openSimple; // для кнопки «Записати внесок» на головній (v6.19)
     })();
@@ -5258,8 +5255,7 @@
         }
       });
 
-      const prevRender = renderAll;
-      renderAll = function () { prevRender(); listen(); render(); renderSetup(); };
+      onRender(function () { listen(); render(); renderSetup(); });
       listen(); render(); renderSetup();
     })();
   </script>
@@ -5356,8 +5352,7 @@
         else if (ev.target.closest('[data-hint-x]')) { const o = hintsOff(); o.push(ev.target.closest('[data-hint-x]').dataset.hintX); try { localStorage.setItem(HINT_OFF, JSON.stringify(o)); } catch (err) {} render(); }
         else if (ev.target.closest('[data-msum-ok]')) { try { localStorage.setItem(SEEN, monthKeys(monthKeyOf(getTodayString()), 2)[0]); } catch (err) {} render(); }
       });
-      const prevRender = renderAll;
-      renderAll = function () { prevRender(); render(); try { renderSeason(); } catch (err) { console.warn('season:', err); } };
+      onRender(function () { render(); try { renderSeason(); } catch (err) { console.warn('season:', err); } });
       render(); renderSeason();
     })();
   </script>
@@ -5542,20 +5537,15 @@
           b.textContent = open ? 'Згорнути' : `Показати всі (${rows.length})`;
         });
       }
-      const prevRenderAll = renderAll;
-      renderAll = function () { const r = prevRenderAll.apply(this, arguments); try { clipLists(); } catch (e) {} return r; };
-      const prevPersonal = renderPersonalTabs;
-      renderPersonalTabs = function () { const r = prevPersonal.apply(this, arguments); try { clipLists(); } catch (e) {} return r; };
+      onRender(function () { try { clipLists(); } catch (e) {} });
+      onPersonal(function () { try { clipLists(); } catch (e) {} });
       document.addEventListener('DOMContentLoaded', () => setTimeout(clipLists, 0));
 
       // Вибір місяця нічого не змінює в налаштуваннях — ховаємо його там
-      const prevSwitch = switchTab;
-      switchTab = function (t) {
-        const r = prevSwitch.apply(this, arguments);
+      onTab(function (t) {
         const bar = document.getElementById('period-btn-month'), box = bar && bar.closest('.rounded-2xl');
         if (box) box.style.display = t === 'settings' ? 'none' : '';
-        return r;
-      };
+      });
     })();
   </script>
   <script id="usbudget-settings-order">
@@ -5577,8 +5567,7 @@
           ids.forEach(id => { const el = document.getElementById(id); if (el) tab.appendChild(el); });
         });
       }
-      const prevSwitch = switchTab;
-      switchTab = function (t) { const r = prevSwitch.apply(this, arguments); if (t === 'settings') orderSettings(); return r; };
+      onTab(function (t) { if (t === 'settings') orderSettings(); });
       document.addEventListener('DOMContentLoaded', () => setTimeout(orderSettings, 0));
       window.orderSettings = orderSettings;
     })();
@@ -5752,8 +5741,7 @@
         });
         prev = cur;
       }
-      const base = renderAll;
-      renderAll = function () { const r = base.apply(this, arguments); try { after(); } catch (e) { console.warn('fx:', e); } return r; };
+      onRender(function () { try { after(); } catch (e) { console.warn('fx:', e); } });
 
       // Пружний свайп записів: тягнеться вбік і пружно повертається
       const SEL = '#g-recent > .border-t, #expenses-mobile-list > *';
@@ -5822,12 +5810,9 @@
         e.preventDefault(); openQuickAdd();
         setTimeout(() => { const f = document.querySelector('#edit-modal button'); if (f) f.focus(); }, 60); // далі — Tab/Enter
       });
-      const prevTab = switchTab;
-      switchTab = function () { const r = prevTab.apply(this, arguments); try { mark(); } catch (e) {} return r; };
-      const prevAll = renderAll;
-      renderAll = function () { const r = prevAll.apply(this, arguments); try { build(); rows(); } catch (e) {} return r; };
-      const prevPers = renderPersonalTabs;
-      renderPersonalTabs = function () { const r = prevPers.apply(this, arguments); try { rows(); } catch (e) {} return r; };
+      onTab(function () { try { mark(); } catch (e) {} });
+      onRender(function () { try { build(); rows(); } catch (e) {} });
+      onPersonal(function () { try { rows(); } catch (e) {} });
       document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { build(); rows(); } catch (e) {} }, 0));
     })();
   </script>

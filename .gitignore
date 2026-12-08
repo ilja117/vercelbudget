@@ -3,3 +3,4 @@ node_modules/
 *.txt
 .env*
 *firebase-adminsdk*.json
+tools/preview/same-base.json

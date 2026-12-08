@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.45.2</title>
+  <title>UsBudget — Спільний бюджет пари · v6.45.3</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -30,17 +30,17 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=6.45.2">
+  <link rel="stylesheet" href="css/app.css?v=6.45.3">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=6.45.2">
-  <script src="js/themes.js?v=6.45.2"></script>
+  <link rel="stylesheet" href="css/themes.css?v=6.45.3">
+  <script src="js/themes.js?v=6.45.3"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=6.45.2">
+  <link rel="stylesheet" href="css/addons.css?v=6.45.3">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -620,8 +620,8 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=6.45.2"></script>
-  <script src="js/sync.js?v=6.45.2"></script>
+  <script src="js/calc.js?v=6.45.3"></script>
+  <script src="js/sync.js?v=6.45.3"></script>
   <script>
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
@@ -1059,23 +1059,6 @@
           return r;
         };
       });
-    }
-
-    // --- v4.3: підтверджені взаєморозрахунки ---
-
-    const slotName = k => k === 'p1' ? getPartner1Name() : getPartner2Name();
-
-    function deleteSettlement(id) { state.settlements = (state.settlements || []).filter(x => x.id !== id); saveToCloud(); renderAll(); }
-    function renderSettlementHistory() {
-      const box = document.getElementById('settlement-history');
-      if (!box) return;
-      const curr = getCurrency(), list = (state.settlements || []).slice().reverse();
-      box.innerHTML = list.length ? list.map(x => `
-        <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm">
-          <div><div class="font-medium">${esc(slotName(x.from))} → ${esc(slotName(x.to))}</div><div class="text-xs text-slate-500">${dayLabel(x.date)} · ${esc(String(x.periodKey).split(':')[1] || '')}</div></div>
-          <div class="flex items-center gap-3"><span class="font-semibold">${x.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
-            <button type="button" onclick="deleteSettlement('${x.id}')" class="text-rose-500 text-xs font-medium min-h-[36px] px-2">Скасувати</button></div>
-        </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
     }
 
     // --- v4.3: перевірка введення у всіх формах ---
@@ -2401,166 +2384,9 @@
     }
 
   </script>
-  <script src="js/records.js?v=6.45.2"></script>
+  <script src="js/records.js?v=6.45.3"></script>
+  <script src="js/debts.js?v=6.45.3"></script>
   <script>
-// ===== v4.3: модель внесків, спільна картка, накопичувальний баланс =====
-    currentPeriod = { type: 'month', offset: 0 };   // тижневий перегляд прибрано
-    const getPct1 = () => clampPct(state.settings.p1Pct);
-    const nameOf = v => v === 'p1' ? getPartner1Name() : v === 'p2' ? getPartner2Name() : v === 'card' ? 'Спільна картка' : v === 'adj' ? 'Коригування' : (v || '');
-    const avatarOf = v => v === 'p1' ? getPartner1Avatar() : v === 'p2' ? getPartner2Avatar() : v === 'card' ? '💳' : '⚙️';
-    const payerOpts = () => [['card', '💳 Спільна картка'], ['p1', getPartner1Avatar() + ' ' + getPartner1Name() + ' (зі своїх)'], ['p2', getPartner2Avatar() + ' ' + getPartner2Name() + ' (зі своїх)']];
-    const fmtMoney = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
-
-    function migrateToV4() {
-      if (state.settings && state.settings.modelVersion >= 4) return false;
-      pushBackup('перед переходом на модель внесків');
-      return migrateToV4In(state, getTodayString());
-    }
-
-    function updatePeriodUI() {
-      const lbl = document.getElementById('period-label'), r = getPeriodRange();
-      if (lbl) lbl.innerText = r.label;
-      const chip = document.getElementById('period-range');
-      if (!chip) return;
-      const on = currentPeriod.type === 'month' && budgetStartDay() > 1;
-      chip.style.display = on ? '' : 'none';
-      if (!on) return;
-      const o = { day: 'numeric', month: 'short' }, cal = calView();
-      chip.textContent = (cal ? 'Календарний: ' : 'З зарплати: ') + r.start.toLocaleDateString(APP_LOCALE, o) + ' – ' + r.end.toLocaleDateString(APP_LOCALE, o);
-      chip.title = cal ? 'Показати від дня зарплати' : 'Показати календарний місяць';
-    }
-
-    function getSplitName() { const p = getPct1(); return `${p}/${100 - p}`; }
-
-    function fillSelect(id, opts, fallback) {
-      const sel = document.getElementById(id);
-      if (!sel) return;
-      const cur = sel.value;
-      sel.innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
-      sel.value = opts.some(o => o[0] === cur) ? cur : fallback;
-    }
-
-    const updateFormOptionsV3 = updateFormOptions;
-    updateFormOptions = function () {
-      updateFormOptionsV3();
-      fillSelect('exp-payer', payerOpts(), 'card');
-      fillSelect('exp-split', [['shared', '👥 Спільна витрата'], ['p1', getPartner1Avatar() + ' Особисте: ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' Особисте: ' + getPartner2Name()]], 'shared');
-      fillSelect('contrib-from', [['p1', getPartner1Avatar() + ' ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' ' + getPartner2Name()]], 'p1');
-      const cd = document.getElementById('contrib-date');
-      if (cd && !cd.value) cd.value = getTodayString();
-    };
-
-    function updateFixedPayerOptions() { fillSelect('fx-payer', payerOpts(), 'card'); }
-
-    // Сума з форми: копійки, лише більше нуля; інакше — 0 і підказка
-    function formAmount(val) {
-      const n = Math.round(parseFloat(String(val || '').replace(',', '.')) * 100) / 100;
-      if (n > 0 && n < 1e9) return n;
-      showModal('Сума', 'Вкажіть суму більше нуля.'); return 0;
-    }
-
-    function addExpense(e) {
-      e.preventDefault();
-      const v = id => (document.getElementById(id) || {}).value || '';
-      const payer = v('exp-payer') || 'card', forWhom = v('exp-split') || 'shared';
-      const rec = { id: Date.now().toString(), date: v('exp-date') || getTodayString(), title: v('exp-title').trim(), amount: formAmount(v('exp-amount')), category: v('exp-category') };
-      if (!rec.amount) return;
-      if (forWhom === 'shared') {
-        state.expenses.push(Object.assign(rec, { payer }, byMe()));
-      } else {
-        (state.personalExpenses = state.personalExpenses || []).push(persRec(rec, forWhom, payer));
-      }
-      saveToCloud(); renderAll();
-      e.target.reset();
-    }
-
-    // --- внески на спільну картку ---
-    function addContribution(e) {
-      e.preventDefault();
-      const v = id => document.getElementById(id).value, amount = formAmount(v('contrib-amount'));
-      if (!amount) return;
-      (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date: v('contrib-date') || getTodayString(), from: v('contrib-from'), amount, note: v('contrib-note').trim() });
-      saveToCloud(); renderAll();
-      e.target.reset();
-      document.getElementById('contrib-date').value = getTodayString();
-    }
-
-    function renderContributions() {
-      const box = document.getElementById('contrib-list');
-      if (!box) return;
-      const curr = getCurrency(), all = filterByPeriod(state.contributions || []), list = applyListFilter(listFilters.incomes, all);
-      toolbarSummary('incomes', list, all, curr);
-      const bal = document.getElementById('card-balance');
-      if (bal) bal.textContent = fmtMoney(v4Card(state));
-      box.innerHTML = list.length ? list.map(c => `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 text-sm">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">${formatPartnerBadge(c.from)}<span class="text-[11px] text-slate-400">${dayLabel(c.date)}</span></div>
-            ${c.note ? `<div class="text-xs text-slate-500 mt-1 truncate">${esc(c.note)}</div>` : ''}
-          </div>
-          <div class="text-right shrink-0">
-            <div class="font-bold text-emerald-600">+${c.amount.toLocaleString(APP_LOCALE)} ${curr}</div>
-            <div class="mt-1 text-xs"><button onclick="openEdit('contribution', '${c.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div>
-          </div>
-        </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-4">Внесків за цей місяць немає</p>';
-    }
-
-    // Звірка з банком: різниця записується одним записом
-    function reconcileCard(e) {
-      e.preventDefault();
-      const actual = parseFloat(document.getElementById('card-actual').value);
-      if (!isFinite(actual)) return;
-      const diff = Math.round((actual - v4Card(state)) * 100) / 100;
-      if (Math.abs(diff) < 1) { showModal('Збігається', 'Сума на картці збігається з банком — записувати нічого не треба.'); return; }
-      const cats = state.settings.categories || [];
-      const cat = cats.indexOf('Інше') >= 0 ? 'Інше' : (cats[0] || 'Інше');
-      const msg = diff < 0
-        ? `У банку на ${fmtMoney(-diff)} менше, ніж записано. Різницю запишемо як спільну витрату «Дрібні покупки (звірка)» зі спільної картки.`
-        : `У банку на ${fmtMoney(diff)} більше, ніж записано. Різницю запишемо окремим рядком «Коригування (звірка з банком)».`;
-      showConfirmModal('Звірити з банком?', msg, () => {
-        if (diff < 0) state.expenses.push({ id: 'rc_' + Date.now(), date: getTodayString(), title: 'Дрібні покупки (звірка)', category: cat, payer: 'card', amount: -diff });
-        else (state.contributions = state.contributions || []).push({ id: 'rc_' + Date.now(), date: getTodayString(), from: 'adj', amount: diff, note: 'Коригування балансу (звірка)' });
-        document.getElementById('card-actual').value = '';
-        saveToCloud(); renderAll();
-      }, 'Записати');
-    }
-
-    // --- баланс між партнерами ---
-    function calculateSettlement() {
-      renderSettlementHistory();
-      const box = document.getElementById('balance-box');
-      if (!box) return;
-      const b = v4Balance(state), s = v4Settle(b), pct1 = getPct1();
-      // v6.39: смужка на людину — заплачене проти своєї частки (v6.43.1: уся смужка = частка, понад частку — повна)
-      const row = k => {
-        const pct = k === 'p1' ? b.pct1 : 1 - b.pct1, share = b.T * pct, put = b.put[k], short = put < share - 0.5;
-        return `<div class="py-2">
-          <div class="flex justify-between gap-3 text-sm"><span class="font-semibold">${avatarOf(k)} ${esc(nameOf(k))}</span><span class="g-num">${fmtMoney(put)} <span class="text-slate-500 font-normal">з ${fmtMoney(share)}</span></span></div>
-          <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:100%"></span><span class="g-debt-put${short ? ' is-short' : ''}" style="width:${share > 0 ? Math.round(Math.max(0, Math.min(put, share)) / share * 100) : 0}%"></span></div>
-        </div>`;
-      };
-      box.innerHTML = `
-        <div class="p-4 sm:p-5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-3">
-          <div class="text-lg sm:text-xl font-bold">${s.debtor ? `${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}` : '✓ Боргу немає'}</div>
-          <div>${row('p1')}${row('p2')}</div>
-          <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
-          <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</div>
-          ${s.debtor ? `<div class="flex flex-col gap-1.5 pt-1">
-            <button type="button" onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>
-          </div>` : ''}
-        </div>`;
-    }
-
-    function settleBalance(mode) {
-      const s = v4Settle(v4Balance(state));
-      if (!s.debtor) return;
-      const text = `${nameOf(s.debtor)} → ${nameOf(s.creditor)}: ${fmtMoney(s.toPartner)}. Після цього боргу не буде.`;
-      showConfirmModal('Записати повернення боргу?', text, () => {
-        (state.settlements = state.settlements || []).push({ id: 'st_' + Date.now(), date: getTodayString(), from: s.debtor, to: s.creditor, amount: s.toPartner });
-        saveToCloud(); renderAll();
-      }, 'Записати');
-    }
-
     // --- дашборд ---
     function renderV4Dashboard() {
       const me = filterByPeriod(state.expenses), mc = filterByPeriod(state.contributions || []);
@@ -3162,7 +2988,7 @@
     onRender(function () { renderAnalytics(); });
 
   </script>
-  <script src="js/home.js?v=6.45.2"></script>
+  <script src="js/home.js?v=6.45.3"></script>
   <script>
 // ===== v4.3.1: правки вигляду з телефона =====
     // Індикатор синхронізації: короткий статус, а не «перемикач»

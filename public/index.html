@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.43</title>
+  <title>UsBudget — Спільний бюджет пари · v6.43.1</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -284,9 +284,9 @@
     .g-exp-row:first-child { border-top: 0; }
     #g-limits-card #sweep-shared > div { border: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
     .g-exp-ic .g-mono { width: 32px !important; height: 32px !important; }
-    .g-debt-track { position: relative; height: 12px; margin-top: 6px; border-radius: 99px; }
+    .g-debt-track { position: relative; overflow: hidden; height: 12px; margin-top: 6px; border-radius: 99px; }
     .g-debt-share { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 14%, transparent); }
-    .g-debt-put { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 99px; background: var(--g-ink, #111); }
+    .g-debt-put { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 99px; background: var(--g-ink, #111); }
     .g-debt-put.is-short { background: #FF7A66; }
     .g-debt-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--g-ink, #111); }
     .g-debt-key.is-share { background: color-mix(in srgb, var(--g-ink, #111) 14%, transparent); }
@@ -4113,13 +4113,12 @@ const snapshotFlat = st => clone(flattenState(st));
       const box = document.getElementById('balance-box');
       if (!box) return;
       const b = v4Balance(state), s = v4Settle(b), pct1 = getPct1();
-      // v6.39: смужка на людину — заплачене проти своєї частки
-      const top = Math.max(1, b.put.p1, b.put.p2, b.T * b.pct1, b.T * (1 - b.pct1));
+      // v6.39: смужка на людину — заплачене проти своєї частки (v6.43.1: уся смужка = частка, понад частку — повна)
       const row = k => {
         const pct = k === 'p1' ? b.pct1 : 1 - b.pct1, share = b.T * pct, put = b.put[k], short = put < share - 0.5;
         return `<div class="py-2">
           <div class="flex justify-between gap-3 text-sm"><span class="font-semibold">${avatarOf(k)} ${esc(nameOf(k))}</span><span class="g-num">${fmtMoney(put)} <span class="text-slate-500 font-normal">з ${fmtMoney(share)}</span></span></div>
-          <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:${Math.round(share / top * 100)}%"></span><span class="g-debt-put${short ? ' is-short' : ''}" style="width:${Math.round(Math.min(put, top) / top * 100)}%"></span></div>
+          <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:100%"></span><span class="g-debt-put${short ? ' is-short' : ''}" style="width:${share > 0 ? Math.round(Math.max(0, Math.min(put, share)) / share * 100) : 0}%"></span></div>
         </div>`;
       };
       box.innerHTML = `

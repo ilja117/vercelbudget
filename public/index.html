@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.45.10</title>
+  <title>UsBudget — Спільний бюджет пари · v6.46.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -30,17 +30,17 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=6.45.10">
+  <link rel="stylesheet" href="css/app.css?v=693796d102">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=6.45.10">
-  <script src="js/themes.js?v=6.45.10"></script>
+  <link rel="stylesheet" href="css/themes.css?v=ee2499e8e3">
+  <script src="js/themes.js?v=fb6138dd87"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=6.45.10">
+  <link rel="stylesheet" href="css/addons.css?v=fb76cd8c0e">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -620,8 +620,8 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=6.45.10"></script>
-  <script src="js/sync.js?v=6.45.10"></script>
+  <script src="js/calc.js?v=b27367044d"></script>
+  <script src="js/sync.js?v=5260ca0451"></script>
   <script>
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
@@ -1307,7 +1307,7 @@
     function deleteExpense(id) { state.expenses = state.expenses.filter(e => e.id !== id); unmarkPaid(id); saveToCloud(); renderAll(); }
 
   </script>
-  <script src="js/settings.js?v=6.45.10"></script>
+  <script src="js/settings.js?v=cb45882e72"></script>
   <script>
     // --- v4.3: свята, річниці та сезонні «моменти» ---
     // Православна Пасха за юліанською пасхалією, переведена в григоріанський календар (+13 діб, 1900–2099)
@@ -1789,8 +1789,8 @@
     }
 
   </script>
-  <script src="js/records.js?v=6.45.10"></script>
-  <script src="js/debts.js?v=6.45.10"></script>
+  <script src="js/records.js?v=5df2b4235b"></script>
+  <script src="js/debts.js?v=9db695bd49"></script>
   <script>
     // --- дашборд ---
     function renderV4Dashboard() {
@@ -1804,7 +1804,7 @@
     }
 
   </script>
-  <script src="js/personal.js?v=6.45.10"></script>
+  <script src="js/personal.js?v=289cbdb936"></script>
   <script>
     // --- редагування: платник із картки, без правила розподілу, внески ---
     EDIT_KINDS.expense.f = r => [
@@ -1846,10 +1846,10 @@
     });
 
   </script>
-  <script src="js/recurring.js?v=6.45.10"></script>
-  <script src="js/goals.js?v=6.45.10"></script>
-  <script src="js/analytics.js?v=6.45.10"></script>
-  <script src="js/home.js?v=6.45.10"></script>
+  <script src="js/recurring.js?v=2c4f373f19"></script>
+  <script src="js/goals.js?v=1e7e6016c9"></script>
+  <script src="js/analytics.js?v=5d88a369e5"></script>
+  <script src="js/home.js?v=0d26ca4fa5"></script>
   <script>
 // ===== v4.3.1: правки вигляду з телефона =====
     // Індикатор синхронізації: короткий статус, а не «перемикач»
@@ -2355,18 +2355,18 @@
       initAuthGate();
     });
   </script>
-  <script id="usbudget-nav-v5" src="js/addons/nav.js?v=6.45.10"></script>
-  <script id="usbudget-import" src="js/addons/import.js?v=6.45.10"></script>
-  <script id="usbudget-fold" src="js/addons/fold.js?v=6.45.10"></script>
-  <script id="usbudget-simple" src="js/addons/simple.js?v=6.45.10"></script>
-  <script id="usbudget-inbox" src="js/addons/inbox.js?v=6.45.10"></script>
-  <script id="usbudget-msum" src="js/addons/msum.js?v=6.45.10"></script>
+  <script id="usbudget-nav-v5" src="js/addons/nav.js?v=e8d226418f"></script>
+  <script id="usbudget-import" src="js/addons/import.js?v=f4a774d0e5"></script>
+  <script id="usbudget-fold" src="js/addons/fold.js?v=544f07a17e"></script>
+  <script id="usbudget-simple" src="js/addons/simple.js?v=b82132af11"></script>
+  <script id="usbudget-inbox" src="js/addons/inbox.js?v=36475adabc"></script>
+  <script id="usbudget-msum" src="js/addons/msum.js?v=c20f2c8a74"></script>
 
-  <script id="usbudget-convert" src="js/addons/convert.js?v=6.45.10"></script>
-  <script id="usbudget-tidy" src="js/addons/tidy.js?v=6.45.10"></script>
-  <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=6.45.10"></script>
-  <script id="usbudget-fx" src="js/addons/fx.js?v=6.45.10"></script>
-  <script id="usbudget-desk" src="js/addons/desk.js?v=6.45.10"></script>
-  <script id="usbudget-a11y" src="js/addons/a11y.js?v=6.45.10"></script>
+  <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
+  <script id="usbudget-tidy" src="js/addons/tidy.js?v=b56e69436d"></script>
+  <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=9786a793d7"></script>
+  <script id="usbudget-fx" src="js/addons/fx.js?v=9b835b4ced"></script>
+  <script id="usbudget-desk" src="js/addons/desk.js?v=f07cb5db8d"></script>
+  <script id="usbudget-a11y" src="js/addons/a11y.js?v=bbb7b3feeb"></script>
 </body>
 </html>

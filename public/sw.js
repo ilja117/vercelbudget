@@ -1,6 +1,6 @@
 // UsBudget service worker: робота без інтернету та сповіщення
-const CACHE = 'usbudget-v6.44.2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=6.44.2', './css/themes.css?v=6.44.2', './css/addons.css?v=6.44.2', './js/calc.js?v=6.44.2', './js/sync.js?v=6.44.2'];
+const CACHE = 'usbudget-v6.44.3';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=6.44.3', './css/themes.css?v=6.44.3', './css/addons.css?v=6.44.3', './js/calc.js?v=6.44.3', './js/sync.js?v=6.44.3', './js/themes.js?v=6.44.3'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

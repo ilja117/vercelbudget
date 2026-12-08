@@ -1,0 +1,93 @@
+/* Стилі доповнень (ідуть після tw.css). Скрипти — у кінці index.html з тими ж назвами. */
+/* ===== usbudget-simple-css ===== */
+.g-why { display: inline-block; margin-top: 6px; padding: 8px 0; min-height: 36px; background: none; border: 0; color: inherit; font: 600 13px/1.2 inherit; text-decoration: underline; text-underline-offset: 3px; opacity: .85; cursor: pointer; }
+#g-home-more > summary { flex-wrap: nowrap; padding: 0 16px; min-height: 52px; border-radius: 16px; border: 2px solid var(--g-ink, #111); list-style: none; justify-content: space-between; }
+#g-home-more > summary::-webkit-details-marker { display: none; }
+#g-home-more > summary::after { content: ''; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg) translateY(-2px); flex: none; margin-left: auto; }
+#g-home-more[open] > summary::after { transform: rotate(225deg); }
+.g-why-card { position: relative; cursor: pointer; }
+.g-why-card::after { content: '?'; position: absolute; right: 10px; bottom: 10px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 12px/17px inherit; text-align: center; opacity: .5; }
+.g-why-card:focus-visible { outline: 2px solid var(--g-ink, currentColor); outline-offset: 2px; }
+
+/* ===== usbudget-fx-css: заставка, святкування, термометри ===== */
+/* v6.21: «живі» анімації — лише під html.g-motion; рухаємо тільки transform і opacity */
+#g-splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--g-page, #F7F3E6); transition: opacity .35s ease; }
+#g-splash.g-out { opacity: 0; pointer-events: none; }
+#g-splash > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+#g-splash .g-sp-w { width: 100%; text-align: center; font: 800 40px/1 Rubik, Nunito, sans-serif; letter-spacing: -1px; color: var(--g-ink, #2A1E17); }
+#g-splash .g-sp-w span { display: inline-block; }
+#g-splash .g-sp-s { width: 100%; text-align: center; font: 700 16px/1 Nunito, sans-serif; color: var(--g-muted, #6B5E52); }
+
+.g-fx-layer { position: fixed; inset: 0; z-index: 9998; pointer-events: none; overflow: hidden; }
+.g-fx-coin { position: absolute; top: -70px; width: 44px; height: 44px; animation: g-fx-fall var(--d, 1.6s) var(--w, 0s) cubic-bezier(.45,0,.75,.6) both; }
+@keyframes g-fx-fall { from { transform: translate(0, 0) rotate(0); } to { transform: translate(var(--dx, 0), 115vh) rotate(var(--r, 360deg)); } }
+.g-fx-p { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; animation: g-fx-burst 1.5s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes g-fx-burst { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 55% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--r)); opacity: 1; } 100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 160px)) scale(.9) rotate(calc(var(--r) * 2)); opacity: 0; } }
+.g-fx-conf { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: g-fx-conf var(--d, 2.4s) var(--w, 0s) cubic-bezier(.3,.1,.6,1) both; }
+@keyframes g-fx-conf { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(var(--dx), 55vh) rotate(calc(var(--r) * .5)); } 100% { transform: translate(calc(var(--dx) * -.4), 112vh) rotate(var(--r)); opacity: .9; } }
+
+/* талісман: настрій */
+.g-fx-face { position: absolute; right: 12px; top: 12px; width: 64px; height: 64px; pointer-events: none; }
+.g-fx-face b { position: absolute; font: 800 15px/1 Rubik, sans-serif; color: var(--g-ink, #2A1E17); opacity: 0; }
+.g-fx-face .g-fx-drop { position: absolute; right: 2px; top: 6px; width: 12px; }
+html.g-motion .g-mood-sleep .g-fx-face b { animation: g-fx-z 2.4s ease-out 3 both; }
+html:not(.g-motion) .g-mood-sleep .g-fx-face b { opacity: .8; }
+.g-mood-sleep .g-fx-face b:nth-child(1) { right: -4px; top: -4px; } .g-mood-sleep .g-fx-face b:nth-child(2) { right: -12px; top: -14px; font-size: 12px; animation-delay: .8s; } .g-mood-sleep .g-fx-face b:nth-child(3) { right: -20px; top: -22px; font-size: 10px; animation-delay: 1.6s; }
+@keyframes g-fx-z { 0% { opacity: 0; transform: translate(0, 6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+html.g-motion .g-mood-sad .g-fx-drop { animation: g-fx-drop 1.6s ease-in 2 both; }
+@keyframes g-fx-drop { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+html.g-motion .g-hero.g-mood-sad::after { animation: g-fx-shake .5s ease-in-out 2 !important; }
+html.g-motion .g-hero.g-fx-wink::after { animation: g-fx-hop .6s cubic-bezier(.34,1.56,.64,1) !important; }
+html.g-motion .g-hero.g-fx-spin::after { animation: g-fx-spin 1s cubic-bezier(.34,1.3,.64,1) !important; }
+@keyframes g-fx-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes g-fx-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-10px) scale(1.08); } }
+@keyframes g-fx-spin { from { transform: rotate(0) scale(1); } 50% { transform: rotate(200deg) scale(1.2); } to { transform: rotate(360deg) scale(1); } }
+
+/* ліміти-термометри */
+.g-ltag { position: relative; overflow: hidden; isolation: isolate; }
+.g-ltag > span:not(.g-ltag-fill) { position: relative; z-index: 1; }
+.g-ltag-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill, 0%); background: rgba(42, 30, 23, .10); z-index: 0; pointer-events: none; }
+.g-ltag-fill::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 6px; background: radial-gradient(circle at 6px 6px, rgba(42, 30, 23, .10) 5px, transparent 5.5px) 0 0 / 12px 6px repeat-x; }
+.g-ltag-fill i { position: absolute; bottom: 4px; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .65); opacity: 0; }
+.g-ltag-fill i:nth-child(1) { left: 18%; } .g-ltag-fill i:nth-child(2) { left: 52%; width: 5px; height: 5px; } .g-ltag-fill i:nth-child(3) { left: 80%; }
+html.g-motion .g-ltag-fill.g-fx-rise { animation: g-fx-rise 1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes g-fx-rise { from { height: 0; } }
+html.g-motion .g-ltag-warn .g-ltag-fill i, html.g-motion .g-ltag-bad .g-ltag-fill i { animation: g-fx-bub 1.8s ease-in 4 both; }
+html.g-motion .g-ltag-fill i:nth-child(2) { animation-delay: .6s !important; } html.g-motion .g-ltag-fill i:nth-child(3) { animation-delay: 1.1s !important; }
+@keyframes g-fx-bub { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
+
+/* пружний свайп записів */
+html.g-motion #g-recent > .border-t, html.g-motion #expenses-mobile-list > * { touch-action: pan-y; }
+.g-fx-spring { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1) !important; }
+
+@media (prefers-reduced-motion: reduce) { #g-splash, .g-fx-layer { display: none !important; } .g-ltag-fill, .g-ltag-fill i, .g-fx-face b, .g-fx-drop { animation: none !important; } }
+
+/* ===== usbudget-desk-css: комп'ютер ≥1024px ===== */
+/* v6.22: комп'ютер (≥1024px) — бічна панель з усіма розділами, вужчий вміст, головна у дві колонки */
+#g-side { display: none; }
+@media (min-width: 1024px) {
+  body { padding-left: 248px; }
+  #g-side { display: flex; flex-direction: column; gap: 4px; position: fixed; z-index: 35; left: 0; top: 0; bottom: 0; width: 248px; padding: 20px 14px; overflow-y: auto; background: var(--g-card); color: var(--g-ink); box-shadow: var(--g-clay-sm, 0 0 0 1px var(--g-line)); border-radius: 0 32px 32px 0; }
+  header > div > div:first-child, .g-dnav, #g-subnav, #g-fab { display: none !important; }
+  header > div { justify-content: flex-end !important; }
+  header > div, main { max-width: 1120px !important; }
+  #g-period { display: flex; width: max-content; flex-direction: row; padding: 6px; }
+  #tab-dashboard:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  #tab-dashboard:not(.hidden) > * { margin: 0 !important; }
+  #tab-dashboard > #g-hero { grid-column: 1; }
+  #tab-dashboard > #g-recent { grid-column: 2; grid-row: span 2; }
+  #tab-dashboard > :not(#g-hero):not(#g-recent):not(.sr-only) { grid-column: 1 / -1; }
+  tbody tr.g-row-edit { cursor: pointer; }
+  tbody tr.g-row-edit:hover { background: var(--g-soft); }
+}
+.g-side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; font: 800 22px/1 Rubik, Nunito, sans-serif; }
+.g-side-brand .g-side-logo { width: 40px; height: 40px; display: grid; place-items: center; }
+.g-side-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-bottom: 14px; border: 0; border-radius: 24px; background: var(--g-pop); color: #111111; font: 700 15px/1 Nunito, sans-serif; cursor: pointer; box-shadow: var(--g-clay-sm, none); }
+.g-side-add kbd { font: 700 12px/1 Nunito, sans-serif; padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,.55); }
+.g-side-cap { margin: 14px 12px 4px; font: 700 12px/1 Nunito, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--g-muted); }
+.g-side-a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 18px; background: none; color: var(--g-muted); font: 600 15px/1 Nunito, sans-serif; text-align: left; cursor: pointer; }
+.g-side-a:hover { background: var(--g-soft); color: var(--g-ink); }
+.g-side-a[aria-current="page"] { background: var(--g-pop); color: #111111; box-shadow: var(--g-clay-sm, none); }
+.g-side-dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 11px/1 Nunito, sans-serif; flex: none; }
+.g-side-bottom { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; }
+@media (prefers-reduced-motion: no-preference) { html.g-motion .g-side-a, html.g-motion .g-side-add { transition: background-color .15s, color .15s, transform .12s; } html.g-motion .g-side-add:active { transform: scale(.97); } }

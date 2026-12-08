@@ -20,3 +20,17 @@ test('index.html підключає tw.css і не тягне Tailwind з CDN', 
   assert.match(html, /<link rel="stylesheet" href="tw.css">/);
   assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
 });
+
+// v6.44 (розділення на файли): кожен свій файл підключено з ?v=<версія з title> і він є в офлайн-кеші sw.js
+test('свої файли css/ і js/ — з версією і в SHELL sw.js', () => {
+  const html = readFileSync(join(root, 'public/index.html'), 'utf8'), sw = readFileSync(join(root, 'public/sw.js'), 'utf8');
+  const ver = html.match(/<title>[^<]*· v([\d.]+)<\/title>/)[1];
+  assert.equal(sw.match(/const CACHE = 'usbudget-v([\d.]+)'/)[1], ver, 'CACHE у sw.js ≠ версії в <title>');
+  const files = [...html.matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)].map(m => m[1]);
+  assert.ok(files.length >= 3);
+  for (const f of files) {
+    assert.equal(f.split('?v=')[1], ver, f + ': немає ?v=' + ver);
+    assert.ok(sw.includes("'./" + f + "'"), f + ' немає в SHELL sw.js');
+    assert.ok(existsSync(join(root, 'public', f.split('?')[0])), f + ' не існує');
+  }
+});

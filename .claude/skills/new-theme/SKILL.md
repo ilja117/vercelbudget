@@ -10,7 +10,7 @@ description: Додати або змінити тему оформлення Us
 Тваринна тема `<id>` — 4 місця, без жодного тема вийде «наполовину»:
 1. Запис у `SKINS` (`grep -n "var SKINS" public/index.html`, скрипт `#usbudget-theme-engine-js`): id, назва, підпис.
 2. Талісман у `mascotSvg` — намальований SVG, не емодзі.
-3. Блок змінних `html[data-skin="<id>"] { --g-page … --g-ink … }` у `<style id="usbudget-skins">` (за зразком `hamster`/`mochi`) + візерунок фону.
+3. Блок змінних `html[data-skin="<id>"] { --g-page … --g-ink … }` у `public/css/themes.css` (розділ usbudget-skins) (за зразком `hamster`/`mochi`) + візерунок фону.
 4. Переклад назви й підпису в `public/i18n.js` (словник `D`, поруч із 'Мочі').
 
 Святкова тема `h-<id>` (v6.41–v6.42) — теж 4 місця: запис у `HOLI` (id, назва, підпис, кольори `a`/`b`, символ `sym`) + вікно дат у `holidayOn` (рухомі дати — як `easterOf`, «друга неділя травня»); символ монетки в `SYM`; палітра `html.g-seasons[data-season="h-<id>"]`; переклад назви й підпису в i18n. «Авто» вмикає свято в його дні; у виборі — група «Свята» по 3 в ряд (назва має вміщатися, uk і en). Перевірка дат — Playwright `page.clock.setFixedTime` на день свята й наступний.

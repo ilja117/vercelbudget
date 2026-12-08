@@ -22,7 +22,7 @@ description: Робота з бекендом UsBudget — функції Vercel
 - Підрахунки (борг, «Можна ще витратити», картка) — формули в `CLAUDE.md`; тест `tests/balance.test.mjs`.
 
 ## Сповіщення
-`VAPID_PUBLIC` в `index.html` і `VAPID_PRIVATE_KEY` на Vercel — пара. Змінили одне → міняти обидва, Redeploy, заново ввімкнути сповіщення на телефонах.
+`VAPID_PUBLIC` у `public/js/app.js` (до v6.46.1 — в `index.html`) і `VAPID_PRIVATE_KEY` на Vercel — пара. Змінили одне → міняти обидва, Redeploy, заново ввімкнути сповіщення на телефонах.
 
 ## Перевірка
 `node --check` змінених файлів, `npm test`; синхронізація/слухачі — `node tools/preview/inbox-accept.cjs` (жива заглушка; `fakefb.js` цих пасток не ловить); інтерфейс — скіл `preview-check`. Перед злиттям — скіл `security-review` для змін доступу й скіл `release`.

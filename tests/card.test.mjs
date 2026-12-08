@@ -7,7 +7,7 @@ import calc from './calc.mjs';
 // v6.44.1: підрахунки — у public/js/calc.js, тести беруть саме той файл, що працює в застосунку
 const { v4CardUntil, limitSpentMap, dailyPlan, monthReview, goalEta, seasonalHints, guessCategory, parseSpoken, challengeStatus, yearReview } = calc;
 const msd = d => { globalThis.monthStartDay = () => d; };
-const src = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../public/js/core.js', import.meta.url), 'utf8');
 const grab = re => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
 
 test('старий рахунок, оплачений після «Облік з», зменшує картку в день оплати', () => {

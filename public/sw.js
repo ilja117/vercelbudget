@@ -1,9 +1,12 @@
 // UsBudget service worker: робота без інтернету та сповіщення
-const CACHE = 'usbudget-v6.45.10';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=6.45.10', './css/themes.css?v=6.45.10', './css/addons.css?v=6.45.10', './js/calc.js?v=6.45.10', './js/sync.js?v=6.45.10', './js/themes.js?v=6.45.10', './js/home.js?v=6.45.10', './js/records.js?v=6.45.10', './js/debts.js?v=6.45.10', './js/recurring.js?v=6.45.10', './js/goals.js?v=6.45.10', './js/analytics.js?v=6.45.10', './js/settings.js?v=6.45.10', './js/personal.js?v=6.45.10', './js/addons/nav.js?v=6.45.10', './js/addons/import.js?v=6.45.10', './js/addons/fold.js?v=6.45.10', './js/addons/simple.js?v=6.45.10', './js/addons/inbox.js?v=6.45.10', './js/addons/msum.js?v=6.45.10', './js/addons/convert.js?v=6.45.10', './js/addons/tidy.js?v=6.45.10', './js/addons/settings-order.js?v=6.45.10', './js/addons/fx.js?v=6.45.10', './js/addons/desk.js?v=6.45.10', './js/addons/a11y.js?v=6.45.10'];
+const CACHE = 'usbudget-v6.46.1';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=693796d102', './css/themes.css?v=ee2499e8e3', './css/addons.css?v=fb76cd8c0e', './js/calc.js?v=b27367044d', './js/sync.js?v=5260ca0451', './js/core.js?v=465ff8ff1b', './js/base.js?v=7095a82072', './js/dash.js?v=a7552b4df1', './js/edit.js?v=3caeef4bd9', './js/app.js?v=ac7a0a9d98', './js/themes.js?v=fb6138dd87', './js/home.js?v=0d26ca4fa5', './js/records.js?v=5df2b4235b', './js/debts.js?v=9db695bd49', './js/recurring.js?v=2c4f373f19', './js/goals.js?v=1e7e6016c9', './js/analytics.js?v=5d88a369e5', './js/settings.js?v=cb45882e72', './js/personal.js?v=289cbdb936', './js/addons/nav.js?v=e8d226418f', './js/addons/import.js?v=f4a774d0e5', './js/addons/fold.js?v=544f07a17e', './js/addons/simple.js?v=b82132af11', './js/addons/inbox.js?v=36475adabc', './js/addons/msum.js?v=c20f2c8a74', './js/addons/convert.js?v=b6a46e38b3', './js/addons/tidy.js?v=b56e69436d', './js/addons/settings-order.js?v=9786a793d7', './js/addons/fx.js?v=9b835b4ced', './js/addons/desk.js?v=f07cb5db8d', './js/addons/a11y.js?v=bbb7b3feeb'];
 
+// v6.46.0: файли з ?v=<хеш вмісту> незмінні — якщо такий уже є в старій пам'яті, беремо звідти, а не з мережі (оновлення качає лише змінене)
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u =>
+    (u.includes('?v=') ? caches.match(u) : Promise.resolve(null)).then(hit => hit ? c.put(u, hit) : c.add(u))
+  ))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -31,6 +34,14 @@ self.addEventListener('fetch', e => {
       caches.open(CACHE).then(c => c.put('./index.html', copy));
       return res;
     }).catch(() => caches.match('./index.html')));
+    return;
+  }
+  // Свої файли з ?v=<хеш вмісту> не змінюються: є в пам'яті — віддаємо без мережі (v6.46.0)
+  if (url.origin === location.origin && url.searchParams.has('v')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
     return;
   }
   // Скрипти, шрифти, іконки: збережена копія одразу, оновлення у фоні

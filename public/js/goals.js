@@ -1,0 +1,86 @@
+/* UsBudget — цілі (v6.45.5, крок 5e розділення; раніше в головному скрипті index.html): додати, видалити, список спільних цілей (renderGoals),
+   внесок у спільну ціль з особистого бюджету (contributeGoal). Лише оголошення функцій — викликаються після завантаження
+   (installUndo обгортає deleteGoal на DOMContentLoaded). Плани цілей і залишки лімітів — у js/recurring.js. Відступи як в index.html. */
+    function addGoal(e) {
+      e.preventDefault();
+      const scope = 'shared';
+      state.goals.push({
+        id: 'goal_' + Date.now(),
+        title: document.getElementById('goal-title').value.trim(),
+        target: parseFloat(document.getElementById('goal-target').value) || 0,
+        current: 0,
+        scope: scope,
+        deadline: document.getElementById('goal-deadline').value || '',
+        history: []
+      });
+      saveToCloud(); renderGoals();
+      document.getElementById('goal-form').reset();
+    }
+
+    function deleteGoal(id) {
+      state.goals = state.goals.filter(g => g.id !== id);
+      saveToCloud(); renderGoals(); renderAll();
+    }
+
+    function renderGoals() {
+      const container = document.getElementById('goals-container');
+      if (!container) return;
+      const curr = getCurrency();
+      const p1 = getPartner1Name(), p2 = getPartner2Name();
+
+      const sharedGoals = state.goals.filter(g => (g.scope || 'shared') === 'shared');
+      container.innerHTML = sharedGoals.length ? sharedGoals.map(g => {
+        const percent = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+        let scopeBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1" style="background:var(--g-pop);color:#111">' + emojiIcon('👥', 12) + ' Спільна</span>';
+        if (g.scope === 'p1') scopeBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-pink-100 text-pink-800">👩 ${p1}</span>`;
+        if (g.scope === 'p2') scopeBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800">👨 ${p2}</span>`;
+
+        const historyHtml = (g.history || []).length ? `
+          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
+            <span class="font-semibold text-slate-500">Останні внески:</span>
+            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(h.partner)} (${h.date}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border shadow-xs space-y-3.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                  <h4 class="font-bold text-sm sm:text-base">${esc(g.title)}</h4>
+                  ${scopeBadge}
+                </div>
+                <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)} ${curr} ${g.deadline ? `· До: ${g.deadline}` : ''}</p>
+              </div>
+              <span class="flex items-center"><button onclick="openEdit('goal', '${g.id}')" class="text-xs p-1" aria-label="Редагувати">✏️</button><button onclick="deleteGoal('${g.id}')" class="text-slate-400 hover:text-rose-500 text-xs p-1">✕</button></span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-700 h-3 rounded-full overflow-hidden">
+              <div class="bg-pink-500 h-full rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+              <span class="text-xs font-semibold text-pink-600">Прогрес: ${percent}%</span>
+              <div class="flex items-center gap-1.5">
+                <input type="number" min="1" id="gc-amt-${g.id}" placeholder="Сума" class="w-24 p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-xs">
+                <button onclick="contributeGoal('${g.id}', 'p1')" class="bg-pink-500 hover:bg-pink-600 text-white px-3 py-2.5 rounded-xl text-xs font-semibold transition shadow-sm inline-flex items-center gap-1.5">${mono('p1')}<span>${esc(getPartner1Name())}</span></button>
+                <button onclick="contributeGoal('${g.id}', 'p2')" class="bg-pink-500 hover:bg-pink-600 text-white px-3 py-2.5 rounded-xl text-xs font-semibold transition shadow-sm inline-flex items-center gap-1.5">${mono('p2')}<span>${esc(getPartner2Name())}</span></button>
+              </div>
+            </div>
+            ${goalPlanHtml(g)}${historyHtml}
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full text-center text-slate-400 text-sm py-6">Цілі відсутні</div>`;
+    }
+
+    // Внесок у спільну ціль списується з особистого бюджету того, хто вніс
+    function contributeGoal(id, k) {
+      const g = state.goals.find(x => x.id === id), inp = document.getElementById('gc-amt-' + id);
+      const amt = inp ? parseFloat(inp.value) : 0;
+      if (!g || !(amt > 0)) { showModal('Увага', 'Введіть суму внеску.'); return; }
+      // v6.28: з особистого списується лише те, що лягло в ціль
+      const add = g.target > 0 ? Math.min(amt, Math.max(0, g.target - g.current)) : amt;
+      if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return; }
+      g.current += add;
+      (g.history = g.history || []).push({ date: getTodayString(), partner: k, amount: add });
+      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_sg_' + Date.now(), owner: k, date: getTodayString(), title: 'Внесок у спільну ціль: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
+      saveToCloud(); renderAll();
+    }

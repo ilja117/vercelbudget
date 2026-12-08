@@ -91,3 +91,42 @@ html.g-motion #g-recent > .border-t, html.g-motion #expenses-mobile-list > * { t
 .g-side-dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 11px/1 Nunito, sans-serif; flex: none; }
 .g-side-bottom { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; }
 @media (prefers-reduced-motion: no-preference) { html.g-motion .g-side-a, html.g-motion .g-side-add { transition: background-color .15s, color .15s, transform .12s; } html.g-motion .g-side-add:active { transform: scale(.97); } }
+
+/* v6.47: «Скринька» (js/addons/box.js) */
+.g-box-card { cursor: pointer; }
+.g-box-ic { flex: none; display: grid; place-items: center; }
+.g-box-badge { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: var(--g-pop, #FFB8D1); color: var(--g-ink, #111); font: 800 13px/26px Rubik, Nunito, sans-serif; text-align: center; }
+.g-box-stage { display: flex; flex-direction: column; align-items: center; }
+.g-box-stage > .g-box-svg, .g-box-big { margin: 0 auto; display: block; }
+.g-box-stage button { align-self: stretch; }
+.g-box-prize { width: 100%; padding: 16px; border-radius: 20px; background: var(--g-soft, #fff4f8); color: var(--g-ink, #111); }
+.g-box-prize-t { font: 700 20px/1.25 Rubik, Nunito, sans-serif; margin-top: 4px; }
+.g-box-star { color: #C99400; }
+.g-box-tg { color: #9a93a3; }
+.g-box-on { color: #C99400; background: #FFF4CC; border-color: #E9C24A; }
+.g-box-time { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--g-ink, #111) 15%, transparent); overflow: hidden; margin-bottom: 8px; }
+.g-box-time > span { display: block; height: 100%; width: 100%; background: var(--g-ink, #111); border-radius: 99px; }
+.g-box-game { position: relative; width: 100%; height: 300px; border-radius: 20px; background: var(--g-soft, #fff4f8); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-box-mem { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; padding: 8px; }
+.g-box-tile { border-radius: 14px; background: var(--g-pop, #FFB8D1); color: transparent; display: grid; place-items: center; min-height: 44px; }
+.g-box-tile > span { visibility: hidden; display: grid; }
+.g-box-tile.is-open { background: #fff; color: var(--g-ink, #111); }
+.g-box-tile.is-open > span { visibility: visible; }
+.g-box-tile.is-found { opacity: .55; }
+.g-box-player { position: absolute; left: 0; bottom: 8px; width: 56px; height: 56px; background: var(--g-hero-mascot, none) center / contain no-repeat; }
+.g-box-coin, .g-box-rock { position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; will-change: transform; }
+.g-box-coin { background: #F5C542; box-shadow: inset 0 0 0 4px #E0A800, inset 0 0 0 7px #F5C542, inset 0 0 0 9px #E0A800; }
+.g-box-rock { background: #6E6672; border-radius: 45% 55% 50% 40%; box-shadow: inset -4px -4px 0 rgba(0,0,0,.2); }
+.g-box-target { position: absolute; width: 60px; height: 60px; display: grid; place-items: center; visibility: hidden; border-radius: 16px; }
+.g-box-scr { position: relative; margin: 0 auto; border-radius: 18px; overflow: hidden; touch-action: none; }
+.g-box-scr canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.g-box-scr-under { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--g-soft, #fff4f8); color: var(--g-ink, #111); }
+@media (prefers-reduced-motion: no-preference) {
+  html.g-motion .g-box-ready .g-box-lid { animation: g-box-wiggle 2.4s ease-in-out infinite; transform-origin: 32px 28px; }
+  html.g-motion .g-box-shake { animation: g-box-shake .9s ease-in-out; transform-origin: 50% 80%; }
+  html.g-motion .g-box-pop { animation: g-box-pop .45s cubic-bezier(.2,1.4,.4,1); }
+  html.g-motion .g-box-tile { transition: background-color .15s, opacity .2s; }
+}
+@keyframes g-box-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
+@keyframes g-box-shake { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg) scale(1.05); } 80% { transform: rotate(6deg) scale(1.1); } }
+@keyframes g-box-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }

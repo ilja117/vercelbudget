@@ -99,7 +99,7 @@ function loadLocalCache() {
     // v4.3: синхронізація окремих записів. Колекції зберігаються в базі за id, тож
     // одночасні правки двох партнерів не затирають одна одну, а змінюються лише потрібні шляхи.
     const DB_ROOT = 'shared_budget_data';
-    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions', 'shopping'];
+    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions', 'shopping', 'wishes', 'coupons'];
     const OWNER_COLL = ['personalGoals', 'personalFixed'];
     const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
     const DEFAULT_PCATS = { p1: ['Хобі', 'Косметика/Догляд', 'Книги', 'Одежа'], p2: ['Ґаджети', 'Авто/Спорт', 'Ігри/Підписки', 'Одежа'] };

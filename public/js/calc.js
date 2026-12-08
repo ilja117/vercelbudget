@@ -398,3 +398,33 @@ function goalEta(g, today) {
   return { pace, months, eta, late, need };
 }
 
+
+// --- v6.47: «Скринька» ---
+// Тиждень пн–нд без перевитрати жодного ліміту спільних категорій: перевірка на неділю і,
+// якщо бюджетний місяць змінився всередині тижня, ще на останній день старого місяця.
+function weekWithinLimits(st, monday) {
+  const lim = (st.settings || {}).categoryLimits || {}, cats = Object.keys(lim).filter(c => Number(lim[c]) > 0);
+  if (!cats.length) return false;
+  const sun = addDays(monday, 6), checks = [sun], r = curBudgetMonth(sun);
+  if (r.from > monday) checks.push(addDays(r.from, -1));
+  return checks.every(d => {
+    const m = curBudgetMonth(d), sp = limitSpentMap((st.expenses || []).filter(e => e.date >= m.from && e.date <= d));
+    return cats.every(c => (sp[c] || 0) <= Number(lim[c]));
+  });
+}
+
+// Золоті скриньки, що належать: за два останні завершені тижні в межах лімітів (обом) і за досягнуті цілі
+// (спільна — обом, особиста — власнику). start — день, коли «Скриньку» ввімкнули: тиждень, що закінчився
+// не раніше ніж за 7 днів до нього, ще рахується. id скриньки однаковий на обох телефонах — дублів не буде.
+function boxGoldDue(st, today, start) {
+  const out = [], t = parseLocalDate(today), mon = addDays(today, -((t.getDay() + 6) % 7));
+  [7, 14].forEach(back => {
+    const m = addDays(mon, -back);
+    if (addDays(m, 6) >= addDays(start, -7) && weekWithinLimits(st, m)) ['p1', 'p2'].forEach(k => out.push({ to: k, src: 'w' + m }));
+  });
+  (st.goals || []).forEach(g => {
+    if (!/^\d{4}-\d\d-\d\d$/.test(g.reachedAt || '') || g.reachedAt < start) return;
+    (g.scope === 'p1' || g.scope === 'p2' ? [g.scope] : ['p1', 'p2']).forEach(k => out.push({ to: k, src: 'g' + g.id }));
+  });
+  return out.map(x => Object.assign(x, { id: 'bx-' + x.to + '-' + String(x.src).replace(/[.#$\/\[\]]/g, '_') }));
+}

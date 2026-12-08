@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.42.1</title>
+  <title>UsBudget — Спільний бюджет пари · v6.43</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1667,7 +1667,7 @@ const snapshotFlat = st => clone(flattenState(st));
     }
 
     // Скільки кожен фактично заплатив за спільне від дати старту. Витрати зі своєї картки рахуються на того, хто платив.
-    // Витрати зі спільної картки (і особисте, куплене з неї) лягають на обох у пропорції їхніх внесків на картку
+    // Витрати зі спільної картки (і особисте, куплене з неї) лягають на того, чиї внески лежали на картці в момент покупки
     // (гроші, що були на старті, — за частками). Гроші, що ще лежать на картці, боргу не створюють.
     // Далі: мінус особисте з картки, плюс прямі перекази між партнерами
     // v6.20: особисте, оплачене партнером зі своїх, — як позика: рахується як переказ від платника власнику
@@ -1680,18 +1680,26 @@ const snapshotFlat = st => clone(flattenState(st));
       if ((payer === 'p1' || payer === 'p2') && payer !== owner) return Object.assign(rec, { owner, fromCard: false, paidBy: payer, title: rec.title + ' (оплата: ' + nameOf(payer) + ')' });
       return Object.assign(rec, { owner, fromCard: false });
     }
+    // v6.43: витрату зі спільної картки ділимо за тим, чиї гроші лежали на картці в момент покупки (по черзі за датою).
+    // Новий внесок не змінює, хто заплатив за минулі покупки, — тож сам внесок борг не змінює.
     function v4Balance(st) {
-      const inRange = v4Includer(st), set = st.settings || {};
+      const inRange = v4Includer(st), set = st.settings || {}, S = set.modelStart || '';
       const pct1 = clampPct(set.p1Pct) / 100, pct = { p1: pct1, p2: 1 - pct1 };
-      const c = { p1: 0, p2: 0 }, own = { p1: 0, p2: 0 }, pers = { p1: 0, p2: 0 };
-      let cardShared = 0;
-      (st.contributions || []).filter(inRange).forEach(x => { if (x.from in c) c[x.from] += x.amount; });
-      (st.expenses || []).filter(inRange).forEach(e => { if (e.payer in own) own[e.payer] += e.amount; else if (e.payer === 'card') cardShared += e.amount; });
-      (st.personalExpenses || []).filter(inRange).forEach(e => { if (e.fromCard && e.owner in pers) pers[e.owner] += e.amount; });
-      const start = Math.max(0, Number(set.cardStart) || 0);
-      const f = { p1: c.p1 + pct.p1 * start, p2: c.p2 + pct.p2 * start }, F = f.p1 + f.p2;
-      const out = cardShared + pers.p1 + pers.p2, put = {};
-      ['p1', 'p2'].forEach(k => { put[k] = own[k] + out * (F > 0 ? f[k] / F : pct[k]) - pers[k]; });
+      const put = { p1: 0, p2: 0 }, start = Math.max(0, Number(set.cardStart) || 0);
+      const pool = { p1: pct.p1 * start, p2: pct.p2 * start };
+      const dOf = x => ((x.date || '') < S && (x.paidOn || '') >= S ? x.paidOn : (x.date || ''));
+      const ev = [];
+      (st.contributions || []).filter(inRange).forEach(x => { if (x.from in pool) ev.push({ d: dOf(x), o: 0, add: x.from, a: x.amount }); });
+      (st.expenses || []).filter(inRange).forEach(e => { if (e.payer in put) put[e.payer] += e.amount; else if (e.payer === 'card') ev.push({ d: dOf(e), o: 1, a: e.amount }); });
+      (st.personalExpenses || []).filter(inRange).forEach(e => { if (e.fromCard && e.owner in put) ev.push({ d: dOf(e), o: 1, a: e.amount, owner: e.owner }); });
+      ev.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.o - y.o);
+      ev.forEach(x => {
+        const a = Number(x.a) || 0;
+        if (x.add) { pool[x.add] += a; return; }
+        const pos = { p1: Math.max(0, pool.p1), p2: Math.max(0, pool.p2) }, P = pos.p1 + pos.p2, cov = Math.min(a, P);
+        ['p1', 'p2'].forEach(k => { const sh = (P > 0 ? cov * pos[k] / P : 0) + (a - cov) * pct[k]; pool[k] -= sh; put[k] += sh; });
+        if (x.owner) put[x.owner] -= a;
+      });
       (st.settlements || []).concat(v4Lent(st)).filter(inRange).forEach(t => { if (t.from in put) put[t.from] += t.amount; if (t.to in put) put[t.to] -= t.amount; });
       const T = put.p1 + put.p2;
       return { put, T, pct1, diff1: put.p1 - pct1 * T };
@@ -6251,7 +6259,7 @@ const snapshotFlat = st => clone(flattenState(st));
           body = names.map(k => row('Заплачено: ' + nameOf(k), fmtMoney(b.put[k])) + sub('Частка ' + Math.round(pct(k) * 100) + '%', fmtMoney(b.T * pct(k)))).join('')
             + names.map(k => { const v = sumOf(v4Lent(state).filter(v4Includer(state)).filter(t => t.from === k)); return v ? row('Особисте за партнера: ' + nameOf(k) + ' → ' + nameOf(k === 'p1' ? 'p2' : 'p1'), fmtMoney(v)) : ''; }).join('')
             + row(s.debtor ? 'Борг' : 'Результат', s.debtor ? nameOf(s.debtor) + ' → ' + nameOf(s.creditor) + ' · ' + fmtMoney(s.toPartner) : 'Боргу немає', 'text-base');
-          note = 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за внесками на неї), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.';
+          note = 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за тим, чиї внески були на картці в момент покупки), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.';
         } else return;
         const m = modal(`<h3>${title}</h3><div>${body}</div><p class="text-xs text-slate-500">${note}</p><button type="button" id="why-close" class="w-full py-3 rounded-xl border text-sm font-medium">Зрозуміло</button>`);
         m.querySelector('#why-close').onclick = closeEdit;

@@ -62,3 +62,21 @@ test('особисте, оплачене партнером зі своїх, —
   assert.equal(v4Settle(v4Balance(base({ personalExpenses: [pe('p1', 'p1', 500)] }))).debtor, null);
   assert.equal(v4Settle(v4Balance(base({ personalExpenses: [pe('p2', 'p1', 300)], settlements: [{ date: '2026-02-04', from: 'p2', to: 'p1', amount: 300 }] }))).debtor, null);
 });
+
+test('v6.43: новий внесок після покупок борг не змінює', () => {
+  const st = base({ settings: { modelStart: '2026-01-01', p1Pct: 60, cardStart: 0 },
+    contributions: [{ date: '2026-02-01', from: 'p1', amount: 600 }, { date: '2026-02-01', from: 'p2', amount: 400 }],
+    expenses: [{ date: '2026-02-05', payer: 'card', amount: 1000 }, { date: '2026-02-06', payer: 'p1', amount: 500 }] });
+  const before = v4Settle(v4Balance(st));
+  st.contributions.push({ date: '2026-03-08', from: 'p1', amount: 27810 });
+  assert.deepEqual(v4Settle(v4Balance(st)), before);
+  st.contributions.push({ date: '2026-03-09', from: 'p2', amount: 5000 });
+  assert.deepEqual(v4Settle(v4Balance(st)), before);
+});
+
+test('v6.43: покупка ділиться за тим, чиї гроші були на картці тоді', () => {
+  // p1 поклав 1000, витратили 1000 — заплатив p1; потім p2 поклав 1000, витратили 1000 — заплатив p2
+  const st = base({ contributions: [{ date: '2026-02-01', from: 'p1', amount: 1000 }, { date: '2026-02-10', from: 'p2', amount: 1000 }],
+    expenses: [{ date: '2026-02-02', payer: 'card', amount: 1000 }, { date: '2026-02-11', payer: 'card', amount: 1000 }] });
+  assert.equal(v4Settle(v4Balance(st)).debtor, null);
+});

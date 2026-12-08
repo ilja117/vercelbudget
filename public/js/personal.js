@@ -168,7 +168,6 @@
       const curr = getCurrency();
       const f = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + curr;
       const periodExpenses = filterByPeriod(state.expenses);
-      const totalExp = sumBy(periodExpenses, e => e.amount);
       const { periodKey } = getPeriodRange();
       const rowCls = 'border-b border-slate-100 dark:border-slate-800/60';
       const emptyExp = '<p class="text-center text-slate-500 text-xs py-4">Витрат за цей період немає. Додати: «+» → «Витратили гроші» → «Особисте».</p>';

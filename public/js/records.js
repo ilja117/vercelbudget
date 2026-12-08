@@ -6,7 +6,6 @@
     function pNorm(v) { return v === 'Партнер 1' ? getPartner1Name() : v === 'Партнер 2' ? getPartner2Name() : v; }
     function optList(list, cur) { const l = list.slice(); if (cur && l.indexOf(cur) < 0) l.push(cur); return l.map(v => [v, v]); }
     const partnerOpts = cur => optList([getPartner1Name(), getPartner2Name()], pNorm(cur));
-    const splitOpts = () => ['50-50', 'proportional', '100-p1', '100-p2'].map(v => [v, getSplitName(v)]);
     const catOpts = cur => optList(state.settings.categories || [], cur);
     const pcatOpts = (k, cur) => optList(((state.personalCategories || {})[k] || []).concat(['Передплати', 'Скарбничка']), cur);
 
@@ -16,23 +15,8 @@
         { k: 'partner', l: 'Хто отримав', t: 'select', o: partnerOpts(r.partner), v: pNorm(r.partner) },
         { k: 'source', l: 'Джерело', t: 'text' },
         { k: 'amount', l: 'Сума', t: 'number' }] },
-      expense: { t: 'Редагувати витрату', coll: () => state.expenses, f: r => [
-        { k: 'date', l: 'Дата', t: 'date' },
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' },
-        { k: 'category', l: 'Категорія', t: 'select', o: catOpts(r.category) },
-        { k: 'payer', l: 'Платник', t: 'select', o: partnerOpts(r.payer), v: pNorm(r.payer) },
-        { k: 'split', l: 'Правило розподілу', t: 'select', o: splitOpts() }] },
-      fixed: { t: 'Редагувати регулярний платіж', coll: () => state.fixedExpenses, f: r => [
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' },
-        { k: 'frequency', l: 'Частота', t: 'select', o: Object.keys(FREQ).map(v => [v, FREQ[v]]) },
-        { k: 'type', l: 'Тип', t: 'select', o: [['expense', '📉 Витрата'], ['savings', '💎 Накопичення'], ['debt', '💳 Борг / Кредит']] },
-        { k: 'category', l: 'Категорія', t: 'select', o: catOpts(r.category) },
-        { k: 'endDate', l: 'Діє до (необов’язково)', t: 'date', opt: true }
-      ].concat(r.scope === 'shared' ? [
-        { k: 'payer', l: 'Платить', t: 'select', o: partnerOpts(r.payer), v: pNorm(r.payer) },
-        { k: 'split', l: 'Правило розподілу', t: 'select', o: splitOpts() }] : []) },
+      expense: { t: 'Редагувати витрату', coll: () => state.expenses },   // поля (f) — у головному скрипті ("редагування: платник із картки")
+      fixed: { t: 'Редагувати регулярний платіж', coll: () => state.fixedExpenses },   // поля (f) — у js/recurring.js
       goal: { t: 'Редагувати ціль', coll: () => state.goals, f: r => [
         { k: 'title', l: 'Назва', t: 'text' },
         { k: 'target', l: 'Сума цілі', t: 'number' },

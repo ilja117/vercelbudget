@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.43.1</title>
+  <title>UsBudget — Спільний бюджет пари · v6.43.2</title>
 
   <!-- Chart.js для інтерактивних графіків -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -85,6 +85,9 @@
     html.g-seasons[data-moment="flag"] { --g-page: #EEF2F7; --g-shell: #FFD500; --g-pop: #FFD500; --g-nav: #0057B7; --g-nav-text: #F2F2EE; --g-month: #0057B7; }
     html.g-seasons[data-moment="halloween"] { --g-page: #F3EFF6; --g-shell: #FF8C2B; --g-pop: #FF8C2B; --g-nav: #3D2A5C; --g-nav-text: #F2F2EE; --g-month: #3D2A5C; }
     html.g-seasons[data-moment="party"] { --g-page: #FBF4E6; --g-shell: #FFE066; --g-pop: #FFE066; --g-nav: #B83A0C; --g-nav-text: #F2F2EE; --g-month: #B83A0C; }
+    /* v6.43.2: світла обвідка символу на монетці в темному режимі */
+    .g-sym-halo { display: none; }
+    html.dark .g-sym-halo { display: inline; color: #FFF3D6; }
     html.dark, html.dark.g-seasons[data-season], html.dark.g-seasons[data-moment] {
       color-scheme: dark;
       --g-page: #121315; --g-card: #1C1D21; --g-soft: #25262B; --g-line: #34363C;
@@ -614,6 +617,7 @@
       // Монетка-талісман місяців: личко й символ місяця на «капелюшку»
       function coinSvg(sym, size, col) {
         return '<svg class="g-mascot" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="20" fill="#FFD43B" stroke="#E0A800" stroke-width="3"/><circle cx="24" cy="25" r="14.5" fill="none" stroke="#E0A800" stroke-width="1.5" stroke-dasharray="2 3" opacity=".7"/><ellipse cx="18" cy="23" rx="2.2" ry="3" fill="#2A1E17"/><ellipse cx="30" cy="23" rx="2.2" ry="3" fill="#2A1E17"/><circle cx="13.5" cy="29" r="3" fill="#FF7A66" opacity=".55"/><circle cx="34.5" cy="29" r="3" fill="#FF7A66" opacity=".55"/><path d="M20 30q4 4.5 8 0" stroke="#2A1E17" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M13 14a14 14 0 0 1 9-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>'
+          + (sym ? '<svg x="29" y="-2" width="20" height="20" viewBox="0 0 24 24" class="g-sym-halo" aria-hidden="true"><g stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + (SYM[sym] || '') + '</g></svg>' : '')
           + '<svg x="29" y="-2" width="20" height="20" viewBox="0 0 24 24" style="color:' + (col || 'var(--g-nav)') + '">' + (SYM[sym] || '') + '</svg></svg>';
       }
       var PUFFS = [[1, 18, 52, 0], [88, 8, 42, -1.4], [90, 40, 56, -2.6], [2, 52, 40, -.8], [86, 74, 48, -2], [5, 86, 44, -3.2]];

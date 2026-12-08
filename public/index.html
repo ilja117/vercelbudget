@@ -13,10 +13,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.43.3</title>
+  <title>UsBudget — Спільний бюджет пари · v6.43.4</title>
 
-  <!-- Chart.js для інтерактивних графіків -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
+  <script>window.loadChart = function () {
+    if (window.Chart || window.__chartLoading) return; window.__chartLoading = true;
+    var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'; s.async = true;
+    s.onload = function () { try { window.installChartTheme && window.installChartTheme(); } catch (e) {} try { renderAll(); } catch (e) {} };
+    s.onerror = function () { window.__chartLoading = false; };
+    document.head.appendChild(s);
+  };</script>
 
   <!-- Firebase SDKs (v9 Compat) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -1407,7 +1413,7 @@
     state.incomes = []; state.expenses = []; state.goals = []; state.contributions = [];
 
     let currentPeriod = { type: 'month', offset: 0 };
-    let activeTabId = 'dashboard';
+    let activeTabId = 'dashboard', persDrawn = false;
     const personalCharts = {};
 
     function getTodayString() { return toLocalISO(new Date()); }
@@ -1425,7 +1431,15 @@
       currentPeriod.offset = 0; updatePeriodUI(); renderAll();
     }
 
+    // v6.43.4: та сама відповідь для того самого дня й налаштувань — без повторного форматування дат (сотні викликів за перемальовування)
+    let periodMemo = null;
     function getPeriodRange() {
+      const k = currentPeriod.type + '|' + currentPeriod.offset + '|' + monthStartDay() + '|' + new Date().toDateString() + '|' + APP_LOCALE;
+      if (!periodMemo || periodMemo.k !== k) periodMemo = { k, r: getPeriodRangeRaw() };
+      const r = periodMemo.r;
+      return { start: new Date(r.start), end: new Date(r.end), label: r.label, periodKey: r.periodKey };
+    }
+    function getPeriodRangeRaw() {
       const now = new Date();
       let start, end, label, periodKey;
 
@@ -3190,7 +3204,8 @@ const snapshotFlat = st => clone(flattenState(st));
       document.getElementById('kpi-savings-rate').innerText = savingsRate + '%';
 
       calculateSettlement(totalIncome, curr, periodIncomes, periodExpenses);
-      renderPersonalTabs();
+      // v6.43.4: сторінки партнерів малюємо, лише коли їх видно (switchTab малює при відкритті)
+      if (!persDrawn || activeTabId === 'p1' || activeTabId === 'p2') { persDrawn = true; renderPersonalTabs(); }
       updatePrivacyStatus();
       renderFixedExpenses();
       renderDashboardLimits();
@@ -3368,6 +3383,7 @@ const snapshotFlat = st => clone(flattenState(st));
     function renderPersonalChart(k, entries) {
       const canvas = document.getElementById(`pp-${k}-chart`);
       if (!canvas || canvas.offsetParent === null) return;
+      if (typeof Chart === 'undefined') { loadChart(); return; }
       if (personalCharts[k]) personalCharts[k].destroy();
       const isDark = document.documentElement.classList.contains('dark');
       const curr = getCurrency(), has = entries.length > 0, total = entries.reduce((s, e) => s + e[1], 0);
@@ -5052,7 +5068,7 @@ const snapshotFlat = st => clone(flattenState(st));
       const n = Number((document.getElementById('an-range') || {}).value || 6), last = monthRange().key;
       const keys = monthKeys(last, n), rows = monthlySummary(state, keys), labels = keys.map(mLabel);
       const isDark = document.documentElement.classList.contains('dark'), tc = isDark ? '#A7A7A0' : '#5B5B55', col = usbChartColors();
-      const chart = (id, cfg) => { const c = document.getElementById(id); if (!c) return; if (anCharts[id]) anCharts[id].destroy(); anCharts[id] = new Chart(c.getContext('2d'), cfg); };
+      const chart = (id, cfg) => { const c = document.getElementById(id); if (!c) return; if (typeof Chart === 'undefined') { loadChart(); return; } if (anCharts[id]) anCharts[id].destroy(); anCharts[id] = new Chart(c.getContext('2d'), cfg); };
       const axes = { x: { ticks: { color: tc } }, y: { ticks: { color: tc } } };
       chart('an-trend', { type: 'bar', data: { labels, datasets: [
         { type: 'bar', label: 'Спільні витрати', data: rows.map(r => r.shared), backgroundColor: col[0], borderRadius: 8 },
@@ -5109,6 +5125,7 @@ const snapshotFlat = st => clone(flattenState(st));
         + card(`Дрібні витрати (до ${fmtMoney(300)})`, small.length ? small.map(r => line(esc(r.c), fmtMoney(r.sum), `${r.n} ${timesWord(r.n)} · у середньому ${fmtMoney(r.avg)}`)).join('') : '<p class="text-xs text-slate-500">Дрібних покупок (5 і більше в одній категорії) цього місяця немає.</p>');
       const yk = monthKeys(key, 12), cb = catsByMonth(state, yk, 5), col = usbChartColors(), isDark = document.documentElement.classList.contains('dark'), tc = isDark ? '#A7A7A0' : '#5B5B55';
       const c = document.getElementById('an-cats');
+      if (c && typeof Chart === 'undefined') loadChart();
       if (c && typeof Chart !== 'undefined') {
         if (anCharts['an-cats']) anCharts['an-cats'].destroy();
         const sets = cb.cats.map((cat, i) => ({ label: cat, data: cb.data[i], backgroundColor: col[i % col.length], borderRadius: 4 }));
@@ -5306,13 +5323,14 @@ const snapshotFlat = st => clone(flattenState(st));
       o.animation = document.documentElement.classList.contains('g-motion') ? Object.assign({ duration: 650, easing: 'easeOutQuart' }, o.animation) : false;
       return cfg;
     }
-    (function installChartTheme() {
+    window.installChartTheme = function installChartTheme() {
       if (!window.Chart || window.Chart.__gThemed) return;
       const Orig = window.Chart;
       try { Orig.defaults.font.family = "'Nunito', system-ui, sans-serif"; } catch (e) {}
       window.Chart = new Proxy(Orig, { construct(T, args) { try { if (args[1]) themeChartConfig(args[1]); } catch (e) {} return Reflect.construct(T, args); } });
       try { Orig.__gThemed = true; } catch (e) {}
-    })();
+    };
+    installChartTheme();
 
 // ===== v4.4: застосунок на телефоні, сповіщення, швидка витрата =====
     const VAPID_PUBLIC = 'BKfbqv_fSHF9c564TnrmloeYtLJf7Cp4W9BKo2CP0G1Wo_SPqVlj3zWFi_lIBoDul1cBEI2VLYid2D-Ok4b540k';

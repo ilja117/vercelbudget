@@ -12,6 +12,7 @@ import json,re,sys
 O=sys.argv[1]
 s=open(O+'/index.html',encoding='utf-8').read()
 s=re.sub(r'<script src="https://cdn.jsdelivr.net/npm/chart.js@[^"]+"></script>','<script src="chart.umd.js"></script>',s)
+s=s.replace('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js','chart.umd.js')
 s=s.replace('<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>','<script src="fakefb.js"></script>')
 s=re.sub(r'<script src="https://www.gstatic.com/firebasejs/[^"]+"></script>','',s)
 s=re.sub(r'https://fonts.googleapis.com/css2\?[^"\']+','fonts.css',s)

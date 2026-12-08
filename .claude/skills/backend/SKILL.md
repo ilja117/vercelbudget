@@ -15,10 +15,10 @@ description: Робота з бекендом UsBudget — функції Vercel
 - Cron — у `vercel.json` (06:00 UTC, `api/reminders.js`, захист `CRON_SECRET`).
 
 ## База Firebase
-- Безпеку без прямого прохання не змінювати: `AUTH_REQUIRED = true`, `database.rules.json` — лише `members`. Нова гілка бази → своє правило з `members` у `database.rules.json` і нагадати користувачу опублікувати правила (Firebase Console → Rules), бо вони не деплояться самі.
+- Безпеку без прямого прохання не змінювати: `AUTH_REQUIRED = true` (`public/js/sync.js`), `database.rules.json` — лише `members`. Нова гілка бази → своє правило з `members` у `database.rules.json` і нагадати користувачу опублікувати правила (Firebase Console → Rules), бо вони не деплояться самі.
 - Зміна будь-чого під `shared_budget_data` будить слухача всієї бази, і `fromRemote` затирає незбережений `state` → спершу `saveToCloud()`, потім інші записи.
 - `db` існує до входу: слухачі й запити — лише після `onAuthStateChanged` з користувачем, інакше відмова і слухач гасне назавжди.
-- Ключі кодуються `encKey/decKey`; зміни — `flattenState` + `diffFlat` → `saveToCloud`.
+- Ключі кодуються `encKey/decKey`; зміни — `flattenState` + `diffFlat` → `saveToCloud` (усе в `public/js/sync.js`, v6.44.2).
 - Підрахунки (борг, «Можна ще витратити», картка) — формули в `CLAUDE.md`; тест `tests/balance.test.mjs`.
 
 ## Сповіщення

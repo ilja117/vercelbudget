@@ -33,7 +33,7 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 ## 3. Дані (Firebase `shared_budget_data`)
 Масиви-колекції (`COLL`): `incomes, expenses, fixedExpenses, goals, personalIncomes, personalExpenses, settlements, contributions`.
 По власниках (`OWNER_COLL`): `personalGoals, personalFixed`. Об'єкти (`BLOB_OWNER`): `personalCategories, personalCategoryLimits, personalModes`. Окремо: `settings` (там `inboxKeys{p1,p2}`, `modelStart`, `monthStartDay`, `personalRange`, `importRules`, `showPersonalRec`, імена/кольори партнерів), `inbox/<id>` — з v6.15 у корені бази, поза `shared_budget_data` (платежі з телефона), `backups/<id>` + `backup_meta/<id>` (копії), `push_subs`, `members/<uid>=true`.
-Клієнт: `state` (≈1374), `fromRemote` ↔ `toTree`, зміни — `flattenState` + `diffFlat` → `saveToCloud` (≈2261). Ключі Firebase кодуються `encKey/decKey`. Локальний кеш `usbudget_state`.
+Клієнт (v6.44.2 — усе в `public/js/sync.js`): `state`, `fromRemote` ↔ `toTree`, зміни — `flattenState` + `diffFlat` → `saveToCloud`, старт — `initAuthGate` → `initSync` (виклик — у головному скрипті після завантаження). Ключі Firebase кодуються `encKey/decKey`. Локальний кеш `usbudget_state`.
 Записи мають `id`, `date`, `amount`; витрата: `title, category, payer, split, scope` (`shared|p1|p2`), `bank` (захист від дублів імпорту: `inbox:<id>` або id із виписки).
 
 ## 4. Скрипти в index.html (порядок = шари)
@@ -64,7 +64,7 @@ PWA «бюджет для двох» (пара). Один файл `public/index
 `FIREBASE_SERVICE_ACCOUNT` (JSON), `FIREBASE_DB_URL`, `FIREBASE_API_KEY`, `REQUIRE_AUTH`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT`, `CRON_SECRET`. Публічний VAPID у `index.html` (`VAPID_PUBLIC`) — пара з приватним. Змінні діють після Redeploy.
 
 ## 7. Потоки
-- **Вхід:** `AUTH_REQUIRED=true`, Firebase Auth e-mail/пароль → `members/<uid>`.
+- **Вхід:** `AUTH_REQUIRED=true` (`public/js/sync.js`), Firebase Auth e-mail/пароль → `members/<uid>`.
 - **Платіж з телефона:** MacroDroid/Shortcuts → `api/inbox` → `normalize` (суму, магазин; зарахування → `kind:'in'`; промокоди, коди, баланс — ігнор) → `inbox/<id>` з `who` за ключем → картка «Нові з картки» власника → «Додати» (витрата) / «Додати як дохід» / «Пропустити».
 - **Нічний cron:** `api/reminders` → push (`messageFor`) + `makeBackup`.
 - **Копія/відновлення:** локальні (`pushBackup`, `restoreBackup`, `protectLocked`) і серверні (`srvBk*`); відновлення зберігає PIN-секції й `inboxKeys`.

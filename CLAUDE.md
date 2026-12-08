@@ -2,7 +2,7 @@
 
 ## Правила
 - Перед злиттям у `main` або пушем поза робочою гілкою — спитати користувача «так/ні» з коротким списком змін. Питання з варіантами (так/ні, вибір) — кнопками через `AskUserQuestion`, а не текстом.
-- Безпеку бази без прямого прохання не змінювати. Вхід увімкнено (v6.6): `AUTH_REQUIRED = true` у `public/index.html`, база тільки для `members` (`database.rules.json`), кроки в README. Вимикати лише за прямим проханням.
+- Безпеку бази без прямого прохання не змінювати. Вхід увімкнено (v6.6): `AUTH_REQUIRED = true` у `public/js/sync.js` (до v6.44.2 — в index.html), база тільки для `members` (`database.rules.json`), кроки в README. Вимикати лише за прямим проханням.
 - Відповідати українською, коротко.
 - Після громіздких змін (злиття в `main`, великий етап роботи) — спитати, чи зробити `/compact`; команду набирає користувач.
 - Перед плануванням задачі: `git fetch -q origin && git log --oneline HEAD..origin/main` (і `..origin/<робоча гілка>`). Є нове — спершу влити в робочу гілку, переглянути `git diff --stat`, і лише тоді планувати.
@@ -18,6 +18,7 @@
   `confirmResetToDemo` у застосунку не викликається, але потрібна `tools/preview/fakefb.js` — не видаляти.
 - Стилі (v6.44) — `public/css/`: `app.css` (база, токени `--g-*`, сезонні палітри), `themes.css` (рожеві теми, «Глина»), `addons.css` (доповнення, після `tw.css`). Підключені з `?v=<версія>` і перелічені в `SHELL` у `sw.js` — при релізі піднімати `?v=` разом із версією (стежить `tests/css.test.mjs`). Розділення на файли — `docs/SPLIT_PLAN.md`.
 - Підрахунки (v6.44.1) — `public/js/calc.js`, звичайний скрипт перед головним: борг і картка (`v4Balance`, `v4Card`, `v4CardUntil`, `v4Settle`, `v4Includer`, `cardDateOf`), гроші на день (`dailyPlan`), регулярні (`fxOccurrences`, `paidKeyFor`…), дати (`toLocalISO`, `parseLocalDate`, `addDays`, `monthKeyOf`), розбір місяця, цілі, аналітика, ліміти (`limitSpentMap`, `outsideOf`), швидкий запис. Беруть `state`/`monthStartDay` з головного скрипта під час виклику. Тести завантажують цей самий файл (`tests/calc.mjs`). Нова чиста функція підрахунку — сюди.
+- Дані й синхронізація (v6.44.2) — `public/js/sync.js`, після `calc.js`, перед головним: `firebaseConfig`, `db`, `defaultSettings`, `state`, `loadLocalCache`, `flattenState`/`diffFlat`/`fromRemote`/`applyFlatToState`, офлайн-зміни (`usbudget_base`, `safePending`), `initSync`, вхід (`AUTH_REQUIRED`, `initAuthGate`, `authSignIn`…), `saveToCloud`, сповіщення партнеру. Міграції, копії й вікна — у головному. Перевірка змін тут — `sync.cjs` + `inbox-accept.cjs`.
 - `public/i18n.js` — англійська поверх сторінки: словник `D` + шаблони `P`. Новий текст інтерфейсу → додати переклад.
 - Стилі Tailwind (v6.15.1) — готовий файл `public/tw.css`, не CDN: після нових класів у index.html — `npm run css` (інакше `npm test` впаде).
 - `public/sw.js` — офлайн-кеш. При кожному релізі піднімати версію в `CACHE` і в `<title>` index.html.

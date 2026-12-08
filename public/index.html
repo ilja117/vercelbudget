@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.45.1</title>
+  <title>UsBudget — Спільний бюджет пари · v6.45.2</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -30,17 +30,17 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=6.45.1">
+  <link rel="stylesheet" href="css/app.css?v=6.45.2">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=6.45.1">
-  <script src="js/themes.js?v=6.45.1"></script>
+  <link rel="stylesheet" href="css/themes.css?v=6.45.2">
+  <script src="js/themes.js?v=6.45.2"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=6.45.1">
+  <link rel="stylesheet" href="css/addons.css?v=6.45.2">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -620,8 +620,8 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=6.45.1"></script>
-  <script src="js/sync.js?v=6.45.1"></script>
+  <script src="js/calc.js?v=6.45.2"></script>
+  <script src="js/sync.js?v=6.45.2"></script>
   <script>
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
@@ -2400,193 +2400,9 @@
       host.insertAdjacentHTML('afterend', '<div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Платить (для спільних)</label><select id="fx-payer" class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></select></div>');
     }
 
-    // --- v4.3: редагування записів, пошук і фільтри, єдина модель цілей ---
-    const migrateGoals = () => migrateGoalsIn(state);
-
-    function pNorm(v) { return v === 'Партнер 1' ? getPartner1Name() : v === 'Партнер 2' ? getPartner2Name() : v; }
-    function optList(list, cur) { const l = list.slice(); if (cur && l.indexOf(cur) < 0) l.push(cur); return l.map(v => [v, v]); }
-    const partnerOpts = cur => optList([getPartner1Name(), getPartner2Name()], pNorm(cur));
-    const splitOpts = () => ['50-50', 'proportional', '100-p1', '100-p2'].map(v => [v, getSplitName(v)]);
-    const catOpts = cur => optList(state.settings.categories || [], cur);
-    const pcatOpts = (k, cur) => optList(((state.personalCategories || {})[k] || []).concat(['Передплати', 'Скарбничка']), cur);
-
-    const EDIT_KINDS = {
-      income: { t: 'Редагувати дохід', coll: () => state.incomes, f: r => [
-        { k: 'date', l: 'Дата', t: 'date' },
-        { k: 'partner', l: 'Хто отримав', t: 'select', o: partnerOpts(r.partner), v: pNorm(r.partner) },
-        { k: 'source', l: 'Джерело', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' }] },
-      expense: { t: 'Редагувати витрату', coll: () => state.expenses, f: r => [
-        { k: 'date', l: 'Дата', t: 'date' },
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' },
-        { k: 'category', l: 'Категорія', t: 'select', o: catOpts(r.category) },
-        { k: 'payer', l: 'Платник', t: 'select', o: partnerOpts(r.payer), v: pNorm(r.payer) },
-        { k: 'split', l: 'Правило розподілу', t: 'select', o: splitOpts() }] },
-      fixed: { t: 'Редагувати регулярний платіж', coll: () => state.fixedExpenses, f: r => [
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' },
-        { k: 'frequency', l: 'Частота', t: 'select', o: Object.keys(FREQ).map(v => [v, FREQ[v]]) },
-        { k: 'type', l: 'Тип', t: 'select', o: [['expense', '📉 Витрата'], ['savings', '💎 Накопичення'], ['debt', '💳 Борг / Кредит']] },
-        { k: 'category', l: 'Категорія', t: 'select', o: catOpts(r.category) },
-        { k: 'endDate', l: 'Діє до (необов’язково)', t: 'date', opt: true }
-      ].concat(r.scope === 'shared' ? [
-        { k: 'payer', l: 'Платить', t: 'select', o: partnerOpts(r.payer), v: pNorm(r.payer) },
-        { k: 'split', l: 'Правило розподілу', t: 'select', o: splitOpts() }] : []) },
-      goal: { t: 'Редагувати ціль', coll: () => state.goals, f: r => [
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'target', l: 'Сума цілі', t: 'number' },
-        { k: 'current', l: 'Накопичено', t: 'number', zero: true },
-        { k: 'deadline', l: 'Дедлайн (необов’язково)', t: 'date', opt: true }] },
-      pincome: { t: 'Редагувати особистий дохід', coll: () => state.personalIncomes, f: r => [
-        { k: 'date', l: 'Дата', t: 'date' },
-        { k: 'source', l: 'Джерело', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' }] },
-      pexpense: { t: 'Редагувати особисту витрату', coll: () => state.personalExpenses, f: r => [
-        { k: 'date', l: 'Дата', t: 'date' },
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' },
-        { k: 'category', l: 'Категорія', t: 'select', o: pcatOpts(r.owner, r.category) }] },
-      pfixed: { t: 'Редагувати передплату', coll: o => (state.personalFixed || {})[o], f: r => [
-        { k: 'title', l: 'Назва', t: 'text' },
-        { k: 'amount', l: 'Сума', t: 'number' }] }
-    };
-
-    function closeEdit() { const m = document.getElementById('edit-modal'); if (m) m.remove(); }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit(); });
-
-    function openEdit(kind, id, owner) {
-      const K = EDIT_KINDS[kind];
-      const rec = K && (K.coll(owner) || []).find(x => x.id === id);
-      if (!rec) return;
-      closeEdit();
-      const fields = K.f(rec);
-      const inp = 'w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm';
-      const lbl = 'block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300';
-      const fieldHtml = fl => {
-        const cur = fl.v !== undefined ? fl.v : (rec[fl.k] === undefined ? '' : rec[fl.k]);
-        if (fl.t === 'select') return `<select id="ed-${fl.k}" class="${inp}">${fl.o.map(o => `<option value="${esc(o[0])}"${o[0] === cur ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
-        if (fl.t === 'number') return `<input type="number" step="any" inputmode="decimal" id="ed-${fl.k}" value="${esc(cur)}" class="${inp}">`;
-        return `<input type="${fl.t}" id="ed-${fl.k}" value="${esc(cur)}" class="${inp}">`;
-      };
-      const m = document.createElement('div');
-      m.id = 'edit-modal';
-      m.className = 'fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/50';
-      m.innerHTML = `
-        <form novalidate class="bg-white dark:bg-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto">
-          <h3 class="text-lg font-bold">${esc(K.t)}</h3>
-          ${fields.map(fl => `<div><label class="${lbl}" for="ed-${fl.k}">${esc(fl.l)}</label>${fieldHtml(fl)}</div>`).join('')}
-          <p id="edit-err" class="text-xs text-rose-500 min-h-4"></p>
-          <div class="flex gap-2">
-            <button type="button" id="edit-cancel" class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
-            <button type="submit" class="flex-1 py-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold">Зберегти</button>
-          </div>
-        </form>`;
-      document.body.appendChild(m);
-      m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
-      m.querySelector('#edit-cancel').onclick = closeEdit;
-      m.querySelector('form').onsubmit = ev => {
-        ev.preventDefault();
-        const err = msg => { m.querySelector('#edit-err').textContent = msg; };
-        const out = {};
-        for (const fl of fields) {
-          const el = m.querySelector('#ed-' + fl.k);
-          let v = el.value;
-          if (fl.t === 'text') { v = v.trim(); if (!v && !fl.opt) return err('Заповніть поле «' + fl.l + '».'); }
-          if (fl.t === 'number') {
-            const n = Number(v);
-            if (v === '' || !isFinite(n) || n < 0 || n > 1e9 || (n === 0 && !fl.zero)) return err('Перевірте поле «' + fl.l + '».');
-            v = n;
-          }
-          if (fl.t === 'date') {
-            if (!v && !fl.opt) return err('Вкажіть дату.');
-            if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return err('Перевірте дату.');
-          }
-          out[fl.k] = v;
-        }
-        const before = clone(flattenState(state));
-        Object.assign(rec, out);
-        const after = flattenState(state), touched = {};
-        Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
-        closeEdit();
-        saveToCloud(); renderAll(); renderGoals(); renderFixedExpenses();
-        if (Object.keys(touched).length) showUndo(touched, 'Зміни збережено');
-      };
-      const first = m.querySelector('input,select');
-      if (first) first.focus();
-    }
-
-    // --- пошук, сортування та фільтри списків ---
-    const listFilters = {
-      incomes: { q: '', sort: 'new', who: '' },
-      expenses: { q: '', sort: 'new', cat: '', who: '' },
-      pexp: { p1: { q: '', sort: 'new', cat: '' }, p2: { q: '', sort: 'new', cat: '' } }
-    };
-    const isSlot = (n, k) => n === k || n === (k === 'p1' ? getPartner1Name() : getPartner2Name()) || n === (k === 'p1' ? 'Партнер 1' : 'Партнер 2');
-    const slotOf = n => isSlot(n, 'p1') ? 'p1' : isSlot(n, 'p2') ? 'p2' : '';
-    const applyListFilter = (f, arr) => filterList(f, arr, slotOf);
-
-    function makeToolbar(kind, slot) {
-      const f = slot ? listFilters[kind][slot] : listFilters[kind];
-      const el = document.createElement('div');
-      el.className = 'flex flex-wrap items-center gap-2 mb-3';
-      el.dataset.toolbar = kind + (slot ? ':' + slot : '');
-      const c = 'p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs min-h-[40px]';
-      el.innerHTML = `
-        <input type="search" data-k="q" placeholder="Пошук…" aria-label="Пошук у записах" class="${c} flex-1 min-w-[140px]">
-        <select data-k="sort" aria-label="Порядок" class="${c}"><option value="new">Новіші</option><option value="old">Старіші</option><option value="big">Сума ↓</option><option value="small">Сума ↑</option></select>
-        ${kind !== 'incomes' ? `<select data-k="cat" aria-label="Категорія" class="${c}"></select>` : ''}
-        ${slot ? '' : `<select data-k="who" aria-label="Хто платив" class="${c}"></select>`}
-        <span data-k="sum" class="w-full text-[11px] text-slate-500"></span>`;
-      let t = null;
-      el.addEventListener('input', e => {
-        const key = e.target.dataset && e.target.dataset.k;
-        if (!key || key === 'sum') return;
-        f[key] = e.target.value;
-        clearTimeout(t);
-        t = setTimeout(renderAll, e.target.type === 'search' ? 220 : 0);
-      });
-      return el;
-    }
-
-    function refreshToolbars() {
-      document.querySelectorAll('[data-toolbar]').forEach(el => {
-        const parts = el.dataset.toolbar.split(':'), kind = parts[0], slot = parts[1];
-        const f = slot ? listFilters[kind][slot] : listFilters[kind];
-        const q = el.querySelector('[data-k="q"]');
-        if (q.value !== f.q) q.value = f.q;
-        el.querySelector('[data-k="sort"]').value = f.sort;
-        const fill = (key, html) => {
-          const s = el.querySelector(`[data-k="${key}"]`);
-          if (!s) return;
-          s.innerHTML = html;
-          s.value = f[key] || '';
-          if (s.value !== (f[key] || '')) f[key] = '';
-        };
-        if (kind !== 'incomes') {
-          const cats = kind === 'pexp' ? (((state.personalCategories || {})[slot]) || []).concat(['Передплати', 'Скарбничка']) : (state.settings.categories || []);
-          fill('cat', '<option value="">Усі категорії</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''));
-        }
-        if (!slot) fill('who', `<option value="">${kind === 'incomes' ? 'Усі' : 'Усі платники'}</option><option value="p1">${esc(getPartner1Name())}</option><option value="p2">${esc(getPartner2Name())}</option>`);
-      });
-    }
-
-    function toolbarSummary(key, shown, all, curr) {
-      const el = document.querySelector(`[data-toolbar="${key}"] [data-k="sum"]`);
-      if (!el) return;
-      const sum = shown.reduce((s, x) => s + x.amount, 0);
-      el.textContent = `Показано ${shown.length} із ${all.length} · ${Math.round(sum).toLocaleString(APP_LOCALE)} ${curr}`;
-    }
-
-    // Єдина модель цілей: усі цілі в state.goals, особисті мають scope 'p1' або 'p2'
-    function unifyGoalForm() {
-      const sc = document.getElementById('goal-scope');
-      if (!sc) return;
-      sc.value = 'shared';
-      const host = sc.parentElement;
-      (host && host.querySelector('label') ? host : sc).classList.add('hidden');
-    }
-
+  </script>
+  <script src="js/records.js?v=6.45.2"></script>
+  <script>
 // ===== v4.3: модель внесків, спільна картка, накопичувальний баланс =====
     currentPeriod = { type: 'month', offset: 0 };   // тижневий перегляд прибрано
     const getPct1 = () => clampPct(state.settings.p1Pct);
@@ -3346,7 +3162,7 @@
     onRender(function () { renderAnalytics(); });
 
   </script>
-  <script src="js/home.js?v=6.45.1"></script>
+  <script src="js/home.js?v=6.45.2"></script>
   <script>
 // ===== v4.3.1: правки вигляду з телефона =====
     // Індикатор синхронізації: короткий статус, а не «перемикач»

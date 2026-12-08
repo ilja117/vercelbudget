@@ -1,6 +1,6 @@
 // UsBudget service worker: робота без інтернету та сповіщення
-const CACHE = 'usbudget-v6.45.6';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=6.45.6', './css/themes.css?v=6.45.6', './css/addons.css?v=6.45.6', './js/calc.js?v=6.45.6', './js/sync.js?v=6.45.6', './js/themes.js?v=6.45.6', './js/home.js?v=6.45.6', './js/records.js?v=6.45.6', './js/debts.js?v=6.45.6', './js/recurring.js?v=6.45.6', './js/goals.js?v=6.45.6', './js/analytics.js?v=6.45.6'];
+const CACHE = 'usbudget-v6.45.7';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './i18n.js', './tw.css', './css/app.css?v=6.45.7', './css/themes.css?v=6.45.7', './css/addons.css?v=6.45.7', './js/calc.js?v=6.45.7', './js/sync.js?v=6.45.7', './js/themes.js?v=6.45.7', './js/home.js?v=6.45.7', './js/records.js?v=6.45.7', './js/debts.js?v=6.45.7', './js/recurring.js?v=6.45.7', './js/goals.js?v=6.45.7', './js/analytics.js?v=6.45.7', './js/settings.js?v=6.45.7'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

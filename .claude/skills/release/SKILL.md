@@ -6,7 +6,7 @@ description: Випуск нової версії UsBudget і злиття в ma
 # Реліз
 
 1. Свіже: `git fetch -q origin && git log --oneline HEAD..origin/main`. Є нове → `git merge origin/main`, конфлікти зазвичай лише у версіях — брати наступну.
-2. Версія: поточна в `<title>` (`grep -n "<title>" public/index.html`) і `CACHE` у `public/sw.js`. Підняти однаково в обох і в усіх `?v=` (підключення `css/`, `js/` в index.html і `SHELL` у sw.js: `sed -i "s/?v=СТАРА/?v=НОВА/g" public/index.html public/sw.js`) (латка — Z, нова функція — Y).
+2. Версія: поточна в `<title>` (`grep -n "<title>" public/index.html`) і `CACHE` у `public/sw.js`. Підняти однаково в обох і в усіх `?v=` (підключення `css/`, `js/`, `js/addons/` в index.html і `SHELL` у sw.js: `sed -i "s/?v=СТАРА/?v=НОВА/g" public/index.html public/sw.js`) (латка — Z, нова функція — Y).
 3. Новий текст інтерфейсу → переклад у `public/i18n.js` (див. скіл `new-ui`).
 4. Нові класи Tailwind → `npm run css`.
 5. Перевірки (усе має пройти):

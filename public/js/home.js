@@ -105,28 +105,9 @@
     }
 
     // --- головний екран ---
-    const LOC = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
     const HERO_LABEL = { newyear: 'З Новим роком!', christmas: 'З Різдвом!', valentine: 'З Днем закоханих!', womens: 'З 8 Березня!', easter: 'Христос воскрес!', mother: 'З Днем матері!',
       vyshyvanka: 'З Днем вишиванки!', constitution: 'З Днем Конституції!', independence: 'З Днем Незалежності!', defenders: 'З Днем захисників і захисниць!', halloween: 'Щасливого Геловіну!',
       nicholas: 'З Днем святого Миколая!', anniversary: 'З річницею!', bday1: 'З днем народження!', bday2: 'З днем народження!' };
-    const SEASON_OF = { december: 'winter', january: 'winter', february: 'winter', march: 'spring', april: 'spring', may: 'spring', june: 'summer', july: 'summer', august: 'summer', september: 'autumn', october: 'autumn', november: 'autumn' };
-    const MOTIF_OF_MOMENT = { newyear: 'stars', christmas: 'stars', valentine: 'heart', mother: 'heart', womens: 'mimosa', easter: 'egg', vyshyvanka: 'stitch', flag: 'band', halloween: 'pumpkin', party: 'confetti' };
-    const POP = 'style="fill:var(--g-pop)"', WHITE = 'style="fill:#fff"';
-    const MOTIFS = {
-      base: `<circle cx="95" cy="55" r="40" ${POP}></circle><circle cx="58" cy="92" r="40" fill="none" stroke="#fff" stroke-width="6" opacity=".35"></circle>`,
-      winter: `<g stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".28"><path d="M75 10v130M18 42l114 66M18 108l114-66"></path><path d="M58 24l17 15 17-15M58 126l17-15 17 15"></path></g><circle cx="75" cy="75" r="10" ${POP}></circle>`,
-      spring: `<g opacity=".85"><circle cx="75" cy="45" r="26" ${POP}></circle><circle cx="105" cy="75" r="26" ${POP}></circle><circle cx="75" cy="105" r="26" ${POP}></circle><circle cx="45" cy="75" r="26" ${POP}></circle></g><circle cx="75" cy="75" r="15" ${WHITE} opacity=".7"></circle>`,
-      summer: `<circle cx="75" cy="75" r="30" ${POP}></circle><g stroke-width="8" stroke-linecap="round" opacity=".7" style="stroke:var(--g-pop)"><path d="M75 15v18M75 117v18M15 75h18M117 75h18M33 33l13 13M104 104l13 13M33 117l13-13M104 46l13-13"></path></g>`,
-      autumn: `<path d="M30 122C30 62 70 27 132 20c-5 62-40 102-102 102z" ${POP} opacity=".9"></path><path d="M32 120 106 46" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"></path>`,
-      stars: `<path d="M100 18l7 19 19 7-19 7-7 19-7-19-19-7 19-7z" ${POP}></path><path d="M48 66l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" ${POP} opacity=".8"></path><circle cx="112" cy="108" r="11" fill="none" stroke-width="4" style="stroke:var(--g-pop)"></circle>`,
-      heart: `<path d="M75 128C20 90 15 45 45 35c15-5 25 3 30 15 5-12 15-20 30-15 30 10 25 55-30 93z" ${POP}></path>`,
-      mimosa: `<g ${POP}><circle cx="70" cy="40" r="14"></circle><circle cx="98" cy="58" r="14"></circle><circle cx="74" cy="72" r="14"></circle><circle cx="104" cy="92" r="14"></circle><circle cx="78" cy="104" r="14"></circle></g>`,
-      egg: `<ellipse cx="80" cy="80" rx="40" ry="52" ${POP}></ellipse><path d="M42 72h76M44 94h72" stroke="#fff" stroke-width="5" opacity=".6"></path>`,
-      stitch: `<g ${POP}><path d="M75 15l25 25-25 25-25-25z"></path><path d="M75 80l25 25-25 25-25-25z" opacity=".75"></path><path d="M120 50l18 18-18 18-18-18z" opacity=".55"></path></g>`,
-      band: `<path d="M55 160 165 50v46L101 160z" ${POP}></path>`,
-      pumpkin: `<ellipse cx="80" cy="85" rx="44" ry="36" ${POP}></ellipse><path d="M80 50c0-12 6-18 14-20" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"></path>`,
-      confetti: `<g ${POP}><rect x="40" y="30" width="14" height="22" rx="3" transform="rotate(-20 47 41)"></rect><rect x="100" y="40" width="14" height="22" rx="3" transform="rotate(25 107 51)"></rect><circle cx="70" cy="95" r="9"></circle><circle cx="120" cy="100" r="7"></circle></g><circle cx="88" cy="62" r="6" ${WHITE} opacity=".7"></circle>`
-    };
 
     const fmtDay = iso => Number(iso.slice(8, 10)) + ' ' + MONTHS_SHORT[Number(iso.slice(5, 7)) - 1];
 

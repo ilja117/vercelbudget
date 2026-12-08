@@ -51,6 +51,7 @@
 `tools/preview/build.sh` (перший раз — `cd tools/preview && npm i`), сервер на :8766 (`cd tools/preview/out && setsid nohup python3 -m http.server 8766 &`), `node tools/preview/shot.cjs [tab…]`. Після правок `public/` перегляд перезбирати — інакше він показує старе.
 - `node tools/preview/syntax.cjs` — синтаксис кожного `<script>` (без сервера).
 - `node tools/preview/smoke.cjs` — після кожної зміни `public/`: усі вкладки й головні вікна (uk, en), падає на помилці сторінки.
+- `node tools/preview/sync.cjs` — два телефони зі спільною базою (`netfb.js`): онлайн, водночас, без інтернету, перезапуск без інтернету, видалення, правки — після змін синхронізації чи `saveToCloud`.
 - `node tools/preview/contrast.cjs` (`TABS=dashboard,…`) — контраст тексту в усіх темах, світлих і темних (v6.43.3; активна кнопка меню й плашки з `color-mix` дають хибні 1.0 — дивитись знімком).
 - `node tools/preview/audit.cjs` (`W=360` / `W=1280`) — повний огляд: вихід за край, шрифт <12px, кнопки <24px чи без назви, NaN, неперекладене в en (вкладки й вікна), усі теми світлі й темні.
 Теми в перегляді: `SKIN=sk-hamster node tools/preview/shot.cjs dashboard` (також `sk-bunny|sk-cat|sk-candy|sk-mochi`, `DARK=1`). Шрифти Nunito і Rubik підтягує `build.sh`.

@@ -80,3 +80,24 @@ test('v6.43: покупка ділиться за тим, чиї гроші бу
     expenses: [{ date: '2026-02-02', payer: 'card', amount: 1000 }, { date: '2026-02-11', payer: 'card', amount: 1000 }] });
   assert.equal(v4Settle(v4Balance(st)).debtor, null);
 });
+
+test('випадкові дані: «заплачено» разом = спільні витрати, пізній внесок борг не змінює', () => {
+  let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(R() * a.length)], amt = () => Math.round(R() * 5000) + 1;
+  const d = () => '2026-' + String(1 + Math.floor(R() * 12)).padStart(2, '0') + '-' + String(1 + Math.floor(R() * 28)).padStart(2, '0');
+  for (let i = 0; i < 500; i++) {
+    const st = base({ settings: { modelStart: '2026-01-01', p1Pct: Math.round(R() * 100), cardStart: R() < .5 ? 0 : amt() } });
+    for (let j = 0; j < 30; j++) {
+      const r = R(), who = pick(['p1', 'p2']);
+      if (r < .3) st.contributions.push({ date: d(), from: who, amount: amt() });
+      else if (r < .7) st.expenses.push({ date: d(), payer: pick(['p1', 'p2', 'card', 'card']), amount: amt() });
+      else if (r < .9) st.personalExpenses.push({ date: d(), owner: who, amount: amt(), fromCard: R() < .6, paidBy: R() < .2 ? pick(['p1', 'p2']) : undefined });
+      else st.settlements.push({ date: d(), from: who, to: who === 'p1' ? 'p2' : 'p1', amount: amt() });
+    }
+    const b = v4Balance(st), shared = st.expenses.reduce((t, e) => t + e.amount, 0);
+    assert.ok(Math.abs(b.T - shared) < 1e-6 && Number.isFinite(b.diff1));
+    const before = v4Settle(b);
+    st.contributions.push({ date: '2027-01-01', from: pick(['p1', 'p2']), amount: amt() });
+    assert.deepEqual(v4Settle(v4Balance(st)), before);
+  }
+});

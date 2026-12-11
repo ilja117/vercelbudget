@@ -241,7 +241,7 @@
           <div class="g-hero" style="grid-column:1/-1">
             <div class="g-hero-label">Вільний залишок</div>
             <div class="g-num ${d.total < 0 ? 'text-rose-600' : ''}" style="font-size:48px;line-height:1.05;margin-top:4px">${f(d.total)}</div>
-            ${d.carry ? `<p class="g-hero-sub g-hero-legend"><span>за цей місяць:</span> <b>${f(d.left)}</b> · <span>${d.carry < 0 ? 'мінус з минулих місяців:' : 'залишок з минулих місяців:'}</span> <b>${f(Math.abs(d.carry))}</b></p>` : ''}
+            <!-- v6.48: «Цей місяць / З минулих» і пояснення — js/addons/ledger.js -->
             ${d.saved ? `<p class="g-hero-sub">відкладено ${f(d.saved)}</p>` : ''}
             ${personalAnchorHtml(k)}
           </div>

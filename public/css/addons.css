@@ -130,3 +130,37 @@ html.g-motion #g-recent > .border-t, html.g-motion #expenses-mobile-list > * { t
 @keyframes g-box-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(5deg); } 95% { transform: rotate(-3deg); } }
 @keyframes g-box-shake { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg) scale(1.05); } 80% { transform: rotate(6deg) scale(1.1); } }
 @keyframes g-box-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* v6.48: «Історія рахунку» (js/addons/ledger.js) */
+.lg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-chip { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 8%, transparent); color: inherit; }
+.lg-chip.lg-on { background: var(--g-ink, #3b2a3f); color: var(--g-card, #fff); }
+.lg-card { border-radius: 22px; padding: 14px; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 4%, transparent); }
+.lg-inp { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--g-ink, #3b2a3f) 18%, transparent); background: transparent; color: inherit; }
+.lg-row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--g-ink, #3b2a3f) 9%, transparent); color: inherit; text-align: left; }
+.lg-row:first-child { border-top: 0; }
+.lg-dayh { font-size: 12px; font-weight: 700; opacity: .65; margin: 12px 0 2px; }
+.lg-after { display: block; font-size: 12px; opacity: .7; white-space: nowrap; }
+.lg-amtcol { display: flex; flex-direction: column; align-items: flex-end; }
+.lg-neg { color: #b8432c; } .lg-pos { color: #23784f; }
+html.dark .lg-neg { color: #ff9a82; } html.dark .lg-pos { color: #7fdcae; }
+.lg-pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #e3f4ea; color: #1f6b45; }
+.lg-pill-r { background: #fde6df; color: #9c3420; }
+.lg-nav { min-width: 40px; min-height: 40px; border-radius: 12px; font-size: 20px; font-weight: 700; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 8%, transparent); color: inherit; }
+.lg-nav:disabled { opacity: .3; }
+.lg-step { display: block; width: 100%; padding: 6px 4px; border-radius: 12px; color: inherit; text-align: left; }
+button.lg-step.lg-on { background: color-mix(in srgb, var(--g-ink, #3b2a3f) 8%, transparent); }
+.lg-step-l { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.lg-track { position: relative; display: block; height: 12px; margin-top: 3px; border-radius: 6px; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 6%, transparent); }
+.lg-track > span { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+.lg-tile { flex: 1; border-radius: 16px; padding: 10px 12px; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 6%, transparent); }
+.lg-tile-g { background: color-mix(in srgb, #3fae7a 16%, transparent); }
+.lg-hints { margin: 8px 0 0; padding-left: 18px; list-style: disc; font-size: 13px; }
+.lg-hints li { margin: 3px 0; }
+.lg-ba { margin: 4px 0; }
+.lg-flow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-top: 6px; border-radius: 16px; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 6%, transparent); }
+.lg-two { display: flex; gap: 8px; margin-top: 10px; }
+.lg-two > div { flex: 1; min-width: 0; border-radius: 18px; padding: 8px 12px; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 7%, transparent); }
+.lg-two span, .lg-two small { display: block; font-size: 12px; opacity: .75; }
+.lg-two b { display: block; font-size: 20px; }
+.lg-entry .g-btn-sm { display: inline-flex; align-items: center; gap: 6px; }

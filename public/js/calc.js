@@ -428,3 +428,73 @@ function boxGoldDue(st, today, start) {
   });
   return out.map(x => Object.assign(x, { id: 'bx-' + x.to + '-' + String(x.src).replace(/[.#$\/\[\]]/g, '_') }));
 }
+
+// v6.48: «Рахунок» — рух грошей спільної картки ('card') чи своїх грошей партнера ('p1'|'p2') із сумою після кожного запису.
+// Картка: як v4Card (cardStart + внески − з картки, дата — cardDateOf). Свої гроші: як personalOf/personalCarryOf —
+// дохід + переказ мені − внесок на картку − спільне зі своїх − своє (не з картки) − переказ від мене; від звірки
+// (personalAnchor) або від початку місяця «Облік з». balAt(день) = гроші на кінець дня.
+function ledgerOf(st, acc) {
+  const items = [], S = (st.settings || {}), num = x => Number(x.amount) || 0, nm = k => (S.names || {})[k] || k;
+  const add = (date, amount, g, title, ref, extra) => { if (date) items.push(Object.assign({ date: String(date).slice(0, 10), amount: Math.round(amount * 100) / 100, g, title, ref, i: items.length }, extra || {})); };
+  let base = 0;
+  if (acc === 'card') {
+    const inc = v4Includer(st);
+    base = Number(S.cardStart) || 0;
+    (st.contributions || []).filter(inc).forEach(c => add(cardDateOf(st, c), num(c), 'contrib', c.note || '', { kind: 'contribution', id: c.id }, { who: c.from }));
+    (st.expenses || []).filter(e => e.payer === 'card' && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'shared', e.title || e.category || '', { kind: 'expense', id: e.id }, { cat: e.category }));
+    (st.personalExpenses || []).filter(e => e.fromCard && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'pcard', e.title || e.category || '', { kind: 'pexpense', id: e.id, owner: e.owner }, { who: e.owner, cat: e.category }));
+    return { acc, base, items: ledgerSort(items) };
+  }
+  const k = acc;
+  (st.personalIncomes || []).filter(x => x.owner === k).forEach(x => add(x.date, num(x), 'income', x.source || '', { kind: 'pincome', id: x.id, owner: k }));
+  (st.contributions || []).filter(c => c.from === k).forEach(c => add(c.date, -num(c), 'toCard', c.note || '', { kind: 'contribution', id: c.id }));
+  (st.expenses || []).filter(e => e.payer === k).forEach(e => add(e.date, -num(e), 'sharedOwn', e.title || e.category || '', { kind: 'expense', id: e.id }, { cat: e.category }));
+  (st.settlements || []).forEach(t => { if (t.from === k) add(t.date, -num(t), 'transfer', '', null, { who: t.to, dir: 'out' }); if (t.to === k) add(t.date, num(t), 'transfer', '', null, { who: t.from, dir: 'in' }); });
+  (st.personalExpenses || []).filter(e => !e.fromCard).forEach(e => {
+    const lent = (e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner, ref = { kind: 'pexpense', id: e.id, owner: e.owner };
+    if (e.owner === k) {
+      add(e.date, -num(e), e.kind === 'savings' ? 'saved' : 'own', e.title || e.category || '', ref, { cat: e.category });
+      if (lent) add(e.date, num(e), 'transfer', e.title || e.category || '', ref, { who: e.paidBy, dir: 'paidForMe' });
+    } else if (lent && e.paidBy === k) add(e.date, -num(e), 'transfer', e.title || e.category || '', ref, { who: e.owner, dir: 'paidForThem' });
+  });
+  let list = ledgerSort(items);
+  const a = (st.personalAnchor || {})[k];
+  if (a && a.date && isFinite(Number(a.amount))) {
+    base = Number(a.amount) - list.filter(x => x.date <= a.date).reduce((t, x) => t + x.amount, 0);
+    return { acc, base: Math.round(base * 100) / 100, items: list, anchor: { date: a.date, amount: Number(a.amount) } };
+  }
+  const m0 = S.modelStart || '', ms = m0 ? monthFrom(monthKeyOf(m0)) : '';
+  return { acc, base: 0, items: list.filter(x => x.date >= ms), since: ms };
+}
+// у межах дня — спершу надходження, далі в порядку запису; after — гроші після запису
+function ledgerSort(items) {
+  return items.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.amount > 0) - (x.amount > 0) || x.i - y.i);
+}
+function ledgerRun(L) {
+  let bal = L.base;
+  return L.items.map(x => { const before = Math.round(bal * 100) / 100; bal += x.amount; return Object.assign({}, x, { before, after: Math.round(bal * 100) / 100 }); });
+}
+function ledgerBalAt(L, iso) {
+  return Math.round(L.items.reduce((t, x) => x.date <= iso ? t + x.amount : t, L.base) * 100) / 100;
+}
+// гроші на кінець кожного дня з from по to
+function ledgerSeries(L, from, to) {
+  const out = [];
+  let bal = ledgerBalAt(L, addDays(from, -1)), j = 0;
+  const its = L.items.filter(x => x.date >= from && x.date <= to);
+  for (let d = from, n = 0; d <= to && n < 800; d = addDays(d, 1), n++) {
+    while (j < its.length && its[j].date === d) bal += its[j++].amount;
+    out.push({ d, v: Math.round(bal * 100) / 100 });
+  }
+  return out;
+}
+// «Звідки різниця»: було на кінець дня перед from → групи записів → стало на кінець to (start + Σ груп = end)
+function ledgerSteps(L, from, to) {
+  const start = ledgerBalAt(L, addDays(from, -1)), end = ledgerBalAt(L, to), groups = {};
+  L.items.filter(x => x.date >= from && x.date <= to).forEach(x => {
+    const key = x.g === 'transfer' ? (x.amount >= 0 ? 'transferIn' : 'transferOut') : x.g;
+    (groups[key] = groups[key] || { g: key, sum: 0, items: [] }).items.push(x);
+    groups[key].sum = Math.round((groups[key].sum + x.amount) * 100) / 100;
+  });
+  return { start, end, groups: Object.values(groups).filter(g => g.sum || g.items.length) };
+}

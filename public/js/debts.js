@@ -125,7 +125,11 @@
       e.preventDefault();
       const actual = parseFloat(document.getElementById('card-actual').value);
       if (!isFinite(actual)) return;
-      const diff = Math.round((actual - v4Card(state)) * 100) / 100;
+      reconcileCardAmount(actual, () => { document.getElementById('card-actual').value = ''; });
+    }
+    // v6.48: банк бачить лише вже списане — порівнюємо з картою на сьогодні (записи з пізнішою датою ще не списані)
+    function reconcileCardAmount(actual, done) {
+      const diff = Math.round((actual - v4CardUntil(state, getTodayString())) * 100) / 100;
       if (Math.abs(diff) < 1) { showModal('Збігається', 'Сума на картці збігається з банком — записувати нічого не треба.'); return; }
       const cats = state.settings.categories || [];
       const cat = cats.indexOf('Інше') >= 0 ? 'Інше' : (cats[0] || 'Інше');
@@ -135,7 +139,7 @@
       showConfirmModal('Звірити з банком?', msg, () => {
         if (diff < 0) state.expenses.push({ id: 'rc_' + Date.now(), date: getTodayString(), title: 'Дрібні покупки (звірка)', category: cat, payer: 'card', amount: -diff });
         else (state.contributions = state.contributions || []).push({ id: 'rc_' + Date.now(), date: getTodayString(), from: 'adj', amount: diff, note: 'Коригування балансу (звірка)' });
-        document.getElementById('card-actual').value = '';
+        if (done) done();
         saveToCloud(); renderAll();
       }, 'Записати');
     }

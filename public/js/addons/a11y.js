@@ -15,20 +15,23 @@
       }
       const items = box => Array.from(box.querySelectorAll(FOC)).filter(el => el.offsetParent !== null || el === document.activeElement);
       const back = [];
+      const touch = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
+      const typing = el => el.matches && el.matches('textarea, input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="hidden"])');
       function opened(box) {
         if (!box) return;
         const prev = document.activeElement;
         if (prev && prev !== document.body && !box.contains(prev)) back.push(prev);
         setTimeout(() => {
           if (box.contains(document.activeElement)) return;
-          const first = box.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea') || box.querySelector('#modal-confirm-btn') || items(box)[0];
+          // v6.53: на телефоні курсор у поле не ставимо — інакше на кожне вікно (і вкладку «+») вискакує клавіатура
+          const first = touch() ? null : box.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea') || box.querySelector('#modal-confirm-btn') || items(box)[0];
           if (first) first.focus({ preventScroll: true }); else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
         }, 90);
       }
       function closed() {
         setTimeout(() => {
           if (top()) return;
-          while (back.length) { const el = back.pop(); if (el.isConnected && el.offsetParent !== null) { el.focus({ preventScroll: true }); break; } }
+          while (back.length) { const el = back.pop(); if (el.isConnected && el.offsetParent !== null) { if (!(touch() && typing(el))) el.focus({ preventScroll: true }); break; } }
         }, 30);
       }
       function label(em) {

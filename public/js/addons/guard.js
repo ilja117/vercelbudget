@@ -65,7 +65,7 @@
           if (!fresh.length || fresh.length > 3) return;
           const newIds = new Set(fresh.map(f => f.rec.id));
           for (const f of fresh) {
-            if (quiet.has(f.rec.id) || f.rec.bank || f.rec.paidOn || String(f.rec.id).indexOf('rc_') === 0) continue;
+            if (quiet.has(f.rec.id) || f.rec.bank || f.rec.paidOn || String(f.rec.id).indexOf('rc_') === 0 || String(f.rec.id).indexOf('pd_') === 0) continue;
             const ws = guardCheck(state, f.coll, f.rec, getTodayString(), newIds);
             if (ws.length) { setTimeout(() => show(ws.map(w => Object.assign({ coll: f.coll, rec: f.rec }, w))), 350); return; }
           }

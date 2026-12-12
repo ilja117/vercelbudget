@@ -37,7 +37,12 @@
         const h = m.querySelector('h3'); if (!h || m.querySelector('.g-qtabs')) return;
         h.classList.add('sr-only');
         h.insertAdjacentHTML('beforebegin', `<div class="g-qtabs" role="tablist" aria-label="Що сталося?">${QTABS.map(([id, l]) => `<button type="button" role="tab" data-add="${id}" aria-selected="${id === on}" class="g-qtab${id === on ? ' is-on' : ''}">${l}</button>`).join('')}</div>`);
-        m.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => { const id = b.dataset.add; if (id === on) return; id === 'expense' ? openQuickAdd() : openSimple(id); }; });
+        m.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => {
+          const id = b.dataset.add; if (id === on) return;
+          // v6.53: без повторної анімації й без клавіатури — вікно лише міняє вміст
+          const html = document.documentElement; html.classList.add('g-qswitch'); clearTimeout(withTabs.t); withTabs.t = setTimeout(() => html.classList.remove('g-qswitch'), 400);
+          id === 'expense' ? openQuickAdd() : openSimple(id);
+        }; });
       }
       openQuickAdd = function () { openQuickExpense(); const m = document.getElementById('edit-modal'); if (m) withTabs(m, 'expense'); };
 
@@ -77,9 +82,9 @@
           try { localStorage.setItem('usbudget_qa_who', w); } catch (e) {}
           if (kind === 'put') commit(() => (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date, from: w, amount, note: '' }), `Скинули на картку: ${nameOf(w)} — ${fmtMoney(amount)}`);
           else if (kind === 'debt') commit(() => (state.settlements = state.settlements || []).push({ id: 'st_' + Date.now(), date, from: w, to: other(w), amount }), `Борг повернуто: ${nameOf(w)} → ${nameOf(other(w))}, ${fmtMoney(amount)}`);
-          else commit(() => (state.personalIncomes = state.personalIncomes || []).push({ id: Date.now().toString(), owner: w, date, source: val('qs-src').trim() || 'Дохід', amount }), `Дохід: ${nameOf(w)} — ${fmtMoney(amount)}`);
+          else { const iid = Date.now().toString(); commit(() => (state.personalIncomes = state.personalIncomes || []).push({ id: iid, owner: w, date, source: val('qs-src').trim() || 'Дохід', amount }), `Дохід: ${nameOf(w)} — ${fmtMoney(amount)}`); if (window.paydayOffer) paydayOffer(iid); } // v6.53: одразу «Розподілимо?»
         };
-        setTimeout(() => { const a = m.querySelector('#qs-amount'); if (a) a.focus(); }, 50);
+        setTimeout(() => { const a = m.querySelector('#qs-amount'); if (a && !document.documentElement.classList.contains('g-qswitch')) a.focus(); }, 50);
       }
 
       // «Звідки це число?»

@@ -468,7 +468,8 @@
         saveToCloud(); renderAll();
         showUndo(touched, `Додано: ${rec.title} — ${fmtMoney(amount)}`);
       };
-      setTimeout(() => { const a = m.querySelector('#qa-amount'); if (a) a.focus(); }, 50);
+      // v6.53: при перемиканні вкладок «+» клавіатуру не відкривати (g-qswitch)
+      setTimeout(() => { const a = m.querySelector('#qa-amount'); if (a && !document.documentElement.classList.contains('g-qswitch')) a.focus(); }, 50);
     }
 
     // Посилання з іконки застосунку: #quick відкриває «Що сталося?», #fixed тощо — вкладку

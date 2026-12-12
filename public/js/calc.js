@@ -527,3 +527,41 @@ function guardCheck(st, coll, r, today, skipIds) {
   }
   return out;
 }
+
+// --- v6.53: «Розподіл зарплати» — підказка, куди піти доходу ---
+// owner p1|p2, amount — сума доходу, date — дата доходу. До наступного початку місяця бюджету.
+// card — скільки скинути на спільну картку (як минулого місяця, мінус регулярні внески), goals — особисті цілі з дедлайном,
+// rec — регулярні з власних грошей до кінця місяця (лише показ), left — що лишається собі, perDay — на день.
+function paydayPlan(st, owner, amount, date) {
+  const cur = curBudgetMonth(date), prev = curBudgetMonth(addDays(cur.from, -1)), to = cur.to;
+  const inRange = (d, a, b) => d >= a && d <= b, r100 = v => Math.max(0, Math.round(v / 100) * 100);
+  const recs = [];
+  (st.fixedExpenses || []).forEach(fx => {
+    const kind = fx.kind === 'income' ? 'income' : fx.kind === 'contribution' ? 'contribution' : 'out';
+    if (kind === 'income') return;
+    const mine = fx.scope === owner || (fx.scope !== 'p1' && fx.scope !== 'p2' && (fx.payer === owner || (kind === 'contribution' && fx.from === owner)));
+    if (!mine) return;
+    fxOccurrences(fx, date, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
+  });
+  const recContrib = recs.filter(r => r.kind === 'contribution').reduce((s, r) => s + r.amount, 0);
+  const rec = recs.reduce((s, r) => s + r.amount, 0);
+  const lastPut = (st.contributions || []).filter(c => c.from === owner && inRange(c.date || '', prev.from, prev.to)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const thisPut = (st.contributions || []).filter(c => c.from === owner && inRange(c.date || '', cur.from, cur.to)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  let base = lastPut;
+  if (!base) { // минулого місяця внесків не було — частка спільних витрат минулого місяця
+    const pct = clampPct((st.settings || {}).p1Pct) / 100, share = owner === 'p1' ? pct : 1 - pct;
+    base = (st.expenses || []).filter(e => inRange(e.date || '', prev.from, prev.to)).reduce((s, e) => s + (Number(e.amount) || 0), 0) * share;
+  }
+  let card = Math.min(r100(base - recContrib - thisPut), r100(amount - rec));
+  const goals = [];
+  (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0) && g.deadline && g.deadline > date).forEach(g => {
+    const left = g.target - (g.current || 0), months = Math.max(1, Math.ceil(daysFromTo(date, g.deadline) / 30.44));
+    goals.push({ id: g.id, title: g.title, amount: Math.min(left, Math.ceil(left / months / 100) * 100), deadline: g.deadline });
+  });
+  goals.splice(2);
+  let free = amount - card - rec - goals.reduce((s, g) => s + g.amount, 0);
+  for (let i = goals.length - 1; i >= 0 && free < 0; i--) { const cut = Math.min(goals[i].amount, -free); goals[i].amount -= cut; free += cut; }
+  if (free < 0) { const cut = Math.min(card, -free); card -= cut; free += cut; }
+  const days = Math.max(1, daysFromTo(date, to) + 1);
+  return { card: Math.max(0, card), goals, rec, recs, left: Math.round(free), perDay: Math.floor(Math.max(0, free) / days), to, lastPut };
+}

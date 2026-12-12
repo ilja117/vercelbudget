@@ -190,3 +190,10 @@ html.g-hide-whatif [data-whatif], html.g-hide-analytics #g-subnav .g-sub[onclick
 .g-qtab { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 999px; border: 0; background: none; color: inherit; font-weight: 700; font-size: 13px; white-space: nowrap; }
 .g-qtab.is-on { background: var(--g-ink, #111); color: var(--g-pop, #ffd95e); }
 html.dark .g-qtab.is-on { background: var(--g-pop, #ffd95e); color: #111; }
+
+/* v6.53: «Розподіл зарплати» — смужка частин */
+.pd-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 6px; background: color-mix(in srgb, var(--g-ink, #111) 10%, transparent); }
+.pd-bar span { display: block; height: 100%; }
+
+/* v6.53: перемикання вкладок у «+» — без анімації появи (не блимає) */
+html.g-qswitch #edit-modal, html.g-qswitch #edit-modal > * { animation: none !important; }

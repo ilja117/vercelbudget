@@ -99,6 +99,7 @@
         saveToCloud(); drop(id, it); renderAll(); // спершу зберегти: видалення з inbox одразу будить слухача всієї бази, і він затер би незбережений запис
         showUndo(touched, 'Додано: ' + it.merchant);
         restoreOnUndo(id, it);
+        if (it.kind === 'in' && window.paydayOffer) paydayOffer('ib_' + id); // v6.53: «Розподілимо?»
       }
       function skip(id) {
         const it = inbox[id]; if (!it) return;

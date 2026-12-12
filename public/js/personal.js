@@ -170,8 +170,8 @@
       const periodExpenses = filterByPeriod(state.expenses);
       const { periodKey } = getPeriodRange();
       const rowCls = 'border-b border-slate-100 dark:border-slate-800/60';
-      const emptyExp = '<p class="text-center text-slate-500 text-xs py-4">Витрат за цей період немає. Додати: «+» → «Витратили гроші» → «Особисте».</p>';
-      const emptyInc = '<p class="text-center text-slate-500 text-xs py-4">Доходів за цей період немає. Додати: «+» → «Отримали гроші».</p>';
+      const emptyExp = '<p class="text-center text-slate-500 text-xs py-4">Витрат за цей період немає. Додати: «+» → «Для мене».</p>';
+      const emptyInc = '<p class="text-center text-slate-500 text-xs py-4">Доходів за цей період немає. Додати: «+» → «Дохід».</p>';
 
       ['p1', 'p2'].forEach(k => {
         const head = document.getElementById(`pp-${k}-head`);

@@ -184,3 +184,9 @@ html .g-pop button.g-btn-soft { background: color-mix(in srgb, #fff 62%, transpa
 /* v6.51: сховане в «Чим ви користуєтесь» (js/addons/usage.js) */
 html.g-hide-box #g-box-card, html.g-hide-shop #g-shop, html.g-hide-challenge #g-motiv, html.g-hide-challenge .g-ch-card,
 html.g-hide-whatif [data-whatif], html.g-hide-analytics #g-subnav .g-sub[onclick*="'analytics'"] { display: none !important; }
+
+/* v6.52: вкладки вгорі вікна «+» */
+.g-qtabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--g-ink, #111) 8%, transparent); }
+.g-qtab { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 999px; border: 0; background: none; color: inherit; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.g-qtab.is-on { background: var(--g-ink, #111); color: var(--g-pop, #ffd95e); }
+html.dark .g-qtab.is-on { background: var(--g-pop, #ffd95e); color: #111; }

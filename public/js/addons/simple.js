@@ -31,19 +31,15 @@
 
       const whoChips = (name, sel) => ['p1', 'p2'].map(k => `<label class="g-chip"><input type="radio" name="${name}" value="${k}"${k === sel ? ' checked' : ''}><span>${esc(nameOf(k))}</span></label>`).join('');
 
-      // Крок 1: що сталося?
-      openQuickAdd = function () {
-        const tile = (id, icon, title, sub) => `<button type="button" data-add="${id}" class="w-full flex items-center gap-3 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-left min-h-[64px]"><span class="g-chip-ic">${ICON(icon, 20)}</span><span class="min-w-0"><b class="block text-sm">${title}</b><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
-        const m = modal(`
-          <h3>Що сталося?</h3>
-          ${tile('expense', 'receipt', 'Витратили гроші', 'Покупка або платіж: спільний чи особистий')}
-          ${tile('put', 'bank', 'Скинули на спільну картку', 'Переказ із зарплати чи авансу на спільну картку')}
-          ${tile('debt', 'scale', 'Повернули борг', 'Один з вас переказав гроші іншому, щоб закрити борг')}
-          ${tile('income', 'coins', 'Отримали гроші', 'Зарплата, аванс чи подарунок на свою картку')}
-          <button type="button" id="qa-cancel" class="w-full py-3 rounded-xl border text-sm font-medium">Скасувати</button>`);
-        m.querySelector('#qa-cancel').onclick = closeEdit;
-        m.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => { const id = b.dataset.add; id === 'expense' ? openQuickExpense() : openSimple(id); }; });
-      };
+      // v6.52: «+» одразу відкриває витрату; угорі — вкладки «Витрата / На картку / Борг / Дохід» (замість вікна «Що сталося?»)
+      const QTABS = [['expense', 'Витрата'], ['put', 'На картку'], ['debt', 'Борг'], ['income', 'Дохід']];
+      function withTabs(m, on) {
+        const h = m.querySelector('h3'); if (!h || m.querySelector('.g-qtabs')) return;
+        h.classList.add('sr-only');
+        h.insertAdjacentHTML('beforebegin', `<div class="g-qtabs" role="tablist" aria-label="Що сталося?">${QTABS.map(([id, l]) => `<button type="button" role="tab" data-add="${id}" aria-selected="${id === on}" class="g-qtab${id === on ? ' is-on' : ''}">${l}</button>`).join('')}</div>`);
+        m.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => { const id = b.dataset.add; if (id === on) return; id === 'expense' ? openQuickAdd() : openSimple(id); }; });
+      }
+      openQuickAdd = function () { openQuickExpense(); const m = document.getElementById('edit-modal'); if (m) withTabs(m, 'expense'); };
 
       // Крок 2: коротка форма (внесок, борг, дохід)
       function openSimple(kind) {
@@ -65,14 +61,15 @@
             ${kind === 'income' ? `<p class="text-xs text-slate-500">Дохід записується в «Особисте» вибраної людини і не чіпає спільну картку.</p>` : ''}
             <p id="qs-err" class="text-xs text-rose-500 min-h-4"></p>
             <div class="flex gap-2">
-              <button type="button" id="qs-back" class="flex-1 py-3 rounded-xl border text-sm font-medium">Назад</button>
+              <button type="button" id="qs-back" class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
               <button type="submit" class="flex-1 py-3 rounded-xl bg-pink-500 text-white text-sm font-semibold">${T.btn}</button>
             </div>
           </form>`);
         const f = m.querySelector('form'), val = id => m.querySelector('#' + id).value, who$ = () => (f.querySelector('input[name="qs-who"]:checked') || {}).value || 'p1';
         const toLine = () => { const el = m.querySelector('#qs-to'); if (el) el.textContent = 'Кому: ' + nameOf(other(who$())); };
         toLine(); f.querySelectorAll('input[name="qs-who"]').forEach(r => { r.onchange = toLine; });
-        m.querySelector('#qs-back').onclick = openQuickAdd;
+        withTabs(m, kind);
+        m.querySelector('#qs-back').onclick = closeEdit;
         f.onsubmit = ev => {
           ev.preventDefault();
           const amount = Number(val('qs-amount')), date = val('qs-date') || getTodayString(), w = who$();

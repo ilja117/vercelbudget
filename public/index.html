@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.51.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.52.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -40,7 +40,7 @@
   <script src="js/themes.js?v=fb6138dd87"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=747f6795c8">
+  <link rel="stylesheet" href="css/addons.css?v=96abfa203d">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -302,13 +302,13 @@
         <summary>Як записувати, щоб не плутатись</summary>
         <p class="text-sm text-slate-600 dark:text-slate-300 pt-2">Натисніть <b>«+»</b> і виберіть, що сталося. Два головні числа: <b>Можна ще витратити</b> — гроші на спільній картці: залишок з минулих місяців плюс внески цього місяця мінус витрати з картки; <b>Хто кому винен</b> — різниця між тим, що вклав кожен, і вашими частками. Під кожним числом є «Звідки це число?».</p>
         <ul class="text-sm mt-2">
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Скинули гроші на спільну картку</b><span class="text-slate-600 dark:text-slate-300">«+» → «Скинули на спільну картку». З цього складається бюджет місяця.</span></li>
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Заплатили спільною карткою за спільне</b><span class="text-slate-600 dark:text-slate-300">«+» → «Витратили гроші», хто платив: «Спільна картка». Зменшує бюджет і гроші на картці. Платять за це ті, хто скинув на картку, у пропорції внесків.</span></li>
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Заплатили своєю карткою за спільне</b><span class="text-slate-600 dark:text-slate-300">«+» → «Витратили гроші», хто платив: ви «зі своїх», для кого: «Спільна». Ділиться за частками — партнер винен вам свою частину.</span></li>
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Купили собі спільною карткою</b><span class="text-slate-600 dark:text-slate-300">«+» → «Витратили гроші», хто платив: «Спільна картка», для кого: «Особисте». Зменшує бюджет і повністю рахується на вас.</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Скинули гроші на спільну картку</b><span class="text-slate-600 dark:text-slate-300">«+» → «На картку». З цього складається бюджет місяця.</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Заплатили спільною карткою за спільне</b><span class="text-slate-600 dark:text-slate-300">«+», хто платив: «Спільна картка», для кого: «Для нас». Зменшує бюджет і гроші на картці. Платять за це ті, хто скинув на картку, у пропорції внесків.</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Заплатили своєю карткою за спільне</b><span class="text-slate-600 dark:text-slate-300">«+», хто платив: «Я», для кого: «Для нас». Ділиться за частками — партнер винен вам свою частину.</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Купили собі спільною карткою</b><span class="text-slate-600 dark:text-slate-300">«+», хто платив: «Спільна картка», для кого: «Для мене». Зменшує бюджет і повністю рахується на вас.</span></li>
             <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Купили собі своєю карткою</b><span class="text-slate-600 dark:text-slate-300">Нічого не записувати або записати в розділі «Особисте». На спільний бюджет і борг не впливає.</span></li>
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Віддали партнерові борг</b><span class="text-slate-600 dark:text-slate-300">«+» → «Повернули борг». Не записуйте це як витрату чи внесок.</span></li>
-            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Отримали зарплату чи аванс</b><span class="text-slate-600 dark:text-slate-300">«+» → «Отримали гроші». Це особисте, спільну картку не чіпає. Частину, яку скидаєте на картку, записуйте окремо: «Скинули на спільну картку».</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Віддали партнерові борг</b><span class="text-slate-600 dark:text-slate-300">«+» → «Борг». Не записуйте це як витрату чи внесок.</span></li>
+            <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Отримали зарплату чи аванс</b><span class="text-slate-600 dark:text-slate-300">«+» → «Дохід». Це особисте, спільну картку не чіпає. Частину, яку скидаєте на картку, записуйте окремо: «На картку».</span></li>
             <li class="py-2.5 border-t border-slate-100 dark:border-slate-700/60"><b class="block">Переказ між своїми картками, повернення покупки</b><span class="text-slate-600 dark:text-slate-300">Не записувати. Імпорт з банку такі операції вимикає сам.</span></li>
         </ul>
         <button type="button" onclick="openIntro(0)" class="mt-3 px-4 rounded-xl border text-sm font-semibold min-h-[44px]">Показати знайомство ще раз</button>
@@ -628,17 +628,17 @@
   <script src="js/records.js?v=5739b05515"></script>
   <script src="js/debts.js?v=cbe17843b2"></script>
   <script src="js/dash.js?v=a7552b4df1"></script>
-  <script src="js/personal.js?v=609ff757a7"></script>
+  <script src="js/personal.js?v=37fca7e8f4"></script>
   <script src="js/edit.js?v=3caeef4bd9"></script>
   <script src="js/recurring.js?v=5c8c7de9f8"></script>
   <script src="js/goals.js?v=1e7e6016c9"></script>
   <script src="js/analytics.js?v=5d88a369e5"></script>
   <script src="js/home.js?v=bdc9d3c69a"></script>
-  <script src="js/app.js?v=ac7a0a9d98"></script>
+  <script src="js/app.js?v=4eb4eb7aaa"></script>
   <script id="usbudget-nav-v5" src="js/addons/nav.js?v=e8d226418f"></script>
   <script id="usbudget-import" src="js/addons/import.js?v=f4a774d0e5"></script>
   <script id="usbudget-fold" src="js/addons/fold.js?v=544f07a17e"></script>
-  <script id="usbudget-simple" src="js/addons/simple.js?v=9aaa093979"></script>
+  <script id="usbudget-simple" src="js/addons/simple.js?v=9899b6353a"></script>
   <script id="usbudget-inbox" src="js/addons/inbox.js?v=36475adabc"></script>
   <script id="usbudget-msum" src="js/addons/msum.js?v=c20f2c8a74"></script>
 

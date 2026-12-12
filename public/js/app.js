@@ -355,6 +355,8 @@
       let lastCat = '';
       try { lastCat = localStorage.getItem('usbudget_qa_cat') || ''; } catch (e) {}
       const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+      // v6.52: «Я» — якщо телефон знає власника («Чий це телефон»)
+      const me = (byMe() || {}).by || '';
       const orderedCats = lastCat && cats.indexOf(lastCat) >= 0 ? [lastCat].concat(cats.filter(c => c !== lastCat)) : cats.slice();
       const m = document.createElement('div');
       m.id = 'edit-modal';
@@ -370,13 +372,14 @@
             ${orderedCats.map(c => `<label class="g-chip"><input type="radio" name="qa-cat-r" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}
           </fieldset>
           <input type="hidden" id="qa-cat" value="">
-          <fieldset class="g-chips"><legend class="${lbl}">Для кого</legend>
-            ${[['shared', 'Спільне'], ['p1', 'Особисте: ' + nameOf('p1')], ['p2', 'Особисте: ' + nameOf('p2')]].map(o => `<label class="g-chip"><input type="radio" name="qa-for" value="${o[0]}"${o[0] === 'shared' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
+          <fieldset class="g-chips"><legend class="${lbl}">Хто платив?</legend>
+            ${[me || 'p1', me ? (me === 'p1' ? 'p2' : 'p1') : 'p2', 'card'].map(k => [k, k === 'card' ? 'Спільна картка' : k === me ? 'Я' : nameOf(k)]).map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === 'card' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
           </fieldset>
-          <fieldset class="g-chips"><legend class="${lbl}">Чим платили</legend>
-            ${[['card', 'Спільна картка'], ['p1', nameOf('p1') + ', своя картка'], ['p2', nameOf('p2') + ', своя картка']].map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === 'card' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
+          <fieldset class="g-chips"><legend class="${lbl}">Для кого?</legend>
+            ${['shared', me || 'p1', me ? (me === 'p1' ? 'p2' : 'p1') : 'p2'].map(k => [k, k === 'shared' ? 'Для нас' : k === me ? 'Для мене' : 'Для: ' + nameOf(k)]).map(o => `<label class="g-chip"><input type="radio" name="qa-for" value="${o[0]}"${o[0] === 'shared' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
           </fieldset>
           <p id="qa-hint" class="text-xs text-slate-500" aria-live="polite"></p>
+          <p id="qa-debt" class="text-xs font-semibold" aria-live="polite"></p>
           <p id="qa-day" class="text-xs font-semibold" aria-live="polite"></p>
           <p id="qa-err" class="text-xs text-rose-500 min-h-4"></p>
           <div class="flex gap-2">
@@ -422,6 +425,20 @@
         t.textContent = f === 'shared'
           ? (py === 'card' ? 'Гроші підуть зі спільної картки.' : 'Платить ' + nameOf(py) + ' — партнер поверне свою частку через борг.')
           : (py === 'card' ? 'Гроші підуть зі спільної картки, покупка особиста: ' + nameOf(f) + '.' : py === f ? 'Своя покупка за свої гроші — борг не зміниться.' : 'Платить ' + nameOf(py) + ', покупка особиста — ' + nameOf(f) + ' поверне цю суму через борг.');
+        // v6.52: що буде з боргом — той самий підрахунок на копії з цим записом
+        const amt = Number(m.querySelector('#qa-amount').value);
+        const e2 = m.querySelector('#qa-debt'); e2.textContent = '';
+        if (!(amt > 0) || amt > 1e9) return;
+        try {
+          const r = { id: 'qa_preview', date: getTodayString(), title: 'x', amount: amt, category: '' }, st = Object.assign({}, state);
+          if (f === 'shared') st.expenses = (state.expenses || []).concat([Object.assign(r, { payer: py })]);
+          else st.personalExpenses = (state.personalExpenses || []).concat([persRec(r, f, py)]);
+          const d0 = v4Balance(state).diff1, d1 = v4Balance(st).diff1;
+          if (Math.abs(d1 - d0) < 1) { if (py !== 'card') e2.textContent = 'Борг не зміниться.'; return; }
+          const s = v4Settle({ diff1: d1 });
+          const e2 = m.querySelector('#qa-debt'), now = Math.abs(d0) >= 1 ? `${nameOf(v4Settle({ diff1: d0 }).debtor)} → ${nameOf(v4Settle({ diff1: d0 }).creditor)} · ${fmtMoney(Math.round(Math.abs(d0)))}` : 'немає';
+          e2.textContent = s.debtor ? `Борг стане: ${nameOf(s.debtor)} → ${nameOf(s.creditor)} · ${fmtMoney(s.toPartner)} (зараз: ${now})` : `Боргу не буде (зараз: ${now})`;
+        } catch (e) {}
       };
       // v6.32: скільки лишиться на день після цієї покупки зі спільної картки
       const dayHint = () => {
@@ -432,7 +449,7 @@
         t.style.color = c >= 0 ? '' : '#BE123C';
       };
       m.querySelectorAll('input[name="qa-for"], input[name="qa-payer"]').forEach(r => { r.onchange = () => { hint(); dayHint(); }; });
-      m.querySelector('#qa-amount').addEventListener('input', dayHint);
+      m.querySelector('#qa-amount').addEventListener('input', () => { dayHint(); hint(); });
       hint();
       m.querySelector('form').onsubmit = ev => {
         ev.preventDefault();

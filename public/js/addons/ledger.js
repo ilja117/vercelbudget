@@ -263,8 +263,12 @@
           const hero = document.querySelector('#g-hero .g-hero');
           if (hero && !hero.querySelector('.lg-entry')) {
             const Lg = ledgerOf(state, 'card'), plan = planned(Lg, t), ps = r2(plan.reduce((s, x) => s + x.amount, 0));
-            hero.insertAdjacentHTML('beforeend', `<div class="lg-entry">${plan.length ? `<p class="g-hero-sub">${L('На картці зараз ', 'On the card now ')}<b>${money(ledgerBalAt(Lg, t))}</b> · ${L('ще не списано ', 'not charged yet ')}<b>${signed(ps)}</b></p>` : ''}
-              <button type="button" class="g-btn-sm" style="margin-top:10px" onclick="openLedger('card')">${ICON('chart', 16)}<span>${L('Історія і графік', 'History & chart')}</span></button></div>`);
+            hero.insertAdjacentHTML('beforeend', `<div class="lg-entry">${plan.length ? `<p class="g-hero-sub">${L('На картці зараз ', 'On the card now ')}<b>${money(ledgerBalAt(Lg, t))}</b> · ${L('ще не списано ', 'not charged yet ')}<b>${signed(ps)}</b></p>` : ''}</div>`);
+            // v6.50: посилання в один рядок з «Звідки це число?» (рядок ставить simple.js)
+            let acts = hero.querySelector('.g-hero-acts');
+            if (!acts) { hero.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"></div>'); acts = hero.querySelector('.g-hero-acts'); }
+            hero.appendChild(acts);
+            acts.insertAdjacentHTML('beforeend', `<button type="button" class="g-chip-btn" onclick="openLedger('card')">${L('Історія', 'History')}</button>`);
           }
           // «Моє»: пояснення мінуса/плюса і кнопка
           ['p1', 'p2'].forEach(k => {
@@ -280,7 +284,11 @@
               <div class="lg-two"><div><span>${L('Цей місяць', 'This month')}</span><b class="g-num ${d.left < 0 ? 'lg-neg' : ''}">${signed(d.left)}</b><small>${L('прийшло − пішло', 'in − out')}</small></div><div><span>${L('З минулих місяців', 'From earlier months')}</span><b class="g-num ${d.carry < 0 ? 'lg-neg' : ''}">${signed(d.carry)}</b><small>${Lg.anchor ? L('від звірки ', 'from match ') + fmtD(Lg.anchor.date) : Lg.since ? L('від ', 'since ') + fmtD(Lg.since) : ''}</small></div></div>
               ${why ? `<p class="g-hero-sub lg-why">${why}</p>` : ''}
               ${plan.length ? `<p class="g-hero-sub">${L('На картці зараз ', 'On the card now ')}<b>${money(now)}</b> · ${L('ще не списано ', 'not charged yet ')}<b>${signed(ps)}</b></p>` : ''}
-              <button type="button" class="g-btn-sm" style="margin-top:10px" onclick="openLedger('${k}')">${ICON('chart', 16)}<span>${L('Історія, графік і звірка', 'History, chart & bank match')}</span></button></div>`);
+              </div>`);
+            let acts = h.querySelector(':scope > .g-hero-acts');
+            if (!acts) { h.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"></div>'); acts = h.querySelector(':scope > .g-hero-acts'); }
+            h.appendChild(acts);
+            acts.insertAdjacentHTML('beforeend', `<button type="button" class="g-chip-btn" onclick="openLedger('${k}')">${L('Історія і графік', 'History & chart')}</button>`);
           });
           // список спільних витрат: «лишилось …» під витратою з картки
           const rows = document.querySelectorAll('.g-exp-row');

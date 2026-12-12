@@ -172,3 +172,11 @@ button.lg-step.lg-on { background: color-mix(in srgb, var(--g-ink, #3b2a3f) 8%, 
 .g-guard-a { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .g-guard-a button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 9%, transparent); color: inherit; }
 .g-guard-a button[data-g="edit"] { background: #f5c24b; color: #3b2a3f; }
+
+/* v6.50 «Прибирання»: м'яка кнопка боргу на головній, фільтри під кнопкою, тонша плашка місяця */
+html .g-pop button.g-btn-soft { background: color-mix(in srgb, #fff 62%, transparent) !important; color: #111 !important; box-shadow: none; }
+.g-tb.is-shut .tb-x { display: none; }
+@media (max-width: 639px) {
+  #g-period { padding: 6px !important; }
+  #g-period > div:last-child > button { width: 40px; height: 40px; }
+}

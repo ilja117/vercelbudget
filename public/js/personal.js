@@ -195,7 +195,6 @@
                 <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white">${name}</h2>
 
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Особисті гроші: дохід мінус те, що пішло у спільне, витрати й відкладене</p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -417,7 +416,8 @@
     function personalAnchorHtml(k) {
       const a = personalAnchorOf(k), cur = getCurrency(), dt = iso => parseLocalDate(iso).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' });
       const line = a ? `<p class="g-hero-sub">Звірено з карткою ${dt(a.date)}: <b>${Math.round(a.amount).toLocaleString(APP_LOCALE)} ${cur}</b></p>` : '';
-      if (!anchorOpen[k]) return line + `<button type="button" class="g-btn-sm" style="margin-top:10px" onclick="togglePersonalAnchor('${k}')">Звірити зі своєю карткою</button><p class="g-hero-sub" style="margin-top:6px;opacity:.8">Якщо число не збігається з банком — введіть суму з картки, і залишок вирівняється.</p>`;
+      // v6.50: посилання; ledger.js додає в цей рядок «Історія» і ставить його в кінець картки
+      if (!anchorOpen[k]) return line + `<div class="g-hero-acts"><button type="button" class="g-chip-btn" title="Якщо число не збігається з банком — введіть суму з картки, і залишок вирівняється" onclick="togglePersonalAnchor('${k}')">Звірити з банком</button></div>`;
       const inp = 'p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm', was = id => { const el = document.getElementById(id); return el ? el.value : null; };
       const vA = was('pa-amt-' + k) ?? (a ? a.amount : ''), vD = was('pa-date-' + k) || getTodayString();
       return line + `<div data-fold="0" style="margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:22rem">

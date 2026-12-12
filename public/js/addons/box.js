@@ -76,7 +76,9 @@
             card.className = 'g-box-card bg-white dark:bg-slate-800/80 rounded-2xl p-4 w-full flex items-center gap-3 text-left';
             card.addEventListener('click', () => openBox());
           }
-          if (card.previousElementSibling !== hero) hero.after(card);
+          // v6.50: нижче за останні записи і список покупок
+          const after = document.getElementById('g-shop') || document.getElementById('g-recent') || hero;
+          if (card.previousElementSibling !== after) after.after(card);
           const k = me(), u = k ? unopened(k) : [];
           card.innerHTML = `<span class="g-box-ic${u.length ? ' g-box-ready' : ''}">${boxSvg(44, u.length && u[0].kind === 'gold')}</span>
             <span class="flex-1 min-w-0"><span class="block text-sm font-semibold">${L('Скринька', 'Surprise box')}</span><span class="block text-xs text-slate-500 dark:text-slate-400">${esc(statusText(k))}</span></span>

@@ -238,6 +238,9 @@
       const done = scope === 'shared' ? state.expenses.some(e => e.id === sweepId(scope)) : (state.personalExpenses || []).some(e => e.id === sweepId(scope));
       if (done) { host.innerHTML = '<p class="text-xs text-emerald-600 mt-3">✓ Залишок лімітів за цей місяць уже перенесено в ціль</p>'; return; }
       if (rem < 1 || !goals.length) { host.innerHTML = ''; return; }
+      // v6.50: у поточному місяці — лише за останній тиждень (раніше залишок ще знадобиться)
+      const pr = getPeriodRange(), td = getTodayString(), endIso = toLocalISO(pr.end);
+      if (td >= toLocalISO(pr.start) && td <= endIso && daysFromTo(td, endIso) > 7) { host.innerHTML = ''; return; }
       const sel = document.getElementById('sweep-goal-' + scope), cur = sel ? sel.value : '';
       host.innerHTML = `
         <div class="mt-3 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">

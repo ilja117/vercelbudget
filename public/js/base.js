@@ -191,7 +191,7 @@
         if (!el) return;
         el.innerHTML = `
           <div id="pp-${k}-lock" class="pp-lockbox hidden"></div>
-          <div id="pp-${k}-head" class="${card} flex flex-col md:flex-row md:items-center justify-between gap-4"></div>
+          <div id="pp-${k}-head" class="${card} flex flex-row items-center justify-between gap-3"></div>
           <div id="pp-${k}-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
           <div id="pp-${k}-setup" class="space-y-4 sm:space-y-6" data-fold="0" hidden>
@@ -256,7 +256,8 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+          <!-- v6.50: форми сховано — те саме робить «+» («Витратили гроші» / «Отримали гроші»); id лишаються для personal.js -->
+          <div class="hidden">
             <div class="${card}">
               <h3 class="text-base sm:text-lg font-bold mb-3 sm:mb-4">Додати особисту витрату</h3>
               <form onsubmit="addPersonalExpense('${k}', event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">

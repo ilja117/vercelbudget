@@ -113,16 +113,22 @@
     function makeToolbar(kind, slot) {
       const f = slot ? listFilters[kind][slot] : listFilters[kind];
       const el = document.createElement('div');
-      el.className = 'flex flex-wrap items-center gap-2 mb-3';
+      el.className = 'g-tb is-shut flex flex-wrap items-center gap-2 mb-3'; // v6.50: сортування й фільтри — під кнопкою «Фільтр»
       el.dataset.toolbar = kind + (slot ? ':' + slot : '');
       const c = 'p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs min-h-[40px]';
       el.innerHTML = `
         <input type="search" data-k="q" placeholder="Пошук…" aria-label="Пошук у записах" class="${c} flex-1 min-w-[140px]">
-        <select data-k="sort" aria-label="Порядок" class="${c}"><option value="new">Новіші</option><option value="old">Старіші</option><option value="big">Сума ↓</option><option value="small">Сума ↑</option></select>
-        ${kind !== 'incomes' ? `<select data-k="cat" aria-label="Категорія" class="${c}"></select>` : ''}
-        ${slot ? '' : `<select data-k="who" aria-label="Хто платив" class="${c}"></select>`}
+        <button type="button" data-k="more" aria-expanded="false" class="${c} font-semibold px-4">Фільтр</button>
+        <select data-k="sort" aria-label="Порядок" class="${c} tb-x"><option value="new">Новіші</option><option value="old">Старіші</option><option value="big">Сума ↓</option><option value="small">Сума ↑</option></select>
+        ${kind !== 'incomes' ? `<select data-k="cat" aria-label="Категорія" class="${c} tb-x"></select>` : ''}
+        ${slot ? '' : `<select data-k="who" aria-label="Хто платив" class="${c} tb-x"></select>`}
         <span data-k="sum" class="w-full text-[11px] text-slate-500"></span>`;
       let t = null;
+      el.addEventListener('click', e => {
+        if (!e.target.closest('[data-k="more"]')) return;
+        el.dataset.open = el.classList.toggle('is-shut') ? '' : '1';
+        e.target.closest('[data-k="more"]').setAttribute('aria-expanded', el.dataset.open ? 'true' : 'false');
+      });
       el.addEventListener('input', e => {
         const key = e.target.dataset && e.target.dataset.k;
         if (!key || key === 'sum') return;
@@ -140,6 +146,9 @@
         const q = el.querySelector('[data-k="q"]');
         if (q.value !== f.q) q.value = f.q;
         el.querySelector('[data-k="sort"]').value = f.sort;
+        const on = f.sort !== 'new' || !!f.cat || !!f.who; // активний фільтр не ховати
+        el.classList.toggle('is-shut', !on && !el.dataset.open);
+        el.querySelector('[data-k="more"]').setAttribute('aria-expanded', el.classList.contains('is-shut') ? 'false' : 'true');
         const fill = (key, html) => {
           const s = el.querySelector(`[data-k="${key}"]`);
           if (!s) return;
@@ -158,6 +167,9 @@
     function toolbarSummary(key, shown, all, curr) {
       const el = document.querySelector(`[data-toolbar="${key}"] [data-k="sum"]`);
       if (!el) return;
+      // v6.50: мало записів і нічого не шукають — панель не потрібна
+      const tb = el.closest('[data-toolbar]'), q = tb.querySelector('[data-k="q"]');
+      tb.style.display = all.length <= 10 && !(q && q.value) && tb.classList.contains('is-shut') ? 'none' : '';
       const sum = shown.reduce((s, x) => s + x.amount, 0);
       el.textContent = `Показано ${shown.length} із ${all.length} · ${Math.round(sum).toLocaleString(APP_LOCALE)} ${curr}`;
     }

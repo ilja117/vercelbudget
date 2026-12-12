@@ -23,7 +23,7 @@
     const getPct1 = () => clampPct(state.settings.p1Pct);
     const nameOf = v => v === 'p1' ? getPartner1Name() : v === 'p2' ? getPartner2Name() : v === 'card' ? 'Спільна картка' : v === 'adj' ? 'Коригування' : (v || '');
     const avatarOf = v => v === 'p1' ? getPartner1Avatar() : v === 'p2' ? getPartner2Avatar() : v === 'card' ? '💳' : '⚙️';
-    const payerOpts = () => [['card', '💳 Спільна картка'], ['p1', getPartner1Avatar() + ' ' + getPartner1Name() + ' (зі своїх)'], ['p2', getPartner2Avatar() + ' ' + getPartner2Name() + ' (зі своїх)']];
+    const payerOpts = () => [['card', 'Спільна картка'], ['p1', getPartner1Avatar() + ' ' + getPartner1Name() + ' (зі своїх)'], ['p2', getPartner2Avatar() + ' ' + getPartner2Name() + ' (зі своїх)']];
     const fmtMoney = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
 
     function migrateToV4() {
@@ -59,7 +59,7 @@
     updateFormOptions = function () {
       updateFormOptionsV3();
       fillSelect('exp-payer', payerOpts(), 'card');
-      fillSelect('exp-split', [['shared', '👥 Спільна витрата'], ['p1', getPartner1Avatar() + ' Особисте: ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' Особисте: ' + getPartner2Name()]], 'shared');
+      fillSelect('exp-split', [['shared', 'Спільна витрата'], ['p1', getPartner1Avatar() + ' Особисте: ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' Особисте: ' + getPartner2Name()]], 'shared');
       fillSelect('contrib-from', [['p1', getPartner1Avatar() + ' ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' ' + getPartner2Name()]], 'p1');
       const cd = document.getElementById('contrib-date');
       if (cd && !cd.value) cd.value = getTodayString();

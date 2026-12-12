@@ -54,7 +54,7 @@
           ${ITEMS.map(([k, , opt]) => `<div class="flex items-center gap-3 py-2 border-t text-sm"><span class="flex-1 min-w-0">${esc(name(k))}</span><b class="g-num" style="font-size:14px">${c[k] || 0}</b>${opt
             ? `<label class="g-switch"><input type="checkbox" data-use="${k}" aria-label="${esc(L('Показувати: ', 'Show: ') + name(k))}" ${h.includes(k) ? '' : 'checked'}><span></span></label>`
             : '<span style="width:44px" aria-hidden="true"></span>'}</div>`).join('')}
-          ${un.length ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 dark:bg-slate-900/40 text-sm">${L('За місяць не відкривали: ', 'Not opened in a month: ')}<b>${esc(un.map(name).join(', '))}</b>
+          ${un.length ? `<div class="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 text-sm">${L('За місяць не відкривали: ', 'Not opened in a month: ')}<b>${esc(un.map(name).join(', '))}</b>
             <div class="mt-2"><button type="button" class="g-btn-sm" style="padding:0 14px;font-size:13px" data-use-hide>${L('Сховати їх', 'Hide them')}</button></div></div>` : ''}
           <p class="text-xs text-slate-500 mt-2">${L('Сховане не видаляється: дані лишаються, увімкнути можна тут же.', 'Hidden parts are not deleted: data stays, and you can turn them back on here.')}</p>`;
         if (window.orderSettings) window.orderSettings();

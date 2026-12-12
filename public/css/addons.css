@@ -197,3 +197,9 @@ html.dark .g-qtab.is-on { background: var(--g-pop, #ffd95e); color: #111; }
 
 /* v6.53: перемикання вкладок у «+» — без анімації появи (не блимає) */
 html.g-qswitch #edit-modal, html.g-qswitch #edit-modal > * { animation: none !important; }
+
+/* v6.55: однакові кнопки у «Глині» — головні й з рамкою з радіусом 18px, як g-btn-sm */
+html.g-seasons :is(button, a).bg-pink-500:not(.rounded-full) { border-radius: 18px !important; font-weight: 700; }
+html.g-seasons button.border:is(.rounded-lg, .rounded-xl) { border-radius: 18px !important; border: 1.5px solid var(--g-line) !important; font-weight: 600; }
+html.g-seasons button.border.rounded-lg.min-w-\[40px\] { border-radius: 14px !important; }
+html.g-seasons .lg-nav { border-radius: 14px; }

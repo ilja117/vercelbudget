@@ -649,7 +649,7 @@
       const expPayerSel = document.getElementById('exp-payer');
       if (expPayerSel) {
         const curVal = expPayerSel.value;
-        expPayerSel.innerHTML = `<option value="${p1}">${p1Avatar} ${p1}</option><option value="${p2}">${p2Avatar} ${p2}</option><option value="Спільно">👥 Спільно</option>`;
+        expPayerSel.innerHTML = `<option value="${p1}">${p1Avatar} ${p1}</option><option value="${p2}">${p2Avatar} ${p2}</option><option value="Спільно">Спільно</option>`;
         expPayerSel.value = (curVal === p1 || curVal === p2 || curVal === 'Спільно') ? curVal : p1;
       }
 

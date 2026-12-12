@@ -22,11 +22,11 @@
       const isExp = ['expense', 'savings', 'debt'].indexOf(kind) >= 0;
       const show = (name, on) => { const el = document.querySelector(`[data-rec="${name}"]`); if (el) el.classList.toggle('hidden', !on); };
       const p = [['p1', getPartner1Avatar() + ' ' + getPartner1Name()], ['p2', getPartner2Avatar() + ' ' + getPartner2Name()]];
-      fillSelect('rec-scope', isExp ? [['shared', '👥 Спільний']].concat(p.map(o => [o[0], 'Особистий: ' + o[1]])) : p, isExp ? 'shared' : 'p1');
+      fillSelect('rec-scope', isExp ? [['shared', 'Спільний']].concat(p.map(o => [o[0], 'Особистий: ' + o[1]])) : p, isExp ? 'shared' : 'p1');
       const lbl = document.getElementById('rec-scope-label');
       if (lbl) lbl.textContent = kind === 'income' ? 'Чий дохід' : kind === 'contribution' ? 'Хто вносить' : 'Для кого';
       const scope = document.getElementById('rec-scope').value;
-      fillSelect('rec-payer', scope === 'shared' ? payerOpts() : [['card', '💳 Спільна картка'], [scope, (scope === 'p1' ? getPartner1Avatar() : getPartner2Avatar()) + ' Зі своїх']], scope === 'shared' ? 'card' : scope);
+      fillSelect('rec-payer', scope === 'shared' ? payerOpts() : [['card', 'Спільна картка'], [scope, (scope === 'p1' ? getPartner1Avatar() : getPartner2Avatar()) + ' Зі своїх']], scope === 'shared' ? 'card' : scope);
       fillSelect('rec-category', (state.settings.categories || []).concat(['Передплати', 'Скарбничка']).map(c => [c, c]), (state.settings.categories || [])[0] || 'Передплати');
       fillSelect('rec-goal', [['', '— без цілі —']].concat(goalsFor(scope).map(g => [g.id, g.title])), '');
       show('payer', isExp); show('category', isExp); show('goal', kind === 'savings');
@@ -292,7 +292,7 @@
         { k: 'endDate', l: 'Діє до (необов’язково)', t: 'date', opt: true }];
       if (isExp) {
         f.push({ k: 'category', l: 'Категорія', t: 'select', o: optList((state.settings.categories || []).concat(['Передплати', 'Скарбничка']), r.category) });
-        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : [['card', '💳 Спільна картка'], [r.scope, avatarOf(r.scope) + ' Зі своїх']] });
+        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : [['card', 'Спільна картка'], [r.scope, avatarOf(r.scope) + ' Зі своїх']] });
         if (r.type === 'savings') f.push({ k: 'goalId', l: 'Ціль', t: 'select', o: [['', '— без цілі —']].concat(goalsFor(r.scope).map(g => [g.id, g.title])) });
       }
       return f;

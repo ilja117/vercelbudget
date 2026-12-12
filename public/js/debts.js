@@ -25,6 +25,8 @@
     const avatarOf = v => v === 'p1' ? getPartner1Avatar() : v === 'p2' ? getPartner2Avatar() : v === 'card' ? '💳' : '⚙️';
     const payerOpts = () => [['card', 'Спільна картка'], ['p1', getPartner1Avatar() + ' ' + getPartner1Name() + ' (зі своїх)'], ['p2', getPartner2Avatar() + ' ' + getPartner2Name() + ' (зі своїх)']];
     const fmtMoney = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
+    // v6.56: з копійками, якщо вони є (для «Звідки це число?»): 1 250,50 ₴; ціле — без «,00»
+    const fmtMoneyK = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return r.toLocaleString(APP_LOCALE, Number.isInteger(r) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + getCurrency(); };
 
     function migrateToV4() {
       if (state.settings && state.settings.modelVersion >= 4) return false;

@@ -133,7 +133,7 @@
     // Швидка витрата
     'Швидка витрата': 'Quick expense', 'Швидко додати витрату': 'Quickly add an expense', 'Записати витрату': 'Record an expense', 'Що купили': 'What you bought',
     'Хто платив і для кого': 'Who paid and for whom', '· Спільна картка, спільна витрата': '· Shared card, shared expense', 'Хто платив': 'Who paid', 'Для кого': 'For whom',
-    'Спільна витрата': 'Shared expense', 'Спільно': 'Together', 'Вкажіть суму.': 'Enter an amount.', 'Особисту покупку оплачує картка або сам власник.': 'A personal purchase is paid by the card or by its owner.',
+    'Спільна витрата': 'Shared expense', 'Спільно': 'Together', 'Сьогодні': 'Today', 'Вчора': 'Yesterday', 'Вкажіть суму.': 'Enter an amount.', 'Особисту покупку оплачує картка або сам власник.': 'A personal purchase is paid by the card or by its owner.',
     // Записи
     'Витрати': 'Expenses', 'Внески': 'Contributions', 'Додати витрату': 'Add expense', 'Назва витрати': 'Expense name', 'Хто сплатив': 'Who paid', '+ Додати витрату': '+ Add expense',
     'Продукти...': 'Groceries…', 'Контроль лімітів за категоріями (План / Факт)': 'Category limits (plan vs actual)', 'Близько': 'Close', 'У нормі': 'On track', 'Перевищено': 'Over',

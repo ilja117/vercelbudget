@@ -203,3 +203,6 @@ html.g-seasons :is(button, a).bg-pink-500:not(.rounded-full) { border-radius: 18
 html.g-seasons button.border:is(.rounded-lg, .rounded-xl) { border-radius: 18px !important; border: 1.5px solid var(--g-line) !important; font-weight: 600; }
 html.g-seasons button.border.rounded-lg.min-w-\[40px\] { border-radius: 14px !important; }
 html.g-seasons .lg-nav { border-radius: 14px; }
+
+/* v6.56: на телефоні поля не дрібніші за 16px — легше читати, iPhone не наближає сторінку */
+@media (pointer: coarse) { :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea)[class] { font-size: 16px; } }

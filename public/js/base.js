@@ -386,6 +386,10 @@
     function dayLabel(iso) {
       const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
       if (!m) return iso ? esc(String(iso)) : '';
+      // v6.56: «Сьогодні» / «Вчора» замість дати
+      const t = toLocalISO(new Date()), d = m[0];
+      if (d === t) return 'Сьогодні';
+      if (d === addDays(t, -1)) return 'Вчора';
       return m[1] === String(new Date().getFullYear()) ? Number(m[3]) + ' ' + ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'][Number(m[2]) - 1] : m[3] + '.' + m[2] + '.' + m[1];
     }
 

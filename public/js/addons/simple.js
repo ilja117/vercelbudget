@@ -122,6 +122,7 @@
       }
 
       function why(kind) {
+        const fmtMoney = fmtMoneyK; // v6.56: тут видно копійки
         const per = filterByPeriod(state.contributions || []), ex = filterByPeriod(state.expenses), pe = filterByPeriod(state.personalExpenses || []).filter(e => e.fromCard);
         const by = (a, k, key) => sumOf(a.filter(x => x[key] === k));
         const names = ['p1', 'p2'];

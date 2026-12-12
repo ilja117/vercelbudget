@@ -438,6 +438,31 @@
       });
     }
 
+    // --- v6.56: поля сум приймають і кому, і крапку (type=number мовчки викидав кому: «12,5» ставало 125) ---
+    // Поле стає текстовим із цифровою клавіатурою; кома одразу стає крапкою, після неї — не більше 2 цифр.
+    // Поля з step="1" (частка у %, день місяця) лишаються числовими.
+    function moneyClean(v) {
+      let s = String(v).replace(/[\s  ]/g, '').replace(/,/g, '.').replace(/[^\d.-]/g, '');
+      const neg = s[0] === '-'; s = s.replace(/-/g, '');
+      const i = s.indexOf('.');
+      if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '').slice(0, 2);
+      return (neg ? '-' : '') + s;
+    }
+    function moneyField(inp) {
+      if (inp.type !== 'number' || inp.step === '1') return;
+      inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.dataset.money = '1';
+      if (inp.value) inp.value = moneyClean(inp.value);
+    }
+    function moneyScan(root) { if (root.querySelectorAll) { if (root.matches && root.matches('input[type=number]')) moneyField(root); root.querySelectorAll('input[type=number]').forEach(moneyField); } }
+    document.addEventListener('input', e => {
+      const t = e.target;
+      if (!t || !t.dataset || !t.dataset.money) return;
+      const c = moneyClean(t.value);
+      if (c !== t.value) { const end = t.selectionEnd, d = t.value.length - c.length; t.value = c; try { t.setSelectionRange(Math.max(0, end - d), Math.max(0, end - d)); } catch (er) {} }
+    }, true);
+    moneyScan(document.body);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) moneyScan(n); }))).observe(document.body, { childList: true, subtree: true });
+
     // --- v4.3: перевірка введення у всіх формах ---
     document.addEventListener('submit', e => {
       const f = e.target;
@@ -445,7 +470,7 @@
       const stop = msg => { e.preventDefault(); e.stopImmediatePropagation(); showModal('Увага', msg); };
       for (const inp of f.querySelectorAll('input')) {
         if (inp.type === 'text' && inp.required && !inp.value.trim()) { stop('Заповніть обов’язкові поля: пробіли не рахуються.'); inp.focus(); return; }
-        if (inp.type === 'number' && inp.value !== '') {
+        if ((inp.type === 'number' || inp.dataset.money) && inp.value !== '') {
           const n = Number(inp.value);
           if (!isFinite(n) || n > 1e9 || (inp.min !== '' && n < Number(inp.min))) { stop('Перевірте число: воно має бути в межах від ' + (inp.min || '0') + ' до 1 000 000 000.'); inp.focus(); return; }
         }

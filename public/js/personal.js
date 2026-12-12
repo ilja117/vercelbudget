@@ -157,7 +157,7 @@
           responsive: true, maintainAspectRatio: false, cutout: '62%',
           plugins: {
             legend: { position: 'bottom', labels: { color: isDark ? '#94a3b8' : '#64748b', font: { family: 'Plus Jakarta Sans', size: 11 } } },
-            tooltip: { enabled: has, callbacks: { label: c => ` ${c.label}: ${Math.round(c.parsed).toLocaleString(APP_LOCALE)} ${curr} (${Math.round(c.parsed / total * 100)}%)` } }
+            tooltip: { enabled: has, callbacks: { label: c => ` ${c.label}: ${Math.round(c.parsed).toLocaleString(APP_LOCALE)}\u00a0${curr} (${Math.round(c.parsed / total * 100)}%)` } }
           }
         }
       });
@@ -166,7 +166,10 @@
     function renderPersonalBase() {
       PALETTE = usbChartColors();
       const curr = getCurrency();
-      const f = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + curr;
+      const f = n => Math.round(n).toLocaleString(APP_LOCALE) + '\u00a0' + curr;
+      // v6.58: у вузьких плитках від 10 000 — коротко («12,4 тис. ₴»), точна сума — у підказці
+      const fs = n => Math.abs(n) < 10000 ? f(n) : new Intl.NumberFormat(APP_LOCALE, { notation: 'compact', maximumFractionDigits: 1 }).format(n) + '\u00a0' + curr;
+      const ft = n => `title="${f(n)}"`;
       const periodExpenses = filterByPeriod(state.expenses);
       const { periodKey } = getPeriodRange();
       const rowCls = 'border-b border-slate-100 dark:border-slate-800/60';
@@ -245,9 +248,9 @@
             ${personalAnchorHtml(k)}
           </div>
           <div class="g-pstats" style="grid-column:1/-1">
-            <div><span>Дохід</span><b class="g-num">${f(d.income)}</b></div>
-            <div><span>У спільне</span><b class="g-num">${f(d.toShared)}</b></div>
-            <div><span>Витрачено</span><b class="g-num">${f(d.spentOwn)}</b>${d.fromCard > 0 ? `<small>+ ${f(d.fromCard)} з картки</small>` : ''}</div>
+            <div><span>Дохід</span><b class="g-num" ${ft(d.income)}>${fs(d.income)}</b></div>
+            <div><span>У спільне</span><b class="g-num" ${ft(d.toShared)}>${fs(d.toShared)}</b></div>
+            <div><span>Витрачено</span><b class="g-num" ${ft(d.spentOwn)}>${fs(d.spentOwn)}</b>${d.fromCard > 0 ? `<small>+ ${f(d.fromCard)} з картки</small>` : ''}</div>
           </div>`;
 
         const pGoals = state.goals.filter(g => g.scope === k);
@@ -260,7 +263,7 @@
                 <div class="flex justify-between items-center text-xs">
                   <span class="font-bold">${esc(g.title)}</span>
                   <div class="flex items-center gap-2">
-                    <span class="text-slate-500">${g.current.toLocaleString(APP_LOCALE)} / ${g.target.toLocaleString(APP_LOCALE)} ${curr} (${pct}%)${g.deadline ? ' · до ' + g.deadline : ''}</span>
+                    <span class="text-slate-500">${g.current.toLocaleString(APP_LOCALE)} / ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} (${pct}%)${g.deadline ? ' · до ' + g.deadline : ''}</span>
                     <button onclick="openEdit('goal', '${g.id}')" class="text-xs p-1" aria-label="Редагувати">✏️</button><button onclick="deletePersonalGoal('${k}', '${g.id}')" class="text-rose-500 hover:text-rose-700">✕</button>
                   </div>
                 </div>
@@ -285,7 +288,7 @@
               <div class="p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs">
                 <div>
                   <span class="font-bold block">${esc(fx.title)}</span>
-                  <span class="text-slate-400">${fx.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+                  <span class="text-slate-400">${fx.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button onclick="markPersonalFixedPaid('${k}', '${fx.id}')" class="px-3 py-1.5 rounded-lg font-semibold transition ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-pink-500 text-white'}">
@@ -341,12 +344,12 @@
           if (allCats.includes(cur)) sel.value = cur;
         }
 
-        const sharedRows = d.mode === 'integrated' ? d.shared.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)} <span class="text-[10px] text-slate-400">спільний</span></td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td></td></tr>`) : [];
-        const ownRows = d.pi.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)}</td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td><td class="text-right"><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td></tr>`);
+        const sharedRows = d.mode === 'integrated' ? d.shared.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)} <span class="text-[10px] text-slate-400">спільний</span></td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</td><td></td></tr>`) : [];
+        const ownRows = d.pi.map(i => `<tr class="${rowCls}"><td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td><td class="py-3">${esc(i.source)}</td><td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</td><td class="text-right"><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td></tr>`);
         const allInc = sharedRows.concat(ownRows);
 
         document.getElementById(`pp-${k}-inc-body`).innerHTML = allInc.length ? allInc.join('') : emptyInc;
-        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
+        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
 
         const pe = applyListFilter(listFilters.pexp[k], d.pe);
         toolbarSummary('pexp:' + k, pe, d.pe, curr);
@@ -355,7 +358,7 @@
             <td class="py-3 text-xs text-slate-500">${dayLabel(x.date) || '—'}</td>
             <td class="py-3 font-medium">${esc(x.title)}</td>
             <td class="py-3"><span class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-700">${esc(x.category)}</span></td>
-            <td class="py-3 font-semibold text-rose-600">-${x.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
+            <td class="py-3 font-semibold text-rose-600">-${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</td>
             <td class="py-3 text-right"><button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
           </tr>`);
         document.getElementById(`pp-${k}-exp-body`).innerHTML = allExp.length ? allExp.join('') : emptyExp;
@@ -368,7 +371,7 @@
               <span class="text-xs text-slate-400">${dayLabel(x.date)}</span>
             </div>
             <div class="text-right">
-              <span class="font-bold text-rose-600 block">-${x.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+              <span class="font-bold text-rose-600 block">-${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
               <button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button>
             </div>
           </div>

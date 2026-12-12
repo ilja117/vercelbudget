@@ -71,6 +71,8 @@ state.incomes = []; state.expenses = []; state.goals = []; state.contributions =
 function loadLocalCache() {
   try {
     const cached = localStorage.getItem('usbudget_state');
+    // v6.58: перший запуск на пристрої (копії ще немає) — поки дані йдуть з бази, головна показує сірі заготовки, а не «порожньо»
+    if (!cached) { document.documentElement.classList.add('g-loading'); setTimeout(() => document.documentElement.classList.remove('g-loading'), 12000); }
     if (cached) {
       const parsed = JSON.parse(cached);
       if (parsed && typeof parsed === 'object') {
@@ -226,6 +228,7 @@ function initSync() {
   let mainTries = 0;
   const attachMain = () => db.ref(DB_ROOT).on('value', (snapshot) => {
     mainTries = 0;
+    document.documentElement.classList.remove('g-loading');
     const val = snapshot.val();
     if (!val) {  // база порожня: засіваємо поточним станом
       startupPending = null;

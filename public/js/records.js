@@ -171,7 +171,7 @@
       const tb = el.closest('[data-toolbar]'), q = tb.querySelector('[data-k="q"]');
       tb.style.display = all.length <= 10 && !(q && q.value) && tb.classList.contains('is-shut') ? 'none' : '';
       const sum = shown.reduce((s, x) => s + x.amount, 0);
-      el.textContent = `Показано ${shown.length} із ${all.length} · ${Math.round(sum).toLocaleString(APP_LOCALE)} ${curr}`;
+      el.textContent = `Показано ${shown.length} із ${all.length} · ${Math.round(sum).toLocaleString(APP_LOCALE)}\u00a0${curr}`;
     }
 
     // Єдина модель цілей: усі цілі в state.goals, особисті мають scope 'p1' або 'p2'

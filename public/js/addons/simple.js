@@ -187,7 +187,7 @@
 
       // Головна: головне число, борг, останні записи; решта — у «Детальніше»
       function recentRows() {
-        const money = (n, sign) => sign + Number(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
+        const money = (n, sign) => sign + Number(n).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
         const it = [];
         (state.expenses || []).forEach((e, i) => it.push({ d: e.date || '', i, t: e.title || e.category || 'Витрата', sub: nameOf(e.payer), v: money(e.amount, '−') }));
         (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', i, t: 'Скинули на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));

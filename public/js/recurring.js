@@ -102,7 +102,7 @@
         <div class="g-rec p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 text-sm">
           <div class="flex items-baseline justify-between gap-3">
             <div class="font-semibold min-w-0 flex items-center gap-1.5"><span class="shrink-0 flex">${emojiIcon(K.icon, 16)}</span><span class="truncate">${esc(fx.title)}</span></div>
-            <div class="g-num shrink-0" style="font-size:16px">${K.sign}${fx.amount.toLocaleString(APP_LOCALE)} ${curr}</div>
+            <div class="g-num shrink-0" style="font-size:16px">${K.sign}${fx.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</div>
           </div>
           <div class="text-[11px] text-slate-500 mt-0.5">${fmtDay(occ)} · ${FREQ[fx.frequency] || fx.frequency}${compact ? '' : ' · ' + who}${goal ? ' · в ціль «' + esc(goal.title) + '»' : ''}${rem ? ` · лишилось ${rem.count} ${(n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'платіж' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'платежі' : 'платежів'; })(rem.count)} (${fmtMoney(rem.sum)})` : ''}</div>
           <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
@@ -212,7 +212,7 @@
       (state.goals || []).forEach(g => {
         if (g.target > 0 && g.current >= g.target && !g.reachedAt) {
           g.reachedAt = getTodayString(); changed = true;
-          if (!(g.scope && g.scope !== 'shared' && isLocked(g.scope))) showModal('🎉 Ціль досягнуто!', `«${g.title}»: зібрано ${fmtMoney(g.current)}. Вітаємо!`);
+          if (!(g.scope && g.scope !== 'shared' && isLocked(g.scope))) showModal('Ціль досягнуто!', `«${g.title}»: зібрано ${fmtMoney(g.current)}. Вітаємо!`);
         } else if (g.reachedAt && g.current < g.target) { delete g.reachedAt; changed = true; }
       });
       if (changed) saveToCloud();

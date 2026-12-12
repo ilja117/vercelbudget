@@ -88,7 +88,9 @@
       }
       window.usbConfetti = () => { if (motion()) confetti(); };
       function confetti() {
-        const l = layer(3400), cols = ['#FFD43B', '#FF7A66', '#C6F06A', '#7CC8F8', '#FF93C9', '#B794F6'];
+        // v6.58: кольори теми (жовта/рожева/місячна) + два сталих для різноманіття
+        const cs = getComputedStyle(document.documentElement), tv = n => cs.getPropertyValue(n).trim();
+        const l = layer(3400), cols = [tv('--g-pop') || '#FFD43B', tv('--g-pop') || '#FFD43B', '#FF7A66', '#C6F06A', '#7CC8F8', '#FF93C9'];
         l.innerHTML = Array.from({ length: 60 }, (_, i) => `<span class="g-fx-conf" style="left:${rnd(0, 100)}%;background:${cols[i % cols.length]};--d:${rnd(1.8, 2.9).toFixed(2)}s;--w:${rnd(0, .7).toFixed(2)}s;--dx:${rnd(-80, 80).toFixed(0)}px;--r:${rnd(-720, 720).toFixed(0)}deg"></span>`).join('')
           + Array.from({ length: 8 }, () => `<span class="g-fx-coin" style="left:${rnd(5, 90)}%;--d:${rnd(1.6, 2.4).toFixed(2)}s;--w:${rnd(0, .5).toFixed(2)}s;--r:${rnd(-540, 540).toFixed(0)}deg">${COIN}</span>`).join('');
       }

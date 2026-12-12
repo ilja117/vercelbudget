@@ -215,3 +215,23 @@ html.g-seasons .lg-nav { border-radius: 14px; }
 /* v6.57: над клавіатурою (--g-kb ставить a11y.js) */
 #edit-modal { padding-bottom: var(--g-kb, 0px); }
 #edit-modal > :first-child { max-height: calc(92dvh - var(--g-kb, 0px)); }
+
+/* v6.58: одна мова руху — 120 / 220 / 360 мс і одна плавність; рух лише transform і opacity */
+:root { --g-t1: 120ms; --g-t2: 220ms; --g-t3: 360ms; --g-e: cubic-bezier(.2,0,0,1); }
+@keyframes g-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html.g-motion .tab-content:not(.hidden) > * { animation-duration: var(--g-t3); }
+html.g-motion #edit-modal > form, html.g-motion #edit-modal > :first-child { animation: g-drawer var(--g-t3) var(--g-e) both; }
+html.g-motion #edit-modal { animation-duration: var(--g-t2); }
+html.g-motion #undo-toast, html.g-motion #upd-toast { animation: g-rise var(--g-t2) var(--g-e) both; }
+html.g-motion #modal-box { transition: transform var(--g-t2) var(--g-e) !important; }
+html.g-motion :is(button, .tab-btn, .mobile-tab-btn) { transition: transform var(--g-t1) var(--g-e), background-color var(--g-t2) var(--g-e), color var(--g-t2) var(--g-e), filter var(--g-t2) var(--g-e); }
+html.g-motion .g-mnav-ind { transition: transform var(--g-t3) var(--g-e), width var(--g-t3) var(--g-e), opacity var(--g-t2) var(--g-e); }
+.g-fold-anim-in > :not(.g-fold-head), .g-fold-anim-in > form > * { animation-duration: var(--g-t3); animation-timing-function: var(--g-e); }
+@keyframes g-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+html.g-motion .g-shake { animation: g-shake var(--g-t3) var(--g-e); }
+
+/* v6.58: заготовки під час першого завантаження — картки без вмісту м'яко пульсують (лише opacity) */
+@keyframes g-skel { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+html.g-loading :is(#g-hero > *, #g-recent) > * { visibility: hidden; }
+html.g-loading :is(#g-hero > *, #g-recent) { animation: g-skel 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { html.g-loading :is(#g-hero > *, #g-recent) { animation: none; opacity: .7; } }

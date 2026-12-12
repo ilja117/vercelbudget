@@ -85,7 +85,7 @@
           if (!box) return;
           dy = e.touches[0].clientY - y0;
           if (dy <= 0 || box.scrollTop > 0) { dy = 0; box.style.transform = ''; return; }
-          box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)';
+          box.style.animation = 'none'; box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)'; // анімація появи з fill «both» перебила б transform
         }, { passive: true });
         document.addEventListener('touchend', () => {
           if (!box) return;

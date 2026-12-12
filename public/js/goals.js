@@ -38,7 +38,7 @@
         const historyHtml = (g.history || []).length ? `
           <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
             <span class="font-semibold text-slate-500">Останні внески:</span>
-            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(h.partner)} (${h.date}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)} ${curr}</span></div>`).join('')}
+            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(h.partner)} (${h.date}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('')}
           </div>
         ` : '';
 
@@ -50,7 +50,7 @@
                   <h4 class="font-bold text-sm sm:text-base">${esc(g.title)}</h4>
                   ${scopeBadge}
                 </div>
-                <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)} ${curr} ${g.deadline ? `· До: ${g.deadline}` : ''}</p>
+                <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} ${g.deadline ? `· До: ${g.deadline}` : ''}</p>
               </div>
               <span class="flex items-center"><button onclick="openEdit('goal', '${g.id}')" class="text-xs p-1" aria-label="Редагувати">✏️</button><button onclick="deleteGoal('${g.id}')" class="text-slate-400 hover:text-rose-500 text-xs p-1">✕</button></span>
             </div>

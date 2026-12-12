@@ -10,7 +10,7 @@
         const quiet = new Set();   // уже показані — «Відмінити» після «Видалити» не підказує вдруге
         const snap = () => { const s = new Set(); Object.keys(COLLS).forEach(c => (state[c] || []).forEach(x => s.add(c + ':' + x.id))); return s; };
         const fmtD = iso => { try { return window.USB_LANG === 'en' ? parseLocalDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : fmtDay(iso) + (iso.slice(0, 4) !== getTodayString().slice(0, 4) ? ' ' + iso.slice(0, 4) : ''); } catch (e) { return iso; } };
-        const money = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
+        const money = n => Math.round(n).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
 
         function text(w) {
           const t = w.rec.title || w.rec.source || w.rec.category || '';

@@ -13,7 +13,7 @@
       box.innerHTML = list.length ? list.map(x => `
         <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm">
           <div><div class="font-medium">${esc(slotName(x.from))} → ${esc(slotName(x.to))}</div><div class="text-xs text-slate-500">${dayLabel(x.date)} · ${esc(String(x.periodKey).split(':')[1] || '')}</div></div>
-          <div class="flex items-center gap-3"><span class="font-semibold">${x.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+          <div class="flex items-center gap-3"><span class="font-semibold">${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
             <button type="button" onclick="deleteSettlement('${x.id}')" class="text-rose-500 text-xs font-medium min-h-[36px] px-2">Скасувати</button></div>
         </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
     }
@@ -24,9 +24,9 @@
     const nameOf = v => v === 'p1' ? getPartner1Name() : v === 'p2' ? getPartner2Name() : v === 'card' ? 'Спільна картка' : v === 'adj' ? 'Коригування' : (v || '');
     const avatarOf = v => v === 'p1' ? getPartner1Avatar() : v === 'p2' ? getPartner2Avatar() : v === 'card' ? '💳' : '⚙️';
     const payerOpts = () => [['card', 'Спільна картка'], ['p1', getPartner1Avatar() + ' ' + getPartner1Name() + ' (зі своїх)'], ['p2', getPartner2Avatar() + ' ' + getPartner2Name() + ' (зі своїх)']];
-    const fmtMoney = n => Math.round(n).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
+    const fmtMoney = n => Math.round(n).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency(); // v6.58: «₴» не відривається від числа
     // v6.56: з копійками, якщо вони є (для «Звідки це число?»): 1 250,50 ₴; ціле — без «,00»
-    const fmtMoneyK = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return r.toLocaleString(APP_LOCALE, Number.isInteger(r) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + getCurrency(); };
+    const fmtMoneyK = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return r.toLocaleString(APP_LOCALE, Number.isInteger(r) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + getCurrency(); };
 
     function migrateToV4() {
       if (state.settings && state.settings.modelVersion >= 4) return false;
@@ -116,7 +116,7 @@
             ${c.note ? `<div class="text-xs text-slate-500 mt-1 truncate">${esc(c.note)}</div>` : ''}
           </div>
           <div class="text-right shrink-0">
-            <div class="font-bold text-emerald-600">+${c.amount.toLocaleString(APP_LOCALE)} ${curr}</div>
+            <div class="font-bold text-emerald-600">+${c.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</div>
             <div class="mt-1 text-xs"><button onclick="openEdit('contribution', '${c.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div>
           </div>
         </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-4">Внесків за цей місяць немає</p>';

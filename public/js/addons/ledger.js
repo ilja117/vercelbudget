@@ -7,7 +7,7 @@
         const L = (uk, en) => window.USB_LANG === 'en' ? en : uk;
         const today = () => getTodayString();
         const r2 = n => Math.round(n * 100) / 100;
-        const money = n => (n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE) + ' ' + getCurrency();
+        const money = n => (n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
         const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE);
         const fmtD = iso => { try { return window.USB_LANG === 'en' ? parseLocalDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : fmtDay(iso); } catch (e) { return iso; } };
         const accName = a => a === 'card' ? L('Спільна картка', 'Shared card') : nameOf(a);

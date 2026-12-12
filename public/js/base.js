@@ -89,7 +89,7 @@
           <td class="py-3 text-xs text-slate-500">${dayLabel(i.date) || '—'}</td>
           <td class="py-3 font-medium">${formatPartnerBadge(i.partner)}</td>
           <td class="py-3">${esc(i.source)}</td>
-          <td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
+          <td class="py-3 font-semibold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</td>
           <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
         </tr>
       `).join('') : `<tr><td colspan="5" class="py-4 text-center text-slate-400 text-xs">Немає записів за період</td></tr>`;
@@ -106,7 +106,7 @@
               <span class="font-bold text-sm text-slate-900 dark:text-white">${esc(i.source)}</span>
             </div>
             <div class="text-right">
-              <span class="font-bold text-emerald-600 text-sm block">+${i.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+              <span class="font-bold text-emerald-600 text-sm block">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
               <span class="block mt-1"><button onclick="openEdit('income', '${i.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></span>
             </div>
           </div>
@@ -124,7 +124,7 @@
           <td class="py-3"><span class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-700">${esc(e.category)}</span></td>
           <td class="py-3">${formatPartnerBadge(e.payer)}</td>
           <td class="py-3 text-xs text-slate-500">${getSplitName(e.split)}</td>
-          <td class="py-3 font-semibold text-rose-600">-${e.amount.toLocaleString(APP_LOCALE)} ${curr}</td>
+          <td class="py-3 font-semibold text-rose-600">-${e.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</td>
           <td class="py-3 text-right whitespace-nowrap"><button onclick="openEdit('expense', '${e.id}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></td>
         </tr>
       `).join('') : `<tr><td colspan="7" class="py-4 text-center text-slate-400 text-xs">Немає записів за період</td></tr>`;
@@ -137,7 +137,7 @@
           <button type="button" onclick="openEdit('expense', '${e.id}')" class="g-exp-row" aria-label="${esc((e.title || e.category) + ', ' + nameOf(e.payer))}">
             <span class="g-exp-ic" title="${esc(nameOf(e.payer))}">${payIc(e.payer)}</span>
             <span class="flex-1 min-w-0 text-left"><span class="block font-semibold truncate">${esc(e.title || e.category)}</span><span class="block text-xs text-slate-500 truncate">${dayLabel(e.date)}${e.title && e.category && e.title !== e.category ? ' · ' + esc(e.category) : ''}</span></span>
-            <span class="g-num whitespace-nowrap" style="font-size:15px">−${e.amount.toLocaleString(APP_LOCALE)} ${curr}</span>
+            <span class="g-num whitespace-nowrap" style="font-size:15px">−${e.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
           </button>
         `).join('') : `<p class="text-center text-slate-400 text-xs py-4">Немає витрат за період</p>`;
       }
@@ -147,8 +147,8 @@
       const savings = Math.max(0, totalIncome - totalExpenses);
       const savingsRate = totalIncome > 0 ? Math.round((savings / totalIncome) * 100) : 0;
 
-      document.getElementById('kpi-income').innerText = totalIncome.toLocaleString(APP_LOCALE) + ' ' + curr;
-      document.getElementById('kpi-expenses').innerText = totalExpenses.toLocaleString(APP_LOCALE) + ' ' + curr;
+      document.getElementById('kpi-income').innerText = totalIncome.toLocaleString(APP_LOCALE) + '\u00a0' + curr;
+      document.getElementById('kpi-expenses').innerText = totalExpenses.toLocaleString(APP_LOCALE) + '\u00a0' + curr;
       document.getElementById('kpi-savings-rate').innerText = savingsRate + '%';
 
       calculateSettlement(totalIncome, curr, periodIncomes, periodExpenses);
@@ -342,7 +342,10 @@
       if (!rec || !inp) return;
       if (await pinHash(inp.value, rec.salt) === rec.hash) {
         unlocked[k] = true; saveUnlocked(); inp.value = ''; renderPersonalTabs();
-      } else { const er = document.getElementById(`pp-${k}-pin-err`); if (er) er.innerText = 'Невірний PIN'; inp.value = ''; inp.focus(); }
+      } else { const er = document.getElementById(`pp-${k}-pin-err`); if (er) er.innerText = 'Невірний PIN'; inp.value = ''; inp.focus();
+        // v6.58: поле тремтить, телефон коротко вібрує
+        inp.classList.remove('g-shake'); void inp.offsetWidth; inp.classList.add('g-shake');
+        try { if (navigator.vibrate) navigator.vibrate([40, 40, 40]); } catch (e) {} }
     }
 
     function lockPartner(k) {

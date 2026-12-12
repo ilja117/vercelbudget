@@ -498,6 +498,8 @@
     }
 
     onRender(function () { renderAppCard(); });
+    // v6.58: заготовки знімаються, щойно з'явились дані (база або демо); інакше — з першим знімком бази (sync.js) чи за 12 с
+    onRender(function () { if ((state.expenses || []).length + (state.contributions || []).length + (state.incomes || []).length) document.documentElement.classList.remove('g-loading'); });
 
 // v4.4.2: повертає внески, яких зараз немає, з вибраної автокопії. Інші дані не змінюються
     function restoreContributionsFrom(i) {

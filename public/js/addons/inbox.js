@@ -22,7 +22,7 @@
         const partner = it.who === 'p1' ? 'p2' : 'p1';
         const forW = rule && (rule.for === 'shared' || rule.for === it.who || rule.for === partner) ? rule.for : it.who;
         const list = forW === 'shared' ? (state.settings.categories || []) : (((state.personalCategories || {})[forW] || []).concat(['Інше']));
-        const g = rule && rule.cat ? rule.cat : impGuess({ title: it.merchant, mcc: '', bcat: '' });
+        const g = rule && rule.cat ? rule.cat : impGuess({ title: it.merchant, mcc: it.mcc || '', bcat: '' });
         return { cat: impCatName(g, list), for: forW === 'shared' ? (rule.pay === 'card' ? 'shared:card' : 'shared:' + it.who) : forW === partner ? 'partner' : 'own' };
       }
       const ownerOf = (it, f) => f === 'partner' ? (it.who === 'p1' ? 'p2' : 'p1') : it.who;
@@ -166,6 +166,21 @@
           out.textContent = j.ignored ? 'Це не покупка — буде пропущено.' : j.item && j.item.kind === 'in' ? 'Надходження ' + j.item.amount + (j.item.currency ? ' ' + j.item.currency : '') + ', від: ' + j.item.merchant : j.item ? 'Сума ' + j.item.amount + (j.item.currency ? ' ' + j.item.currency : '') + ', магазин: ' + j.item.merchant : j.error === 'bad key' ? 'Сервер ще не бачить ключ. Зачекайте хвилину.' : 'Суму не знайдено.';
         }, () => { out.textContent = 'Немає зв’язку з сервером.'; });
       });
+      let monoSt = null; // v6.54: які токени monobank є на Vercel
+      document.addEventListener('click', async ev => {
+        const b = ev.target.closest('#ib-setup [data-mono]'); if (!b) return;
+        const k = b.dataset.mono, msg = b.parentElement.querySelector('[data-mono-msg]');
+        msg.textContent = 'Підключаю…';
+        try {
+          const r = await fetch('/api/mono?setup=1', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await authHeader()), body: JSON.stringify({ who: k }) });
+          const j = await r.json();
+          msg.textContent = j.ok ? 'Готово: наступна оплата карткою monobank з’явиться в «Нові з картки».'
+            : j.error === 'no token' ? 'На Vercel немає MONO_TOKEN_' + k.toUpperCase() + '. Додайте його і зробіть Redeploy (крок 2).'
+            : j.error === 'no key' ? 'Спершу натисніть «Створити посилання» біля свого імені вгорі.'
+            : j.error === 'auth' ? 'Сервер не впізнав вхід. Вийдіть і увійдіть у застосунок ще раз.'
+            : 'monobank відповів: ' + (j.error || 'помилка') + '. Перевірте токен і спробуйте за хвилину.';
+        } catch (err) { msg.textContent = 'Немає зв’язку з сервером.'; }
+      });
       function renderSetup() {
         const tab = document.getElementById('tab-settings'); if (!tab) return;
         let card = document.getElementById('ib-setup');
@@ -180,7 +195,8 @@
           const head = tab.firstElementChild; if (head) head.after(card); else tab.prepend(card);
         }
         const keys = (state.settings || {}).inboxKeys || {};
-        const sig = JSON.stringify(keys) + nameOf('p1') + nameOf('p2');
+        if (monoSt === null) { monoSt = {}; fetch('/api/mono?status=1').then(r => r.json()).then(j => { monoSt = j || {}; renderSetup(); }, () => {}); }
+        const sig = JSON.stringify(keys) + nameOf('p1') + nameOf('p2') + JSON.stringify(monoSt);
         if (card.dataset.sig === sig) return;
         card.dataset.sig = sig;
         card.innerHTML = `<h3 class="text-base sm:text-lg font-bold">Автоплатежі з телефона</h3>
@@ -215,6 +231,17 @@
               <p class="text-xs text-slate-500 mb-2">Вставте текст сповіщення банку, щоб побачити, що з нього вийде. Нічого не записується.</p>
               <textarea id="ib-try" rows="2" class="w-full p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm" placeholder="Покупка 482.00 UAH Сільпо"></textarea>
               <div class="flex items-center gap-3 mt-2"><button type="button" data-ib-try class="g-btn-sm" style="padding:0 14px;font-size:13px">Перевірити текст</button><span id="ib-try-out" class="text-sm"></span></div></div>
+          </details>
+          <details class="mt-3 border-t pt-3" data-fold="0"><summary class="font-semibold text-sm cursor-pointer min-h-[36px]">monobank — без налаштування телефона</summary>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-2">Кожна оплата карткою monobank сама приходить у «Нові з картки», навіть якщо телефон вимкнено.</p>
+            <ol class="list-decimal pl-5 mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+              <li>Відкрийте api.monobank.ua у браузері, увійдіть через застосунок monobank (QR-код) і скопіюйте свій токен.</li>
+              <li>Vercel → ваш проєкт → Settings → Environment Variables: додайте змінну з назвою, що стоїть біля вашого імені нижче, а значення — токен. Save, потім Deployments → Redeploy.</li>
+              <li>Тут: «Створити посилання» біля свого імені (якщо ще немає), потім «Підключити monobank».</li>
+            </ol>
+            ${['p1', 'p2'].map(k => `<div class="py-3 border-t mt-2 flex flex-wrap items-center gap-2" data-mono-row="${k}"><span class="font-semibold flex-1 min-w-[120px]">${e(nameOf(k))}<span class="block text-xs font-normal text-slate-500">MONO_TOKEN_${k.toUpperCase()}</span><span class="block text-xs font-normal text-slate-500">${monoSt[k] ? 'токен на Vercel є' : monoSt[k] === false ? 'токена на Vercel ще немає' : ''}</span></span>
+              <button type="button" data-mono="${k}" class="g-btn-sm" style="padding:0 14px;font-size:13px"${keys[k] ? '' : ' disabled'}>Підключити monobank</button><span class="w-full text-sm" data-mono-msg></span></div>`).join('')}
+            <p class="text-xs text-slate-500 mt-2">Токен лише читає виписку — переказати гроші ним не можна. Зберігається тільки на Vercel; у застосунок і в чат його не вставляйте.</p>
           </details>
           <p class="text-xs text-slate-500 mt-3">«Новий ключ» вимикає старе посилання: тоді його треба вставити в телефон заново. Посилання нікому не пересилайте.</p>`;
         { const h = card.firstElementChild; h.classList.add('g-fold-head'); h.setAttribute('role', 'button'); h.tabIndex = 0; let o = false; try { o = localStorage.getItem('usbudget_fold_ib') === '1'; } catch (e2) {} card._ibSet(o); }

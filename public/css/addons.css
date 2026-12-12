@@ -164,3 +164,11 @@ button.lg-step.lg-on { background: color-mix(in srgb, var(--g-ink, #3b2a3f) 8%, 
 .lg-two span, .lg-two small { display: block; font-size: 12px; opacity: .75; }
 .lg-two b { display: block; font-size: 20px; }
 .lg-entry .g-btn-sm { display: inline-flex; align-items: center; gap: 6px; }
+
+/* v6.49: підказка після запису (js/addons/guard.js) — над повідомленням «Відмінити» */
+#g-guard { left: 0; right: 0; margin: 0 auto; bottom: 168px; width: min(420px, calc(100vw - 32px)); padding: 12px 14px; background: var(--g-card, #fff); color: var(--g-ink, #3b2a3f); border: 2px solid #f5c24b; }
+@media (min-width: 640px) { #g-guard { bottom: 84px; } }
+.g-guard-t { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.g-guard-a { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.g-guard-a button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--g-ink, #3b2a3f) 9%, transparent); color: inherit; }
+.g-guard-a button[data-g="edit"] { background: #f5c24b; color: #3b2a3f; }

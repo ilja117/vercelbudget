@@ -498,3 +498,32 @@ function ledgerSteps(L, from, to) {
   });
   return { start, end, groups: Object.values(groups).filter(g => g.sum || g.items.length) };
 }
+
+// v6.49: підказки після запису (js/addons/guard.js). coll: expenses|personalExpenses|personalIncomes|contributions.
+// Повертає [{k: 'dup', other} | {k: 'future'} | {k: 'old'} | {k: 'beforeStart', start} | {k: 'big', x, median}]
+function guardCheck(st, coll, r, today, skipIds) {
+  const out = [], d = String(r.date || '').slice(0, 10), amt = Number(r.amount) || 0, skip = skipIds || new Set();
+  if (!d || !(amt > 0)) return out;
+  const near = (a, n) => a && Math.abs(daysFromTo(a.slice(0, 10), d)) <= n, norm = s => String(s || '').trim().toLowerCase();
+  const peers = c => (st[c] || []).filter(x => x.id !== r.id && !skip.has(x.id) && Math.abs((Number(x.amount) || 0) - amt) < 0.005);
+  let dup = null;
+  if (coll === 'expenses' || coll === 'personalExpenses') {
+    const who = coll === 'expenses' ? null : r.owner;
+    dup = peers('expenses').concat(peers('personalExpenses')).find(x => near(x.date, 1) && (who === null || !x.owner || x.owner === who)
+      && (norm(x.title) === norm(r.title) || norm(x.category) === norm(r.category)));
+  } else if (coll === 'contributions') dup = peers('contributions').find(x => x.from === r.from && near(x.date, 1));
+  else if (coll === 'personalIncomes') dup = peers('personalIncomes').find(x => x.owner === r.owner && near(x.date, 3));
+  if (dup) out.push({ k: 'dup', other: dup });
+  if (d > addDays(today, 7)) out.push({ k: 'future' });
+  else if (d < addDays(today, -45)) out.push({ k: 'old' });
+  const S = (st.settings || {}).modelStart || '';
+  if (S && d < S) out.push({ k: 'beforeStart', start: S });
+  if (r.category && (coll === 'expenses' || coll === 'personalExpenses')) {
+    const same = (st[coll] || []).filter(x => x.id !== r.id && !skip.has(x.id) && x.category === r.category).map(x => Number(x.amount) || 0).filter(n => n > 0).sort((a, b) => a - b);
+    if (same.length >= 5) {
+      const median = same[Math.floor(same.length / 2)], x = Math.floor(amt / median);
+      if (amt >= 1000 && x >= 10) out.push({ k: 'big', x, median });
+    }
+  }
+  return out;
+}

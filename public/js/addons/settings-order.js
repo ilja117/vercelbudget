@@ -4,7 +4,7 @@
       const GROUPS = [
         ['Пара і бюджет', ['set-partners', 'set-finance', 'set-cats']],
         ['Телефон і сповіщення', ['app-card', 'ib-setup']],
-        ['Вигляд', ['set-theme', 'g-lang']],
+        ['Вигляд', ['set-theme', 'g-lang', 'g-usage']],
         ['Безпека і копії', ['g-account-card', 'set-pin', 'set-autobk', 'set-file']]
       ];
       function orderSettings() {

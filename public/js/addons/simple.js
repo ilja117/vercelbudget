@@ -255,7 +255,7 @@
         const box = document.getElementById('an-where'); if (!box || box.closest('.hidden')) return;
         const t = getTodayString(), y = Number(t.slice(0, 4)), active = challengeStatus(state, t), cats = state.settings.categories || [];
         const c = document.createElement('div');
-        c.className = 'bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs'; c.dataset.fold = '0';
+        c.className = 'bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs g-ch-card'; c.dataset.fold = '0';
         c.innerHTML = `<h3 class="text-base font-bold mb-1">Челендж</h3>` + (active && active.status === 'active'
           ? `<p class="text-sm">Зараз: ${esc(chTitle(active.ch))}, день ${active.day} з ${active.ch.days}.</p>`
           : `<p class="text-xs text-slate-500 mb-3">Кілька днів без однієї категорії. Покажу, скільки це заощадить.</p>

@@ -92,3 +92,22 @@ test('випадкові дані: «заплачено» разом = спіл�
     assert.deepEqual(v4Settle(v4Balance(st)), before);
   }
 });
+
+// v6.57: нова частка діє з дати зміни, минуле рахується за старою
+test('частка з дати: минулі витрати — за старою часткою', () => {
+  const e1 = { date: '2026-01-10', payer: 'p1', amount: 1000 }, e2 = { date: '2026-02-10', payer: 'p1', amount: 1000 };
+  const st = base({ expenses: [e1, e2] });
+  st.settings.p1Pct = 70; st.settings.pctFrom = { '0000-01-01': 50, '2026-02-06': 70 };
+  assert.equal(Math.round(v4Balance(st).diff1), 2000 - (500 + 700));
+  delete st.settings.pctFrom; // без історії — як раніше: 70% на весь час
+  assert.equal(Math.round(v4Balance(st).diff1), 2000 - 1400);
+});
+
+test('частка з дати: однакова історія не змінює борг (і для картки з перевитратою)', () => {
+  const st = base({ contributions: [ct('p1', 300), ct('p2', 100)], expenses: [ex('card', 700), ex('p2', 50)], settings: { modelStart: '2026-01-01', p1Pct: 60, cardStart: 200 } });
+  const a = v4Balance(st).diff1;
+  st.settings.pctFrom = { '0000-01-01': 60, '2026-01-20': 60 };
+  assert.ok(Math.abs(v4Balance(st).diff1 - a) < 1e-9);
+  st.settings.pctFrom = { '0000-01-01': 60, '2026-03-01': 20 }; // зміна після всіх записів — борг той самий
+  assert.ok(Math.abs(v4Balance(st).diff1 - a) < 1e-9);
+});

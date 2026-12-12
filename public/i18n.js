@@ -289,7 +289,7 @@
     "Тестове сповіщення має з’явитися за кілька секунд.": "The test notification should appear in a few seconds.",
     "Усі внески з цієї копії вже є в застосунку.": "All contributions from this backup are already in the app.",
     "Усі записи видалено.": "All records deleted.",
-    "Фінансові параметри оновлено.": "Money settings updated.",
+    "Фінансові параметри оновлено.": "Money settings updated.", "Частка з урахуванням змін": "Share, with changes over time", "Доступна нова версія": "A new version is available", "Оновити": "Update", "Пізніше": "Later",
     "Ціль уже досягнута.": "The goal is already reached.",
     "Видалити й скинути": "Delete and reset",
     "Скасувати оплату": "Cancel payment",
@@ -338,6 +338,8 @@
   };
 
   var P = [
+    // v6.57: частка з дати
+    [/^Фінансові параметри оновлено\. Нова частка діє з (.+); минулі місяці рахуються за старою\.$/, function (m, a) { return 'Money settings updated. The new share applies from ' + (tr(a) || a) + '; past months use the old one.'; }],
     // v6.39: менше тексту
     [/^Ліміти: бракує (.+)$/, 'Limits: $1 short'], [/^\(\+(.+) з минулих\)$/, '(+$1 from earlier)'], [/^частка (\d+)\/(\d+)$/, 'share $1/$2'],
     [/^\+ (\d.*) з картки$/, '+ $1 from the card'], [/^Витрачено (\d+)%$/, 'Spent $1%'], [/^Заплачено (.+) з частки (.+)$/, 'Paid $1 of the $2 share'],

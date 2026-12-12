@@ -209,7 +209,25 @@
     let installPrompt = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; renderAppCard(); });
     window.addEventListener('appinstalled', () => { installPrompt = null; renderAppCard(); });
-    if ('serviceWorker' in navigator && isSecure()) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && isSecure()) {
+      // v6.57: нова версія вже завантажена (sw.js бере керування одразу) — пропонуємо оновити сторінку
+      const hadSw = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw) showUpdateToast(); });
+    }
+    function showUpdateToast() {
+      if (document.getElementById('upd-toast')) return;
+      const t = document.createElement('div');
+      t.id = 'upd-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+      t.className = 'fixed z-[60] flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm shadow-xl';
+      t.style.cssText = 'left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);top:calc(env(safe-area-inset-top, 0px) + 12px)';
+      t.innerHTML = '<span>Доступна нова версія</span><button type="button" class="font-semibold underline underline-offset-2 min-h-[44px] px-1">Оновити</button><button type="button" class="min-h-[44px] min-w-[44px] text-lg leading-none" aria-label="Пізніше">×</button>';
+      t.children[1].onclick = () => location.reload();
+      t.children[2].onclick = () => t.remove();
+      document.body.appendChild(t);
+    }
 
     function urlB64ToUint8Array(b64) {
       const pad = '='.repeat((4 - b64.length % 4) % 4), raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));

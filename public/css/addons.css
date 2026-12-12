@@ -206,3 +206,12 @@ html.g-seasons .lg-nav { border-radius: 14px; }
 
 /* v6.56: на телефоні поля не дрібніші за 16px — легше читати, iPhone не наближає сторінку */
 @media (pointer: coarse) { :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea)[class] { font-size: 16px; } }
+
+/* v6.57: аркуш знизу на телефоні — ручка зверху (тягнути вниз, щоб закрити); не тягне сторінку під ним */
+@media (max-width: 639px) and (pointer: coarse) {
+  #edit-modal > :first-child { overscroll-behavior: contain; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+  #edit-modal > :first-child::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 99px; margin: -8px auto 4px; background: color-mix(in srgb, var(--g-ink, #111) 22%, transparent); }
+}
+/* v6.57: над клавіатурою (--g-kb ставить a11y.js) */
+#edit-modal { padding-bottom: var(--g-kb, 0px); }
+#edit-modal > :first-child { max-height: calc(92dvh - var(--g-kb, 0px)); }

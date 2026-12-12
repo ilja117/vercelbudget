@@ -16,27 +16,37 @@ function v4Lent(st) {
 
 // v6.43: витрату зі спільної картки ділимо за тим, чиї гроші лежали на картці в момент покупки (по черзі за датою).
 // Новий внесок не змінює, хто заплатив за минулі покупки, — тож сам внесок борг не змінює.
+// v6.57: частка партнера діє з дати — settings.pctFrom = { 'YYYY-MM-DD': частка p1, % }. Без неї — p1Pct на весь час (як раніше).
+function pctAt(set, d) {
+  const h = set && set.pctFrom, keys = h ? Object.keys(h).filter(k => h[k] !== null && h[k] !== undefined).sort() : [];
+  if (!keys.length) return clampPct(set && set.p1Pct) / 100;
+  let k = keys[0];
+  keys.forEach(x => { if (x <= (d || '')) k = x; });
+  return clampPct(h[k]) / 100;
+}
+
 function v4Balance(st) {
   const inRange = v4Includer(st), set = st.settings || {}, S = set.modelStart || '';
-  const pct1 = clampPct(set.p1Pct) / 100, pct = { p1: pct1, p2: 1 - pct1 };
-  const put = { p1: 0, p2: 0 }, start = Math.max(0, Number(set.cardStart) || 0);
-  const pool = { p1: pct.p1 * start, p2: pct.p2 * start };
+  const pct1 = clampPct(set.p1Pct) / 100, pctOn = d => { const v = pctAt(set, d); return { p1: v, p2: 1 - v }; };
+  const put = { p1: 0, p2: 0 }, fair = { p1: 0, p2: 0 }, start = Math.max(0, Number(set.cardStart) || 0);
+  const p0 = pctOn(S), pool = { p1: p0.p1 * start, p2: p0.p2 * start };
+  const owe = (a, d) => { const p = pctOn(d); fair.p1 += a * p.p1; fair.p2 += a * p.p2; };
   const dOf = x => ((x.date || '') < S && (x.paidOn || '') >= S ? x.paidOn : (x.date || ''));
   const ev = [];
   (st.contributions || []).filter(inRange).forEach(x => { if (x.from in pool) ev.push({ d: dOf(x), o: 0, add: x.from, a: x.amount }); });
-  (st.expenses || []).filter(inRange).forEach(e => { if (e.payer in put) put[e.payer] += e.amount; else if (e.payer === 'card') ev.push({ d: dOf(e), o: 1, a: e.amount }); });
+  (st.expenses || []).filter(inRange).forEach(e => { if (e.payer in put) { put[e.payer] += e.amount; owe(Number(e.amount) || 0, dOf(e)); } else if (e.payer === 'card') ev.push({ d: dOf(e), o: 1, a: e.amount }); });
   (st.personalExpenses || []).filter(inRange).forEach(e => { if (e.fromCard && e.owner in put) ev.push({ d: dOf(e), o: 1, a: e.amount, owner: e.owner }); });
   ev.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.o - y.o);
   ev.forEach(x => {
     const a = Number(x.a) || 0;
     if (x.add) { pool[x.add] += a; return; }
-    const pos = { p1: Math.max(0, pool.p1), p2: Math.max(0, pool.p2) }, P = pos.p1 + pos.p2, cov = Math.min(a, P);
+    const pos = { p1: Math.max(0, pool.p1), p2: Math.max(0, pool.p2) }, P = pos.p1 + pos.p2, cov = Math.min(a, P), pct = pctOn(x.d);
     ['p1', 'p2'].forEach(k => { const sh = (P > 0 ? cov * pos[k] / P : 0) + (a - cov) * pct[k]; pool[k] -= sh; put[k] += sh; });
-    if (x.owner) put[x.owner] -= a;
+    if (x.owner) put[x.owner] -= a; else owe(a, x.d);
   });
   (st.settlements || []).concat(v4Lent(st)).filter(inRange).forEach(t => { if (t.from in put) put[t.from] += t.amount; if (t.to in put) put[t.to] -= t.amount; });
   const T = put.p1 + put.p2;
-  return { put, T, pct1, diff1: put.p1 - pct1 * T };
+  return { put, T, pct1, fair, diff1: put.p1 - fair.p1 };
 }
 
 // Хто й скільки винен партнеру

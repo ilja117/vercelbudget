@@ -72,6 +72,41 @@
       watch('modal-backdrop', 'modal-box');
       const fxWait = setInterval(() => { if (watch('fx-ov', 'fx-sheet')) clearInterval(fxWait); }, 1000);
       setTimeout(() => clearInterval(fxWait), 30000);
+      // v6.57: вікно-аркуш знизу (телефон) закривається свайпом униз — коли воно прокручене до верху
+      (function () {
+        let box = null, y0 = 0, dy = 0, t0 = 0;
+        const sheet = () => { const em = document.getElementById('edit-modal'); return !em || !touch() || innerWidth >= 640 || shown(document.getElementById('modal-backdrop')) ? null : em.firstElementChild; };
+        document.addEventListener('touchstart', e => {
+          const b = sheet(); box = null;
+          if (!b || !b.contains(e.target) || b.scrollTop > 0 || e.touches.length > 1 || (e.target.closest && e.target.closest('input, textarea, select, .g-qtabs, [data-noswipe]'))) return;
+          box = b; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+        }, { passive: true });
+        document.addEventListener('touchmove', e => {
+          if (!box) return;
+          dy = e.touches[0].clientY - y0;
+          if (dy <= 0 || box.scrollTop > 0) { dy = 0; box.style.transform = ''; return; }
+          box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)';
+        }, { passive: true });
+        document.addEventListener('touchend', () => {
+          if (!box) return;
+          const b = box, fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5; box = null;
+          b.style.transition = 'transform .22s cubic-bezier(.2,0,0,1)';
+          if (dy > 110 || fast) { b.style.transform = 'translateY(100%)'; setTimeout(() => { if (typeof closeEdit === 'function') closeEdit(); }, 200); }
+          else b.style.transform = '';
+        }, { passive: true });
+      })();
+      // v6.57: клавіатура не перекриває вікно — аркуш піднімається над нею (iPhone; на Android це робить interactive-widget у viewport)
+      (function () {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        const fit = () => {
+          const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+          document.documentElement.style.setProperty('--g-kb', (kb > 80 ? kb : 0) + 'px');
+          const el = document.activeElement, em = document.getElementById('edit-modal');
+          if (kb > 80 && em && el && em.contains(el) && typing(el)) setTimeout(() => el.scrollIntoView({ block: 'nearest' }), 60);
+        };
+        vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+      })();
       document.addEventListener('keydown', e => {
         const box = top();
         if (!box) return;

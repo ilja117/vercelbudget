@@ -162,7 +162,18 @@
       if (e) e.preventDefault();
       const v = id => (document.getElementById(id) || {}).value;
       state.settings.currency = v('settings-currency') || state.settings.currency;
-      state.settings.p1Pct = clampPct(v('settings-p1-pct'));
+      // v6.57: нова частка діє з початку поточного місяця; минулі місяці лишаються за старою (settings.pctFrom)
+      const oldPct = clampPct(state.settings.p1Pct), newPct = clampPct(v('settings-p1-pct'));
+      let pctMsg = '';
+      if (newPct !== oldPct) {
+        const from = monthFrom(monthKeyOf(getTodayString())), h = Object.assign({}, state.settings.pctFrom || {});
+        if (!Object.keys(h).length) h['0000-01-01'] = oldPct;
+        Object.keys(h).forEach(k => { if (k > from) h[k] = null; });
+        h[from] = newPct;
+        state.settings.pctFrom = h;
+        pctMsg = ` Нова частка діє з ${dayLabel(from)}; минулі місяці рахуються за старою.`;
+      }
+      state.settings.p1Pct = newPct;
       state.settings.cardStart = parseFloat(v('settings-card-start')) || 0;
       if (v('settings-model-start')) state.settings.modelStart = v('settings-model-start');
       if (v('settings-month-start')) {
@@ -171,5 +182,5 @@
         state.settings.monthStartDay = md;
       }
       saveToCloud(); updatePeriodUI(); renderAll();
-      showModal('Збережено', 'Фінансові параметри оновлено.');
+      showModal('Збережено', 'Фінансові параметри оновлено.' + pctMsg);
     }

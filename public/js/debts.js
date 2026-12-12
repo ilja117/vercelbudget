@@ -154,7 +154,7 @@
       const b = v4Balance(state), s = v4Settle(b), pct1 = getPct1();
       // v6.39: смужка на людину — заплачене проти своєї частки (v6.43.1: уся смужка = частка, понад частку — повна)
       const row = k => {
-        const pct = k === 'p1' ? b.pct1 : 1 - b.pct1, share = b.T * pct, put = b.put[k], short = put < share - 0.5;
+        const pct = k === 'p1' ? b.pct1 : 1 - b.pct1, share = b.fair[k], put = b.put[k], short = put < share - 0.5;
         return `<div class="py-2">
           <div class="flex justify-between gap-3 text-sm"><span class="font-semibold">${avatarOf(k)} ${esc(nameOf(k))}</span><span class="g-num">${fmtMoney(put)} <span class="text-slate-500 font-normal">з ${fmtMoney(share)}</span>${Math.abs(put - share) >= 1 ? `<span class="g-debt-diff${put > share ? ' is-over' : ''}">${put > share ? '+' : '−'}${fmtMoney(Math.abs(put - share))}</span>` : ''}</span></div>
           <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:100%"></span><span class="g-debt-put${short ? ' is-short' : put > share + 0.5 ? ' is-over' : ''}" style="width:${share > 0 ? Math.round(Math.max(0, Math.min(put, share)) / share * 100) : 0}%"></span></div>

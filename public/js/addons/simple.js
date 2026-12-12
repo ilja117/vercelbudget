@@ -175,7 +175,7 @@
         } else if (kind === 'debt') {
           const b = v4Balance(state), s = v4Settle(b), pct = k => (k === 'p1' ? b.pct1 : 1 - b.pct1);
           title = 'Хто кому винен';
-          body = names.map(k => row('Заплачено: ' + nameOf(k), fmtMoney(b.put[k])) + sub('Частка ' + Math.round(pct(k) * 100) + '%', fmtMoney(b.T * pct(k)))).join('')
+          body = names.map(k => row('Заплачено: ' + nameOf(k), fmtMoney(b.put[k])) + sub(state.settings.pctFrom ? 'Частка з урахуванням змін' : 'Частка ' + Math.round(pct(k) * 100) + '%', fmtMoney(b.fair[k]))).join('')
             + names.map(k => { const v = sumOf(v4Lent(state).filter(v4Includer(state)).filter(t => t.from === k)); return v ? row('Особисте за партнера: ' + nameOf(k) + ' → ' + nameOf(k === 'p1' ? 'p2' : 'p1'), fmtMoney(v)) : ''; }).join('')
             + row(s.debtor ? 'Борг' : 'Результат', s.debtor ? nameOf(s.debtor) + ' → ' + nameOf(s.creditor) + ' · ' + fmtMoney(s.toPartner) : 'Боргу немає', 'text-base');
           note = 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за тим, чиї внески були на картці в момент покупки), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.';
@@ -323,7 +323,7 @@
         renderMotiv(recent);
         const rows = recentRows();
         recent.innerHTML = `<div class="flex items-center justify-between mb-1"><h3 class="text-sm">Останні записи</h3><button type="button" onclick="switchTab('expenses')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усі</button></div>`
-          + (rows.length ? rows.map(r => `<div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(r.t)}</div><div class="text-xs text-slate-500">${esc((r.d ? fmtDay(r.d) + ' · ' : '') + r.sub)}</div></div><span class="g-num${r.plus ? ' text-emerald-600' : ''}" style="font-size:15px">${esc(r.v)}</span></div>`).join('')
+          + (rows.length ? rows.map(r => `<div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(r.t)}</div><div class="text-xs text-slate-500">${esc((r.d ? dayLabel(r.d) + ' · ' : '') + r.sub)}</div></div><span class="g-num${r.plus ? ' text-emerald-600' : ''}" style="font-size:15px">${esc(r.v)}</span></div>`).join('')
             : '<p class="text-sm text-slate-500 py-3">Записів ще немає. Натисніть «+».</p>');
       }
 

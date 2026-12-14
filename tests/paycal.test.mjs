@@ -55,3 +55,20 @@ test('debtHistory: останній рядок дорівнює боргу за�
   assert.equal(h[h.length - 1].st.length, 1);
   assert.equal(h[h.length - 1].d1, 0);
 });
+
+test('debtDayDetail: зсуви записів дня дають зміну боргу за день', () => {
+  const { debtHistory, debtDayDetail } = calc;
+  const st = {
+    settings: { p1Pct: 40, cardStart: 0 },
+    contributions: [{ id: 'c1', from: 'p1', date: '2026-12-01', amount: 3000 }, { id: 'c2', from: 'p2', date: '2026-12-02', amount: 2000 }],
+    expenses: [{ id: 'e1', date: '2026-12-02', amount: 1000, payer: 'card' }, { id: 'e2', date: '2026-12-02', amount: 700, payer: 'p2' }, { id: 'e3', date: '2026-12-03', amount: 4500, payer: 'card' }],
+    personalExpenses: [{ id: 'q', owner: 'p1', date: '2026-12-03', amount: 300, fromCard: true }, { id: 'q2', owner: 'p2', date: '2026-12-03', amount: 200, paidBy: 'p1' }],
+    settlements: [{ id: 's1', date: '2026-12-03', from: 'p2', to: 'p1', amount: 100 }]
+  };
+  debtHistory(st).forEach(r => {
+    const s = debtDayDetail(st, r.date).reduce((t, x) => t + x.eff, 0);
+    assert.ok(Math.abs(s - r.delta) < 1.01, r.date + ': ' + s + ' vs ' + r.delta);
+  });
+  const e2 = debtDayDetail(st, '2026-12-02').find(x => x.x.id === 'e2');
+  assert.equal(e2.eff, -280); // p2 заплатив 700, частка p1 — 40% = 280 → на бік p2
+});

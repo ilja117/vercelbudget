@@ -72,6 +72,26 @@ function debtHistory(st) {
   return out;
 }
 
+// v6.67: що саме змінило борг за день d — записи того дня по одному, eff — зсув diff1 (> 0 — на бік p1). Сума eff = зміна за день
+function debtDayDetail(st, d) {
+  const inc = v4Includer(st), on = x => inc(x) && cardDateOf(st, x) === d, prev = addDays(d, -1);
+  const lent = e => (e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner;
+  const items = [].concat(
+    (st.contributions || []).filter(on).map(x => ({ kind: 'ct', x, c: 'contributions' })),
+    (st.expenses || []).filter(on).map(x => ({ kind: 'exp', x, c: 'expenses' })),
+    (st.personalExpenses || []).filter(e => on(e) && (e.fromCard || lent(e))).map(x => ({ kind: 'pers', x, c: 'personalExpenses' })),
+    (st.settlements || []).filter(on).map(x => ({ kind: 'st', x, c: 'settlements' })));
+  const upTo = x => cardDateOf(st, x) <= prev, base = {};
+  ['contributions', 'expenses', 'personalExpenses', 'settlements'].forEach(c => { base[c] = (st[c] || []).filter(upTo); });
+  let last = v4Balance(Object.assign({}, st, base)).diff1;
+  items.forEach(it => {
+    base[it.c] = base[it.c].concat([it.x]);
+    const now = v4Balance(Object.assign({}, st, base)).diff1;
+    it.eff = Math.round((now - last) * 100) / 100; last = now;
+  });
+  return items;
+}
+
 // Хто й скільки винен партнеру
 function v4Settle(b) {
   if (Math.abs(b.diff1) < 1) return { debtor: null };

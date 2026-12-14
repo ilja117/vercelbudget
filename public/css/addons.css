@@ -276,5 +276,12 @@ span.g-pc-d { opacity: .55; }
 .g-react-row { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: 14px; text-align: left; min-height: 40px; }
 
 /* v6.67: повернення в історії боргу */
+.g-debt-day { border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.g-debt-day > summary { list-style: none; cursor: pointer; padding: 10px 0; font-size: 14px; }
+.g-debt-day > summary::-webkit-details-marker { display: none; }
+.g-debt-shift { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--g-ink, #1f2937); background: color-mix(in srgb, #FFD166 40%, transparent); }
+.dark .g-debt-shift { color: #f8fafc; }
+.g-debt-body { padding: 0 0 10px; }
+.g-debt-it { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 4px; min-height: 40px; border-radius: 12px; text-align: left; font-size: 13px; background: color-mix(in srgb, currentColor 5%, transparent); }
 .g-debt-st { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 8px 10px; min-height: 40px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--g-ink, #1f2937); background: color-mix(in srgb, #3FAE6A 20%, transparent); }
 .dark .g-debt-st { color: #f8fafc; }

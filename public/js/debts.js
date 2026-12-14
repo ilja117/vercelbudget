@@ -19,22 +19,37 @@
       }).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
     }
 
-    // v6.67: історія боргу — після кожного дня, коли він змінився (debtHistory у calc.js)
+    // v6.67: історія боргу — після кожного дня, коли він змінився (debtHistory у calc.js); дотик — записи дня з їхнім зсувом (debtDayDetail)
     let debtHistAll = false;
+    const debtWho = d1 => Math.abs(d1) < 1 ? 'Боргу немає' : (d1 > 0 ? slotName('p2') + ' → ' + slotName('p1') : slotName('p1') + ' → ' + slotName('p2')) + ' · ' + fmtMoney(Math.abs(d1));
+    const debtShift = v => Math.abs(v) < 1 ? 'не вплинуло' : slotName(v > 0 ? 'p1' : 'p2') + ' +' + fmtMoney(Math.abs(v));
     function renderDebtHistory() {
       const box = document.getElementById('debt-history');
       if (!box) return;
-      const pl = (n, w) => n + ' ' + w[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2];
-      const h = debtHistory(state).reverse(), list = debtHistAll ? h : h.slice(0, 8);
-      const who = d1 => Math.abs(d1) < 1 ? 'Боргу немає' : (d1 > 0 ? slotName('p2') + ' → ' + slotName('p1') : slotName('p1') + ' → ' + slotName('p2')) + ' · ' + fmtMoney(Math.abs(d1));
-      box.innerHTML = list.length ? list.map(r => {
-        const what = [r.exp ? pl(r.exp, ['витрата', 'витрати', 'витрат']) : '', r.ct ? pl(r.ct, ['внесок', 'внески', 'внесків']) : '', r.pers ? pl(r.pers, ['особиста', 'особисті', 'особистих']) : ''].filter(Boolean).join(' · ');
-        const sts = r.st.map(x => `<button type="button" onclick="openEdit('settlement', '${x.id}')" class="g-debt-st">Повернення: ${esc(slotName(x.from))} → ${esc(slotName(x.to))} · ${fmtMoney(x.amount)}</button>`).join('');
-        return `<div class="py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm">
-          <div class="flex items-baseline justify-between gap-3"><span class="text-xs text-slate-500 whitespace-nowrap">${dayLabel(r.date)}</span><b class="text-right">${esc(who(r.d1))}</b></div>
-          ${what ? `<div class="text-xs text-slate-500 mt-0.5">${what}</div>` : ''}${sts}</div>`;
-      }).join('') + (h.length > 8 ? `<button type="button" class="w-full text-sm font-semibold py-3 min-h-[44px]" onclick="debtHistAll = !debtHistAll; renderDebtHistory();">${debtHistAll ? 'Згорнути' : 'Показати всі (' + h.length + ')'}</button>` : '')
+      const h = debtHistory(state), list = h.slice().reverse().slice(0, debtHistAll ? h.length : 8);
+      box.innerHTML = list.length ? list.map(r => `<details class="g-debt-day" data-day="${r.date}" ontoggle="debtDayOpen(this)">
+          <summary><span class="flex items-baseline justify-between gap-3"><span class="text-xs text-slate-500 whitespace-nowrap">${dayLabel(r.date)}</span><b class="text-right">${esc(debtWho(r.d1))}</b></span>
+            <span class="block text-xs text-slate-500 mt-0.5">${Math.abs(r.d1 - r.delta) < 1 ? 'До цього дня боргу не було' : 'Було: ' + esc(debtWho(r.d1 - r.delta))}</span>
+            <span class="block text-xs mt-0.5"><span class="g-debt-shift">${esc(debtShift(r.delta))}</span> <span class="text-slate-500 underline">Що змінило?</span></span></summary>
+          <div class="g-debt-body"></div></details>`).join('') + (h.length > 8 ? `<button type="button" class="w-full text-sm font-semibold py-3 min-h-[44px]" onclick="debtHistAll = !debtHistAll; renderDebtHistory();">${debtHistAll ? 'Згорнути' : 'Показати всі (' + h.length + ')'}</button>` : '')
         : '<p class="text-center text-slate-400 text-xs py-3">Ще немає записів, що впливають на борг</p>';
+    }
+    function debtDayOpen(el) {
+      const body = el.querySelector('.g-debt-body'); if (!el.open || !body || body.dataset.done) return;
+      body.dataset.done = '1';
+      const name = k => nameOf(k);
+      const lbl = it => {
+        const x = it.x;
+        if (it.kind === 'ct') return ['Внесок на картку · ' + name(x.from), '', `openEdit('contribution', '${x.id}')`];
+        if (it.kind === 'st') return ['Повернення: ' + name(x.from) + ' → ' + name(x.to), '', `openEdit('settlement', '${x.id}')`];
+        if (it.kind === 'pers') return [(x.title || x.category || 'Особисте') + ' · особисте ' + name(x.owner), x.fromCard ? 'зі спільної картки' : 'платник: ' + name(x.paidBy), ''];
+        return [x.title || x.category, x.payer === 'card' ? 'зі спільної картки' : 'платник: ' + name(x.payer), `openEdit('expense', '${x.id}')`];
+      };
+      body.innerHTML = debtDayDetail(state, el.dataset.day).map(it => {
+        const [t, sub, open] = lbl(it);
+        const inner = `<span class="min-w-0"><span class="block break-words">${esc(t)} · ${fmtMoney(it.x.amount)}</span>${sub ? `<span class="block text-xs text-slate-500">${esc(sub)}</span>` : ''}</span><span class="g-debt-shift whitespace-nowrap">${esc(debtShift(it.eff))}</span>`;
+        return open ? `<button type="button" class="g-debt-it" onclick="${open}">${inner}</button>` : `<div class="g-debt-it">${inner}</div>`;
+      }).join('');
     }
 
 // ===== v4.3: модель внесків, спільна картка, накопичувальний баланс =====

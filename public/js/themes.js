@@ -1,4 +1,4 @@
-// Двигун тем UsBudget (v6.44.3, крок 4 docs/SPLIT_PLAN.md; до того — <script id="usbudget-theme-engine-js"> в index.html).
+// Двигун тем UsBudget (v6.44.3; до того — <script id="usbudget-theme-engine-js"> в index.html).
 // Рожеві теми з талісманами (SKINS, mascotSvg), місячні палітри (THEMES), свята (HOLI), «Глина» (SYM, coinSvg, applyPuffs),
 // вибір теми (setThemePref; сховище usbudget_theme). Стилі — css/themes.css. Підключено в <head> синхронно, як і раніше.
 (function () {

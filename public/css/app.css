@@ -132,8 +132,7 @@ html.dark .text-rose-600 { color: #fb7185 !important; }
 .g-mono { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font: 700 11px/1 'Rubik', sans-serif; flex-shrink: 0; }
 .g-num { font-family: 'Rubik', sans-serif; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .g-hero { position: relative; overflow: hidden; background: var(--g-hero); color: var(--g-on-hero); border-radius: 24px; padding: 20px; }
-.g-hero > *:not(.g-motif) { position: relative; }
-.g-motif { position: absolute; right: -16px; top: -16px; width: 160px; height: 160px; pointer-events: none; }
+.g-hero > *:not(.g-motif) { position: relative; } /* :not() не прибирати: дає вагу, що перебиває `.absolute` у дітей */
 .g-tile { border-radius: 18px; padding: 14px; min-width: 0; }
 .g-pop { background: var(--g-pop); color: #111111; border-radius: 18px; padding: 8px 8px 8px 16px; min-height: 60px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .g-pop button, .g-btn-sm { background: #111111 !important; color: var(--g-pop) !important; border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 14px; border: 0; }
@@ -199,15 +198,6 @@ h3 { font-size: 16px !important; line-height: 1.3 !important; }
 @media (max-width: 409px) { .g-sync span { display: none; } }
 @media (max-width: 379px) { #g-head-tools > * + * { margin-left: 5px !important; } } /* v6.68: напис «Онлайн» на вузьких телефонах виштовхував шапку за край */
 .overflow-x-auto td, .overflow-x-auto th { white-space: nowrap; }
-@media (max-width: 640px) {
-  table.g-rtable thead { display: none; }
-  table.g-rtable, table.g-rtable tbody, table.g-rtable tr { display: block; width: 100%; }
-  table.g-rtable tr { padding: 10px 0; border-bottom: 1px solid var(--g-line); }
-  table.g-rtable td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 !important; text-align: right; border: 0 !important; white-space: normal; }
-  table.g-rtable td::before { content: attr(data-label); color: var(--g-muted); text-align: left; font-weight: 500; }
-  table.g-rtable td:first-child { font-family: 'Rubik', sans-serif; font-weight: 700; font-size: 13px; padding-bottom: 6px !important; }
-  table.g-rtable td:first-child::before { content: none; }
-}
 
 /* ===== v5 «Цінник»: навігація, підрозділи, цінник ===== */
 .g-num { font-family: 'Rubik', sans-serif !important; font-weight: 600 !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums; }
@@ -235,7 +225,6 @@ h3 { font-size: 16px !important; line-height: 1.3 !important; }
 /* Головна сума — білий цінник із дірочкою */
 .g-hero { background: var(--g-card) !important; color: var(--g-ink) !important; border: 2px solid var(--g-tag-line); border-radius: 14px !important; padding: 18px 18px 18px 46px !important; }
 .g-hero::before { content: ''; position: absolute; left: 16px; top: 24px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--g-tag-line); background: var(--g-page); }
-.g-motif { display: none !important; }
 #g-fab { border: 2px solid #111111 !important; border-radius: 16px !important; box-shadow: 0 8px 20px rgba(0,0,0,.18) !important; bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; transition: transform 160ms var(--g-ease); }
 #g-fab:active { transform: scale(0.97) !important; }
 @media (min-width: 640px) { #g-fab { bottom: 28px !important; } }
@@ -255,7 +244,6 @@ p, li, .text-xs { text-wrap: pretty; }
 .g-hero-label.g-over { display: inline-flex; align-items: center; gap: 6px; background: var(--g-bad); color: var(--g-ink); font-weight: 800; padding: 6px 12px; border-radius: 999px; } /* v6.20: перевитрата помітна */
 .g-ins-bar { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
 .g-ins-bar span { min-width: 4px; }
-.g-ins-list { list-style: none; margin: 0; padding: 0; }
 .g-ins-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 #g-shop.g-shop-mini { background: none !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
 #g-shop.g-shop-mini > :not(#g-shop-open), #g-shop:not(.g-shop-mini) #g-shop-open { display: none; }
@@ -318,24 +306,7 @@ p, li, .text-xs { text-wrap: pretty; }
 .g-tp-strip i { flex: 1; }
 .g-tp-tick { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--g-ink, #111); color: var(--g-card, #fff); display: flex; align-items: center; justify-content: center; }
 .g-ins-chips li { display: flex; align-items: center; gap: 6px; }
-.g-ins-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--g-line); font-size: 15px; }
 .g-ins-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
-.g-ins-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.g-ins-pct { color: var(--g-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.g-ins-sum { font-size: 18px; min-width: 88px; text-align: right; }
-.g-ins-track { position: relative; height: 10px; border-radius: 99px; background: var(--g-soft); border: 1px solid var(--g-line); }
-.g-ins-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--g-pop); }
-.g-ins-today { position: absolute; top: -5px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--g-ink); }
-.g-ins-days { margin-top: 8px; font-size: 13px; color: var(--g-muted); }
-.g-ins-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
-.g-ins-kv dt { font-size: 13px; color: var(--g-muted); }
-.g-ins-kv dd { margin: 2px 0 0; font-size: 24px; }
-.g-ins-forecast { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--g-line); font-size: 15px; line-height: 1.45; }
-.g-ins-forecast b { font-size: 18px; }
-.g-ins-forecast.is-over b { color: #BE123C; }
-html.dark .g-ins-forecast.is-over b { color: #FDA4AF; }
-.g-kpi-line { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 4px; font-size: 14px; color: var(--g-muted); }
-.g-kpi-line b { color: var(--g-ink); font-size: 16px; margin-left: 4px; }
 .g-hero-sub { margin: 6px 0 0; font-size: 14px; color: var(--g-muted); }
 .g-hero .g-hero-sub { color: color-mix(in srgb, currentColor 78%, transparent); }
 .g-hero-split { display: flex; gap: 3px; height: 12px; margin: 10px 0 2px; max-width: 34rem; }
@@ -372,7 +343,6 @@ html.dark .g-ins-forecast.is-over b { color: #FDA4AF; }
 .g-ltag-cat { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-ltag-sum { font-size: 22px; line-height: 1.15; }
 .g-ltag-note { font-size: 12px; font-weight: 500; line-height: 1.3; }
-.g-ptile { background: var(--g-card) !important; color: var(--g-ink) !important; }
 .g-chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .g-chip { position: relative; }
 .g-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

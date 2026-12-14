@@ -1,4 +1,4 @@
-// Дані й синхронізація UsBudget (v6.44.2, крок 3 docs/SPLIT_PLAN.md): Firebase і база, стан `state`, локальна копія,
+// Дані й синхронізація UsBudget (v6.44.2): Firebase і база, стан `state`, локальна копія,
 // запис у базу окремими шляхами (`flattenState`/`diffFlat`/`saveToCloud`), офлайн-зміни (`usbudget_base`, `safePending`),
 // вхід (`AUTH_REQUIRED`, `initAuthGate`), сповіщення партнеру про нову витрату.
 // Звичайний скрипт перед головним: усе тут глобальне, як і раніше в index.html. На старті лише створює `db` і `state`;

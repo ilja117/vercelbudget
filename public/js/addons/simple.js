@@ -32,7 +32,7 @@
       const whoChips = (name, sel) => ['p1', 'p2'].map(k => `<label class="g-chip"><input type="radio" name="${name}" value="${k}"${k === sel ? ' checked' : ''}><span>${esc(nameOf(k))}</span></label>`).join('');
 
       // v6.52: «+» одразу відкриває витрату; угорі — вкладки «Витрата / На картку / Борг / Дохід» (замість вікна «Що сталося?»)
-      const QTABS = [['expense', 'Витрата'], ['put', 'На картку'], ['debt', 'Борг'], ['income', 'Дохід']];
+      const QTABS = [['expense', 'Витрата'], ['put', 'Внесок'], ['debt', 'Борг'], ['income', 'Дохід']];
       function withTabs(m, on) {
         const h = m.querySelector('h3'); if (!h || m.querySelector('.g-qtabs')) return;
         h.classList.add('sr-only');
@@ -51,7 +51,7 @@
         const s = v4Settle(v4Balance(state)), debt = kind === 'debt' && s.debtor;
         const who = debt ? s.debtor : lastWho();
         const T = {
-          put: { h: 'Скинули на спільну картку', who: 'Хто скинув', btn: 'Записати внесок' },
+          put: { h: 'Внесок на спільну картку', who: 'Хто вніс', btn: 'Записати внесок' },
           debt: { h: 'Повернули борг', who: 'Хто віддав гроші', btn: 'Записати повернення' },
           income: { h: 'Отримали гроші', who: 'Хто отримав', btn: 'Записати дохід' }
         }[kind];
@@ -80,7 +80,7 @@
           const amount = Number(val('qs-amount')), date = val('qs-date') || getTodayString(), w = who$();
           if (!(amount > 0) || amount > 1e9) { m.querySelector('#qs-err').textContent = 'Вкажіть суму.'; return; }
           try { localStorage.setItem('usbudget_qa_who', w); } catch (e) {}
-          if (kind === 'put') commit(() => (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date, from: w, amount, note: '' }), `Скинули на картку: ${nameOf(w)} — ${fmtMoney(amount)}`);
+          if (kind === 'put') commit(() => (state.contributions = state.contributions || []).push({ id: 'ct_' + Date.now(), date, from: w, amount, note: '' }), `Внесок на картку: ${nameOf(w)} — ${fmtMoney(amount)}`);
           else if (kind === 'debt') commit(() => (state.settlements = state.settlements || []).push({ id: 'st_' + Date.now(), date, from: w, to: other(w), amount }), `Борг повернуто: ${nameOf(w)} → ${nameOf(other(w))}, ${fmtMoney(amount)}`);
           else { const iid = Date.now().toString(); commit(() => (state.personalIncomes = state.personalIncomes || []).push({ id: iid, owner: w, date, source: val('qs-src').trim() || 'Дохід', amount }), `Дохід: ${nameOf(w)} — ${fmtMoney(amount)}`); if (window.paydayOffer) paydayOffer(iid); } // v6.53: одразу «Розподілимо?»
         };
@@ -138,13 +138,13 @@
           const ahead = Math.round((hm.card - hm.carry - sumOf(perI) + fromCard) * 100) / 100;
           title = 'Можна ще витратити';
           body = row('Було на картці на початку місяця (' + parseLocalDate(hm.from).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' }) + ')', fmtMoney(hm.carry))
-            + row('Скинули на картку цього місяця', '+ ' + fmtMoney(sumOf(perI))) + names.map(k => sub(nameOf(k), fmtMoney(by(perI, k, 'from')))).join('')
+            + row('Внески на картку цього місяця', '+ ' + fmtMoney(sumOf(perI))) + names.map(k => sub(nameOf(k), fmtMoney(by(perI, k, 'from')))).join('')
             + (adjI ? sub('Коригування (звірка з банком)', fmtMoney(adjI)) : '')
             + row('Витратили зі спільної картки', '− ' + fmtMoney(fromCard))
             + (ahead ? row('Записи з пізнішою датою', (ahead < 0 ? '− ' : '+ ') + fmtMoney(Math.abs(ahead))) : '')
             + row(hm.card >= 0 ? 'Є на картці зараз' : 'Картка в мінусі', fmtMoney(Math.abs(hm.card)), 'text-base')
             + '<div class="pt-3 text-xs text-slate-500">Підсумок місяця</div>'
-            + row('Скинули на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
+            + row('Внески на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
             + row('Витратили разом', '− ' + fmtMoney(spent))
             + sub('Зі спільної картки', fmtMoney(by(exN, 'card', 'payer')))
             + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('')
@@ -157,7 +157,7 @@
             + (dp.avg ? row('Зараз іде з картки в середньому', fmtMoney(dp.avg) + '/день') : '');
           note = 'Велике число — гроші на спільній картці разом із залишком з минулих місяців. Витрати зі своїх карток гроші з неї не забирають — їх ураховує борг.';
         } else if (kind === 'income') {
-          title = 'Скинули на картку';
+          title = 'Внески на картку';
           body = names.map(k => row(nameOf(k), fmtMoney(by(per, k, 'from')))).join('') + row('Разом за місяць', fmtMoney(sumOf(per.filter(c => names.indexOf(c.from) >= 0))), 'text-base');
           note = 'Це переказ на спільну картку, не зарплата. Зарплати записуються в «Моє».';
         } else if (kind === 'expenses') {
@@ -169,7 +169,7 @@
         } else if (kind === 'card') {
           const inR = v4Includer(state), c = (state.contributions || []).filter(inR), e = (state.expenses || []).filter(inR).filter(x => x.payer === 'card'), p = (state.personalExpenses || []).filter(inR).filter(x => x.fromCard);
           title = 'Лишилось на картці';
-          body = row('Було на старті', fmtMoney(Number(state.settings.cardStart) || 0)) + row('Скинули на картку', '+ ' + fmtMoney(sumOf(c))) + row('Витратили зі спільної картки', '− ' + fmtMoney(sumOf(e)))
+          body = row('Було на старті', fmtMoney(Number(state.settings.cardStart) || 0)) + row('Внески на картку', '+ ' + fmtMoney(sumOf(c))) + row('Витратили зі спільної картки', '− ' + fmtMoney(sumOf(e)))
             + (sumOf(p) ? row('Особисте, куплене з картки', '− ' + fmtMoney(sumOf(p))) : '') + row('Має бути на картці', fmtMoney(v4Card(state)), 'text-base');
           note = 'Це розрахунок від дати «Рахувати з дати» в налаштуваннях. Якщо в банку інакше, звірте суму: Записи → На картку.';
         } else if (kind === 'debt') {
@@ -190,7 +190,7 @@
         const money = (n, sign) => sign + Number(n).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
         const it = [];
         (state.expenses || []).forEach((e, i) => it.push({ d: e.date || '', i, t: e.title || e.category || 'Витрата', sub: nameOf(e.payer), v: money(e.amount, '−') }));
-        (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', i, t: 'Скинули на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));
+        (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', i, t: 'Внесок на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));
         (state.settlements || []).forEach((t, i) => it.push({ d: t.date || '', i, t: 'Повернули борг', sub: nameOf(t.from) + ' → ' + nameOf(t.to), v: money(t.amount, '') }));
         it.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i);
         return it.slice(0, 3);

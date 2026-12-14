@@ -2,7 +2,7 @@
     // v5.9: 4 розділи (Головна, Записи, Борги, Ще); кожен пам'ятає останній підрозділ
     const NAV_GROUPS = {
       home: { tabs: ['dashboard'] },
-      rec: { tabs: ['expenses', 'incomes'], labels: { expenses: 'Витрати', incomes: 'На картку' } },
+      rec: { tabs: ['expenses', 'incomes'], labels: { expenses: 'Витрати', incomes: 'Внески' } },
       me: { tabs: ['p1', 'p2'] },
       more: { tabs: ['settlement', 'fixed', 'goals', 'analytics', 'settings'], labels: { settlement: 'Борги', fixed: 'Регулярні', goals: 'Цілі', analytics: 'Аналітика', settings: 'Налаштування' } }
     };
@@ -93,7 +93,7 @@
       const lc = document.getElementById('g-limits-card'), exp = document.getElementById('tab-expenses');
       if (lc && exp && exp.firstElementChild) exp.firstElementChild.after(lc);
       // Невидимий заголовок h2 у кожному розділі: правильна структура для програм читання з екрана
-      const TITLES = { dashboard: 'Головна', expenses: 'Витрати', incomes: 'На картку', fixed: 'Регулярні платежі', goals: 'Цілі', p1: 'Особисте', p2: 'Особисте', settlement: 'Борги', settings: 'Налаштування', analytics: 'Аналітика' };
+      const TITLES = { dashboard: 'Головна', expenses: 'Витрати', incomes: 'Внески', fixed: 'Регулярні платежі', goals: 'Цілі', p1: 'Особисте', p2: 'Особисте', settlement: 'Борги', settings: 'Налаштування', analytics: 'Аналітика' };
       Object.keys(TITLES).forEach(t => { const sec = document.getElementById('tab-' + t); if (sec && !sec.querySelector(':scope > h2.sr-only')) sec.insertAdjacentHTML('afterbegin', `<h2 class="sr-only">${TITLES[t]}</h2>`); });
       const set = document.getElementById('tab-settings');
       if (set && !document.getElementById('g-lang')) {

@@ -37,7 +37,7 @@
     }
 
     function relabelNav() {
-      document.querySelectorAll(`[onclick*="switchTab('incomes')"]`).forEach(b => { b.innerHTML = b.innerHTML.replace('Доходи', 'На картку'); });
+      document.querySelectorAll(`[onclick*="switchTab('incomes')"]`).forEach(b => { b.innerHTML = b.innerHTML.replace('Доходи', 'Внески'); });
       document.querySelectorAll(`[onclick*="switchTab('settlement')"]`).forEach(b => { b.innerHTML = b.innerHTML.replace('Взаєморозрахунки', 'Борги').replace('Розрахунки', 'Борги'); });
     }
 

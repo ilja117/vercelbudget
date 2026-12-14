@@ -200,6 +200,7 @@
           <div>${row('p1')}${row('p2')}</div>
           <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
           <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</div>
+          <div class="text-xs text-slate-500">Гроші, скинуті на спільну картку, борг не змінюють: його змінюють покупки (своїми чи з картки) і повернення боргу.</div>
           ${s.debtor ? `<div class="flex flex-col gap-1.5 pt-1">
             <button type="button" onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>
           </div>` : ''}

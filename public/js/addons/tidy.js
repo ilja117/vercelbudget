@@ -7,7 +7,9 @@
         pincome: id => deletePersonal('personalIncomes', id),
         pexpense: id => deletePersonal('personalExpenses', id),
         contribution: id => deleteContribution(id),
-        settlement: id => deleteSettlement(id)
+        settlement: id => deleteSettlement(id),
+        // v6.68: ціль видаляється у вікні «Редагувати» (раніше — маленький ✕ поруч з олівцем)
+        goal: id => { const g = (state.goals || []).find(x => x.id === id); if (g && g.scope && g.scope !== 'shared') deletePersonalGoal(g.scope, id); else deleteGoal(id); }
       };
       const prevEdit = openEdit;
       openEdit = function (kind, id, owner) {

@@ -124,7 +124,7 @@
       const mom = getMoment(new Date()), label = (mom && HERO_LABEL[mom.id]) || 'Спільна картка';
       const s = v4Settle(v4Balance(state));
       const strip = s.debtor
-        ? `<div class="g-pop"><span style="font-weight:700">Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</span><button type="button" class="g-btn-soft" onclick="switchTab('settlement')">Вирівняти</button></div>`
+        ? `<div class="g-pop"><span style="font-weight:700">Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</span><button type="button" class="g-btn-soft" onclick="switchTab('settlement')">Закрити борг</button></div>`
         : `<div class="g-pop"><span style="font-weight:700;display:flex;align-items:center;gap:8px">${ICON('check', 18)} Боргу немає</span></div>`;
       const today = getTodayString(), up = [], KI = { expense: 'receipt', savings: 'gem', debt: 'card', income: 'coins', contribution: 'bank' };
       (state.fixedExpenses || []).filter(visibleRec).forEach(fx => fxOccurrences(fx, addDays(today, -30), addDays(today, 14)).forEach(o => { if (!paidKeyFor(fx, o)) up.push({ fx, o }); }));
@@ -160,7 +160,8 @@
       const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}${dayPct != null ? ` <span class="g-hero-carry">· риска — сьогодні</span>` : ''}</p>` : '';
       const limits = state.settings.categoryLimits || {}, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
-      const limLine = !limLeft ? '' : card >= limLeft
+      // v6.68: без внесків у мінусі плашка лімітів нічого не додає — лише одне повідомлення
+      const limLine = !limLeft || (!budget && card < 0) ? '' : card >= limLeft
         ? `<span class="g-hero-lim g-hero-lim-ok">Ліміти: вистачає</span>`
         : `<span class="g-hero-lim g-hero-lim-bad">Ліміти: бракує ${fmtMoney(limLeft - Math.max(0, card))}</span>`;
       // v6.32: гроші на день, прогноз, серія — лише коли на екрані поточний місяць і є гроші
@@ -172,12 +173,16 @@
       // v6.62: напарники — обоє щось записали сьогодні
       const pairHtml = today2 >= hm.from && today2 <= hm.to && lastRecordOf(state, 'p1', today2) === today2 && lastRecordOf(state, 'p2', today2) === today2
         ? `<p class="g-hero-streak g-hero-pair">${ICON('sparkle', 15)}<span>Сьогодні записали обоє — ви молодці</span></p>` : '';
-      const cardLine = budget ? '' : `<p class="g-hero-sub">Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</p>`;
+      const putBtn = `<button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`;
+      const spentM = sum(filterByPeriod(state.expenses || []).filter(e => e.kind !== 'savings'));
+      // v6.68: одне повідомлення замість трьох: без числа — заголовок «Внесків ще немає»; з числом (мінус) — коротка підказка
+      const cardLine = budget ? '' : has
+        ? (card < 0 ? `<p class="g-hero-sub">Цього місяця на картку ще нічого не скидали — запишіть внесок, і мінус зникне.</p>${putBtn}` : '')
+        : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div>${spentM > 0 ? `<p class="g-hero-sub">Цього місяця разом витратили ${fmtMoney(spentM)}.</p>` : ''}<p class="g-hero-sub">Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</p>${putBtn}`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}
           ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${seg}${legend}${dayHtml}${limLine}${staleNote()}` : ''}
-          ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
           ${cardLine}${pairHtml}
         </div>
         ${limitTagsHtml()}
@@ -216,9 +221,10 @@
       const out = outsideLimits(), limLeft = rows.reduce((t, r) => t + Math.max(0, r.left), 0) + (buf ? Math.max(0, buf.left) : 0), short = limLeft > Math.max(0, heroMoney().card);
       const outTag = out.total > 0 ? `<div class="g-ltag g-ltag-${short ? 'bad' : 'warn'}"><span class="g-ltag-fill" style="--fill:0%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">Без ліміту</span><span class="g-num g-ltag-sum">${fmtMoney(out.total)}</span><span class="g-ltag-note">${esc(out.rows.slice(0, 2).map(r => r.over ? r.c + ': понад ліміт' : r.c).join(' · ') + (out.rows.length > 2 ? ' · …' : ''))}</span></div>` : '';
       const tag = r => {
-        const st = r.left <= 0 ? 'bad' : r.ratio <= 0.2 ? 'warn' : 'ok';
+        // v6.68: рівно в ліміт (напр. оренда сплачена повністю) — не тривога
+        const st = r.left < 0 ? 'bad' : r.left === 0 ? 'ok' : r.ratio <= 0.2 ? 'warn' : 'ok';
         // v6.29: стан словами, не лише кольором
-        const note = r.left < 0 ? 'понад ліміт на ' + fmtMoney(-r.left) : r.left === 0 ? 'вичерпано' : (st === 'warn' ? 'мало: лишилось з ' : 'лишилось з ') + fmtMoney(r.lim);
+        const note = r.left < 0 ? 'понад ліміт на ' + fmtMoney(-r.left) : r.left === 0 ? 'рівно в ліміт' : (st === 'warn' ? 'мало: лишилось з ' : 'лишилось з ') + fmtMoney(r.lim);
         const used = Math.round(Math.min(1, Math.max(0, 1 - r.left / r.lim)) * 100);
         return `<div class="g-ltag g-ltag-${st}"><span class="g-ltag-fill" style="--fill:${used}%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">${esc(r.c)}</span><span class="g-num g-ltag-sum">${fmtMoney(Math.max(0, r.left))}</span><span class="g-ltag-note">${note}</span></div>`;
       };

@@ -264,7 +264,7 @@
                   <span class="font-bold flex items-center gap-2 min-w-0">${goalJar(pct, 36)}<span>${esc(g.title)}</span></span>
                   <div class="flex items-center gap-2">
                     <span class="text-slate-500">${g.current.toLocaleString(APP_LOCALE)} / ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} (${pct}%)${g.deadline ? ' · до ' + g.deadline : ''}</span>
-                    <button onclick="openEdit('goal', '${g.id}')" class="text-xs p-1" aria-label="Редагувати">✏️</button><button onclick="deletePersonalGoal('${k}', '${g.id}')" class="text-rose-500 hover:text-rose-700">✕</button>
+                    <button onclick="openEdit('goal', '${g.id}')" class="g-goal-edit" aria-label="Редагувати ціль">${ICON('pencil', 18)}</button>
                   </div>
                 </div>
                 <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
@@ -336,7 +336,7 @@
                     <div class="${spent >= limP ? 'bg-rose-500' : limP - spent <= limP * 0.2 ? 'bg-amber-500' : 'bg-emerald-500'} h-full transition-all" style="width: ${pct}%"></div>
                     ${paceOf != null ? `<i aria-hidden="true" style="position:absolute;top:0;bottom:0;left:calc(${Math.round(paceOf * 100)}% - 1px);width:2px;background:var(--g-ink,#111);opacity:.7"></i>` : ''}
                   </div>
-                  <div class="text-xs text-slate-500 text-right">${spent > limP ? 'понад ліміт на ' + fmtMoney(spent - limP) : spent === limP ? 'вичерпано' : 'лишилось ' + fmtMoney(limP - spent) + ' з ' + fmtMoney(limP)}</div>
+                  <div class="text-xs text-slate-500 text-right">${spent > limP ? 'понад ліміт на ' + fmtMoney(spent - limP) : spent === limP ? 'рівно в ліміт' : 'лишилось ' + fmtMoney(limP - spent) + ' з ' + fmtMoney(limP)}</div>
                   ${paceOf != null && spent < limP && spent > limP * paceOf + 1 ? `<div class="text-xs text-amber-700 dark:text-amber-400 text-right">швидше за план: на сьогодні ${fmtMoney(Math.round(limP * paceOf))}</div>` : ''}
                 ` : ''}
               </div>

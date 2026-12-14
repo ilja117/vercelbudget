@@ -49,7 +49,8 @@
         }
         const { c, start, days } = counts(), h = hidden(), un = days >= 30 ? unused().filter(k => !h.includes(k)) : [];
         const name = k => { const it = ITEMS.find(x => x[0] === k); return L(it[1][0], it[1][1]); };
-        card.innerHTML = `<h3 class="text-base font-bold">${L('Чим ви користуєтесь', 'What you use')}</h3>
+        card.innerHTML = `<h3 class="text-base font-bold">${L('Розділи: що показувати', 'Sections: what to show')}</h3>
+          <p class="text-xs text-slate-500">${L('Число — скільки разів ви відкривали розділ на цьому телефоні. Перемикач — показувати розділ чи сховати.', 'The number is how many times you opened the section on this phone. The switch shows or hides the section.')}</p>
           <p class="text-xs text-slate-500 mb-2">${days >= 30 ? L('за 30 днів, цей телефон', 'last 30 days, this phone') : L('рахую з ', 'counting since ') + esc(parseLocalDate(start).toLocaleDateString(window.USB_LANG === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'short' })) + L(' · цей телефон, нікуди не надсилається', ' · this phone only, nothing is sent')}</p>
           ${ITEMS.map(([k, , opt]) => `<div class="flex items-center gap-3 py-2 border-t text-sm"><span class="flex-1 min-w-0">${esc(name(k))}</span><b class="g-num" style="font-size:14px">${c[k] || 0}</b>${opt
             ? `<label class="g-switch"><input type="checkbox" data-use="${k}" aria-label="${esc(L('Показувати: ', 'Show: ') + name(k))}" ${h.includes(k) ? '' : 'checked'}><span></span></label>`

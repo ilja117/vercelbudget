@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.67.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.68.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -30,7 +30,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 
-  <link rel="stylesheet" href="css/app.css?v=57be0cf36a">
+  <link rel="stylesheet" href="css/app.css?v=6383538c59">
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
@@ -40,7 +40,7 @@
   <script src="js/themes.js?v=fb6138dd87"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=7904b11156">
+  <link rel="stylesheet" href="css/addons.css?v=3263ce64bb">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -65,7 +65,7 @@
           <span class="hidden sm:inline">Підключення...</span>
         </div>
         <button onclick="openConverter()" aria-label="Конвертер валют" title="Конвертер валют" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 text-slate-600 dark:text-slate-300 transition">
-          <span class="flex"><svg class="g-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13m0 0l-3-3m3 3l-3 3M17 17H4m0 0l3-3m-3 3l3 3"/></svg></span>
+          <span class="flex"><svg class="g-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5h-5a2 2 0 1 0 0 4h3a2 2 0 1 1 0 4h-5M12 6.5v11"/></svg></span>
         </button>
         <button onclick="toggleDarkMode()" aria-label="Світла або темна тема" title="Світла / темна тема" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 text-slate-600 dark:text-slate-300 transition" title="Змінити тему">
           <span id="theme-icon" class="flex"><svg class="g-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
@@ -122,7 +122,7 @@
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
           <div class="flex justify-between items-center text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs font-medium">
-            <span>Скинули на картку (місяць)</span>
+            <span>Внески на картку (місяць)</span>
             <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hidden sm:inline">📈</span>
           </div>
           <h3 id="kpi-income" class="text-lg sm:text-2xl font-bold mt-1.5 sm:mt-2 text-slate-900 dark:text-white">0 ₴</h3>
@@ -160,7 +160,7 @@
     <!-- TAB 2: ДОХОДИ -->
     <section id="tab-incomes" class="tab-content hidden space-y-4 sm:space-y-6">
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-        <h3 class="text-base sm:text-lg font-bold mb-1">💳 Скинути гроші на спільну картку</h3>
+        <h3 class="text-base sm:text-lg font-bold mb-1">Внесок на спільну картку</h3>
         <p class="text-xs text-slate-500 mb-3 sm:mb-4">Ваші зарплати й інші доходи тепер записуються в особистих вкладках. Тут лише перекази на спільну картку.</p>
         <form id="contrib-form" onsubmit="addContribution(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 sm:gap-4">
           <div><label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300">Дата</label><input type="date" id="contrib-date" required class="w-full p-3 sm:p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm"></div>
@@ -324,12 +324,14 @@
       </div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
         <h3 class="text-base sm:text-lg font-bold mb-2">Повернення боргу</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-2">Повернення — це переказ між вами, а не покупка. Воно входить у «заплачено»: тому, хто віддав, сума додається, тому, хто отримав, — віднімається. Приклад: один із вас заплатив за все 1 000 ₴, другий віддав йому свої 500 ₴ — тепер у кожного «заплачено» 500 ₴, і боргу немає. Натисніть на повернення, щоб змінити дату, суму, напрям чи примітку або видалити його.</p>
+        <p class="text-xs sm:text-sm text-slate-500 mb-1">Натисніть на повернення, щоб змінити чи видалити його.</p>
+        <details class="mb-2 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як це працює?</summary><p class="mt-1">Повернення — це переказ між вами, а не покупка. Воно входить у «заплачено»: тому, хто віддав, сума додається, тому, хто отримав, — віднімається. Приклад: один із вас заплатив за все 1 000 ₴, другий віддав йому свої 500 ₴ — тепер у кожного «заплачено» 500 ₴, і боргу немає.</p></details>
         <div id="settlement-history"></div>
       </div>
       <div id="debt-history-card" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs" data-fold="0">
         <h3 class="text-base sm:text-lg font-bold mb-2">Історія боргу</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-2">Як змінювався борг день за днем: яким він був, яким став і через які записи. Позначка «Ім’я +500 ₴» означає, що ця людина заплатила за спільне на 500 ₴ більше за свою частку, тож їй мають повернути на 500 ₴ більше. Натисніть «Що змінило?», щоб побачити записи дня; запис можна відкрити й виправити.</p>
+        <p class="text-xs sm:text-sm text-slate-500 mb-1">Яким був борг після кожного дня і що його змінило.</p>
+        <details class="mb-2 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як це працює?</summary><p class="mt-1">Як змінювався борг день за днем: яким він був, яким став і через які записи. Позначка «Ім’я +500 ₴» означає, що ця людина заплатила за спільне на 500 ₴ більше за свою частку, тож їй мають повернути на 500 ₴ більше. Натисніть «Що змінило?», щоб побачити записи дня; запис можна відкрити й виправити.</p></details>
         <div id="debt-history"></div>
       </div>
     </section>
@@ -632,37 +634,37 @@
   <!-- JavaScript логіка -->
   <script src="js/calc.js?v=07d720e9db"></script>
   <script src="js/sync.js?v=d2da055ec2"></script>
-  <script src="js/core.js?v=1e351b4153"></script>
+  <script src="js/core.js?v=455bf9f802"></script>
   <script src="js/settings.js?v=72ee385cbc"></script>
   <script src="js/base.js?v=eb6ac661fd"></script>
   <script src="js/records.js?v=166da0adae"></script>
-  <script src="js/debts.js?v=fe2c84e484"></script>
+  <script src="js/debts.js?v=9516ef2c61"></script>
   <script src="js/dash.js?v=a7552b4df1"></script>
-  <script src="js/personal.js?v=a3d62e4530"></script>
-  <script src="js/edit.js?v=2320592e71"></script>
-  <script src="js/recurring.js?v=b3bfba064f"></script>
-  <script src="js/goals.js?v=009e0cb924"></script>
-  <script src="js/analytics.js?v=376dc616bf"></script>
-  <script src="js/home.js?v=e0678b3480"></script>
-  <script src="js/app.js?v=f8f7353baa"></script>
-  <script id="usbudget-nav-v5" src="js/addons/nav.js?v=e8d226418f"></script>
+  <script src="js/personal.js?v=aac2ac39b8"></script>
+  <script src="js/edit.js?v=f0da236475"></script>
+  <script src="js/recurring.js?v=785079bc2e"></script>
+  <script src="js/goals.js?v=efd86359b6"></script>
+  <script src="js/analytics.js?v=6b93d91b34"></script>
+  <script src="js/home.js?v=96102087cc"></script>
+  <script src="js/app.js?v=8cc50ccecf"></script>
+  <script id="usbudget-nav-v5" src="js/addons/nav.js?v=e4a9383505"></script>
   <script id="usbudget-import" src="js/addons/import.js?v=f4a774d0e5"></script>
   <script id="usbudget-fold" src="js/addons/fold.js?v=544f07a17e"></script>
-  <script id="usbudget-simple" src="js/addons/simple.js?v=0e8d7b4c6c"></script>
+  <script id="usbudget-simple" src="js/addons/simple.js?v=08dc8b3466"></script>
   <script id="usbudget-inbox" src="js/addons/inbox.js?v=e7585306bd"></script>
   <script id="usbudget-msum" src="js/addons/msum.js?v=c20f2c8a74"></script>
 
   <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
-  <script id="usbudget-tidy" src="js/addons/tidy.js?v=1bcb2d897c"></script>
+  <script id="usbudget-tidy" src="js/addons/tidy.js?v=3833a28a1e"></script>
   <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=663c60c98f"></script>
   <script id="usbudget-fx" src="js/addons/fx.js?v=d783990c58"></script>
-  <script id="usbudget-desk" src="js/addons/desk.js?v=f07cb5db8d"></script>
+  <script id="usbudget-desk" src="js/addons/desk.js?v=5441b827a1"></script>
   <script id="usbudget-box" src="js/addons/box.js?v=4cf77621e6"></script>
-  <script id="usbudget-ledger" src="js/addons/ledger.js?v=a078a153b8"></script>
+  <script id="usbudget-ledger" src="js/addons/ledger.js?v=b61bb9d71d"></script>
   <script id="usbudget-guard" src="js/addons/guard.js?v=53183a34b7"></script>
-  <script id="usbudget-usage" src="js/addons/usage.js?v=8e61f90fea"></script>
+  <script id="usbudget-usage" src="js/addons/usage.js?v=8550c05e1c"></script>
   <script id="usbudget-payday" src="js/addons/payday.js?v=0da07d1583"></script>
-  <script id="usbudget-split" src="js/addons/split.js?v=709cfbdfaf"></script>
+  <script id="usbudget-split" src="js/addons/split.js?v=b5e6e5ffaf"></script>
   <script id="usbudget-react" src="js/addons/react.js?v=43b9bcd481"></script>
   <script id="usbudget-a11y" src="js/addons/a11y.js?v=61ca1c9227"></script>
 </body>

@@ -387,6 +387,8 @@
       const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
       // v6.52: «Я» — якщо телефон знає власника («Чий це телефон»)
       const me = (byMe() || {}).by || '';
+      // v6.68: на картці нічого немає — платником за замовчуванням людина, а не картка
+      const defPayer = v4Card(state) > 0 ? 'card' : (me || 'p1');
       const orderedCats = lastCat && cats.indexOf(lastCat) >= 0 ? [lastCat].concat(cats.filter(c => c !== lastCat)) : cats.slice();
       const m = document.createElement('div');
       m.id = 'edit-modal';
@@ -403,11 +405,12 @@
           </fieldset>
           <input type="hidden" id="qa-cat" value="">
           <fieldset class="g-chips"><legend class="${lbl}">Хто платив?</legend>
-            ${[me || 'p1', me ? (me === 'p1' ? 'p2' : 'p1') : 'p2', 'card'].map(k => [k, k === 'card' ? 'Спільна картка' : k === me ? 'Я' : nameOf(k)]).map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === 'card' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
+            ${[me || 'p1', me ? (me === 'p1' ? 'p2' : 'p1') : 'p2', 'card'].map(k => [k, k === 'card' ? 'Спільна картка' : k === me ? 'Я' : nameOf(k)]).map(o => `<label class="g-chip"><input type="radio" name="qa-payer" value="${o[0]}"${o[0] === defPayer ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
           </fieldset>
           <fieldset class="g-chips"><legend class="${lbl}">Для кого?</legend>
             ${['shared', me || 'p1', me ? (me === 'p1' ? 'p2' : 'p1') : 'p2'].map(k => [k, k === 'shared' ? 'Для нас' : k === me ? 'Для мене' : 'Для: ' + nameOf(k)]).map(o => `<label class="g-chip"><input type="radio" name="qa-for" value="${o[0]}"${o[0] === 'shared' ? ' checked' : ''}><span>${esc(o[1])}</span></label>`).join('')}
           </fieldset>
+          <div class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 flex-wrap">Дата: <button type="button" id="qa-date-btn" class="underline font-semibold min-h-[36px]">сьогодні — змінити</button><input id="qa-date" type="date" value="${getTodayString()}" max="${getTodayString()}" aria-label="Дата" class="${inp}" style="display:none"></div>
           <p id="qa-hint" class="text-xs text-slate-500" aria-live="polite"></p>
           <p id="qa-debt" class="text-xs font-semibold" aria-live="polite"></p>
           <p id="qa-day" class="text-xs font-semibold" aria-live="polite"></p>
@@ -460,7 +463,7 @@
         const e2 = m.querySelector('#qa-debt'); e2.textContent = '';
         if (!(amt > 0) || amt > 1e9) return;
         try {
-          const r = { id: 'qa_preview', date: getTodayString(), title: 'x', amount: amt, category: '' }, st = Object.assign({}, state);
+          const r = { id: 'qa_preview', date: m.querySelector('#qa-date').value || getTodayString(), title: 'x', amount: amt, category: '' }, st = Object.assign({}, state);
           if (f === 'shared') st.expenses = (state.expenses || []).concat([Object.assign(r, { payer: py })]);
           else st.personalExpenses = (state.personalExpenses || []).concat([persRec(r, f, py)]);
           const d0 = v4Balance(state).diff1, d1 = v4Balance(st).diff1;
@@ -480,6 +483,8 @@
       };
       m.querySelectorAll('input[name="qa-for"], input[name="qa-payer"]').forEach(r => { r.onchange = () => { hint(); dayHint(); }; });
       m.querySelector('#qa-amount').addEventListener('input', () => { dayHint(); hint(); });
+      m.querySelector('#qa-date-btn').onclick = ev => { ev.target.style.display = 'none'; const d = m.querySelector('#qa-date'); d.style.display = ''; try { d.showPicker && d.showPicker(); } catch (e) {} };
+      m.querySelector('#qa-date').addEventListener('change', hint);
       hint();
       m.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
@@ -488,7 +493,8 @@
         if (!(amount > 0) || amount > 1e9) { m.querySelector('#qa-amount').focus(); return err('Вкажіть суму.'); }
         if (!cat) return err('Виберіть категорію.');
         const before = clone(flattenState(state));
-        const rec = { id: Date.now().toString(), date: getTodayString(), title: v('qa-title').trim() || cat || 'Витрата', amount, category: cat };
+        const dIn = v('qa-date'), date = /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : getTodayString();
+        const rec = { id: Date.now().toString(), date, title: v('qa-title').trim() || cat || 'Витрата', amount, category: cat };
         if (forWhom === 'shared') state.expenses.push(Object.assign(rec, { payer }, byMe()));
         else (state.personalExpenses = state.personalExpenses || []).push(persRec(rec, forWhom, payer));
         try { localStorage.setItem('usbudget_qa_cat', cat); } catch (e) {}

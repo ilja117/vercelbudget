@@ -8,7 +8,7 @@
         const today = () => getTodayString();
         const r2 = n => Math.round(n * 100) / 100;
         const money = n => (n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
-        const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE);
+        const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency(); // v6.68: зі знаком ₴
         const fmtD = iso => { try { return window.USB_LANG === 'en' ? parseLocalDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : fmtDay(iso); } catch (e) { return iso; } };
         const accName = a => a === 'card' ? L('Спільна картка', 'Shared card') : nameOf(a);
         const ui = { acc: 'card', span: 'month', from: '', to: '', sel: '', step: '', more: 0, bank: '' };
@@ -160,7 +160,7 @@
             <h4 class="flex-1 font-bold text-center">${isT ? L('Сьогодні', 'Today') : fmtD(d)}</h4>
             <button type="button" class="lg-nav" data-lg="day" data-v="${addDays(d, 1)}" aria-label="${L('Наступний день', 'Next day')}" ${d >= range().to ? 'disabled' : ''}>›</button></div>`;
           return pv + `<p class="text-sm">${L('Кінець попереднього дня', 'End of previous day')} <b>${money(a)}</b> → ${L('кінець цього дня', 'end of this day')} <b>${money(b)}</b>
-            ${dd ? `<span class="lg-pill ${dd < 0 ? 'lg-pill-r' : ''}">${signed(dd)} ${getCurrency()}</span>` : ''}</p>
+            ${dd ? `<span class="lg-pill ${dd < 0 ? 'lg-pill-r' : ''}">${signed(dd)}</span>` : ''}</p>
             ${its.length ? `<div class="mt-2">${its.map(x => rowHtml(x, true)).join('')}</div>` : `<p class="text-xs text-slate-500 mt-2">${L('Цього дня записів не було — сума не змінилась.', 'No records this day — the sum did not change.')}</p>`}`;
         }
 

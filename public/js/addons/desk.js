@@ -1,7 +1,7 @@
 /* UsBudget — доповнення #usbudget-desk (v6.45.9, крок 6 розділення: перенесено з index.html як є; реєструється через onRender/onTab/onPersonal). */
     // v6.22: бічна панель на комп'ютері, клавіша N — новий запис, клік по рядку таблиці — редагування
     (function () {
-      const ITEMS = [['dashboard', 'home', 'Головна'], ['expenses', 'receipt', 'Витрати'], ['incomes', 'card', 'На картку'], ['settlement', 'scale', 'Борги'], ['fixed', 'repeat', 'Регулярні'], ['goals', 'target', 'Цілі'], ['analytics', 'chart', 'Аналітика']];
+      const ITEMS = [['dashboard', 'home', 'Головна'], ['expenses', 'receipt', 'Витрати'], ['incomes', 'card', 'Внески'], ['settlement', 'scale', 'Борги'], ['fixed', 'repeat', 'Регулярні'], ['goals', 'target', 'Цілі'], ['analytics', 'chart', 'Аналітика']];
       const btn = (t, ic, label) => `<button type="button" class="g-side-a" data-side="${t}" onclick="switchTab('${t}')">${ic}<span>${esc(label)}</span></button>`;
       const dot = (c, n) => `<span class="g-side-dot" style="background:${esc(c)}" aria-hidden="true">${esc((n || '?').charAt(0).toUpperCase())}</span>`;
       function build() {

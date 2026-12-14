@@ -35,7 +35,7 @@
         if (out >= 1) parts.push(money(out) + L(' ще платежі й внески до ', ' bills and transfers until ') + till);
         if (need >= 1) parts.push(money(need) + L(' відкласти за планом ', ' to save per plan ') + plan.save + '%');
         const main = can >= 1
-          ? L('Можна витратити на себе: ', 'Safe to spend on you: ') + `<b class="g-num">${money(can)}</b> · ≈ ${money(Math.floor(can / days))}${L(' на день до ', ' a day until ')}${till}`
+          ? L('Вільно до кінця періоду: ', 'Free until the end of the period: ') + `<b class="g-num">${money(can)}</b> · ≈ ${money(Math.floor(can / days))}${L(' на день до ', ' a day until ')}${till}`
           : L('Бракує до кінця періоду: ', 'Short until the end of period: ') + `<b class="g-num">${money(-can)}</b>`;
         return `<div data-safe class="g-hero-sub" style="margin-top:8px">${main}${parts.length > 1 ? `<span class="block text-xs" style="opacity:.8;margin-top:2px">${parts.join(' − ')}</span>` : ''}</div>`;
       }
@@ -108,8 +108,8 @@
         const vsPlan = (n) => {
           const over = parts[n] - inc * plan[n] / 100;
           return over > 0.5
-            ? { t: L('план ', 'plan ') + plan[n] + '% · ' + L('більше на ', 'over by ') + (pct(parts[n]) - plan[n]) + '%, +' + money(over), cls: bad }
-            : { t: L('план ', 'plan ') + plan[n] + '% · ' + L('у межах плану', 'within plan'), cls: ok };
+            ? { t: L('план ', 'plan ') + plan[n] + '% = ' + money(inc * plan[n] / 100) + ' · ' + L('більше на ', 'over by ') + (pct(parts[n]) - plan[n]) + '%, +' + money(over), cls: bad }
+            : { t: L('план ', 'plan ') + plan[n] + '% = ' + money(inc * plan[n] / 100) + ' · ' + L('у межах плану', 'within plan'), cls: ok };
         };
         const shNote = vsPlan('shared'), nr = nowRange(k);
         if (nr) { // v6.60: межа на спільне з урахуванням запланованих внесків на картку

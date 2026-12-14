@@ -242,7 +242,10 @@
       if (p.status === 'late') return line('text-rose-600', `${emojiIcon('⌛', 14)} Дедлайн минув, лишилось ${fmtMoney(p.left)}`);
       if (p.status === 'nodeadline') return line('text-slate-500', `${emojiIcon('💎', 14)} Відкладається ≈ ${fmtMoney(p.planned)}/міс · без дедлайну`);
       if (p.status === 'ok') return line('text-emerald-600', `${emojiIcon('✅', 14)} Встигаєте: треба ≈ ${fmtMoney(p.need)}/міс, заплановано ${fmtMoney(p.planned)}/міс`);
-      if (p.status === 'short') return line('text-amber-600', `${emojiIcon('⚠️', 14)} Треба ≈ ${fmtMoney(p.need)}/міс до ${esc(g.deadline)}, заплановано ${fmtMoney(p.planned)}/міс · не вистачає ${fmtMoney(p.gap)}/міс`);
+      // v6.68: заплановано мало, але за нинішнім темпом встигаєте — без попередження
+      const e = p.status === 'short' ? goalEta(g, getTodayString()) : null;
+      if (e && !e.late) return line('text-emerald-600', `${emojiIcon('✅', 14)} Встигаєте за нинішнім темпом: треба ≈ ${fmtMoney(p.need)}/міс до ${esc(fmtDateLong(g.deadline))}`);
+      if (p.status === 'short') return line('text-amber-600', `${emojiIcon('⚠️', 14)} Треба ≈ ${fmtMoney(p.need)}/міс до ${esc(fmtDateLong(g.deadline))}, заплановано ${fmtMoney(p.planned)}/міс · не вистачає ${fmtMoney(p.gap)}/міс`);
       return '';
     }
 

@@ -2,6 +2,8 @@
    v6.46.1 (пункт 8): цілий вбудований <script> з index.html перенесено як є на те саме місце — порядок і поведінка ті самі. */
     // Мова форматування чисел і дат (етап 5.4 додасть англійську)
     const APP_LOCALE = window.USB_LOCALE || 'uk-UA';
+    // v6.68: дата з роком для людей: «1 лип. 2027 р.» / «1 Jul 2027»
+    const fmtDateLong = iso => iso ? parseLocalDate(iso).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     // Firebase, стан і синхронізація — у js/sync.js (v6.44.2)
 
     // v6.45.0 (крок 5): одне перемальовування. renderAll = основа (renderBase) + доповнення в порядку реєстрації
@@ -645,7 +647,7 @@
         const left = limit - spent;
         let barColor = 'bg-emerald-500', badgeBg = 'bg-emerald-100 text-emerald-800', statusText = 'Є запас';
         if (left < 0) { barColor = 'bg-rose-500'; badgeBg = 'bg-rose-100 text-rose-800'; statusText = 'Понад ліміт'; }
-        else if (left === 0) { barColor = 'bg-rose-500'; badgeBg = 'bg-rose-100 text-rose-800'; statusText = 'Вичерпано'; }
+        else if (left === 0) { statusText = 'Рівно в ліміт'; } // v6.68: напр. оренда, сплачена повністю — не тривога
         else if (left / limit <= 0.2) { barColor = 'bg-amber-500'; badgeBg = 'bg-amber-100 text-amber-800'; statusText = 'Мало лишилось'; }
         return `
           <div class="space-y-1.5 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40">

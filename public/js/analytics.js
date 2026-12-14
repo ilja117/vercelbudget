@@ -4,7 +4,7 @@
 // ===== v4.3: аналітика, експорт і звіт =====
     const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
     const MONTHS_LONG = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
-    const mLabel = key => MONTHS_SHORT[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(2, 4);
+    const mLabel = key => MONTHS_SHORT[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4); // v6.68: «лис 2026», не «лис 26» (схоже на дату)
     const mLabelLong = key => MONTHS_LONG[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
     const lockedSlots = () => ['p1', 'p2'].filter(isLocked);
     const anCharts = {};
@@ -130,7 +130,7 @@
         const head = `<div class="font-semibold text-sm mb-2 flex items-center gap-2">${mono(k)}${esc(nameOf(k))}</div>`;
         if (isLocked(k)) return `<div>${head}<p class="text-xs text-slate-500 flex items-center gap-1.5">${ICON('lock', 14)} Розділ заблоковано</p></div>`;
         const pr = keys.slice(-6).map(key => personalForMonth(state, k, key)).reverse().filter(r => r.income + r.toShared + r.spent + r.saved > 0);
-        return `<div>${head}${pr.length ? mini(['', 'Дохід', 'На себе', 'Зберегли'], pr.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.income)}</td><td>${fmtMoney(r.spent)}</td><td><b>${r.rate === null ? '—' : r.rate + '%'}</b></td></tr>`)) : '<p class="text-xs text-slate-500">Ще немає даних</p>'}</div>`;
+        return `<div>${head}${pr.length ? mini(['', 'Дохід', 'На себе', 'Не витрачено'], pr.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.income)}</td><td>${fmtMoney(r.spent)}</td><td><b>${r.rate === null ? '—' : r.rate + '%'}</b></td></tr>`)) : '<p class="text-xs text-slate-500">Ще немає даних</p>'}</div>`;
       }).join('');
     }
 

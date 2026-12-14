@@ -32,6 +32,7 @@
     'Пн': 'Mo', 'Вт': 'Tu', 'Ср': 'We', 'Чт': 'Th', 'Пт': 'Fr', 'Сб': 'Sa', 'Нд': 'Su', 'У цьому місяці ще немає спільних витрат.': 'No shared spending this month yet.',
     'Дрібних покупок (5 і більше в одній категорії) цього місяця немає.': 'No small purchases (5 or more in one category) this month.', 'Цього дня спільних витрат немає.': 'No shared spending on this day.',
     'Список покупок': 'Shopping list', 'Додати: молоко, хліб…': 'Add: milk, bread…', 'Що купити': 'What to buy', 'Список порожній. Що треба купити?': 'The list is empty. What do we need to buy?',
+    'Подобається': 'Like it', 'А це що?': 'What is this?', 'Реакція — хто ви?': 'Reaction — who are you?', 'Ваша реакція': 'Your reaction', 'Пояснили — прибрати': 'Explained — remove', 'Відкрийте запис, розкажіть, що це було, і натисніть «Пояснили — прибрати».': 'Open the entry, tell what it was, and tap “Explained — remove”.',
     'Календар платежів': 'Payment calendar', 'Зараз на картці': 'On the card now', 'Після всіх платежів лишиться': 'After all payments there will be', 'Після всіх платежів забракне': 'After all payments it will be short by', 'Особисте з картки': 'Personal from the card', 'не з картки': 'not from the card', 'прострочено': 'overdue', 'У якийсь день грошей на картці забракне — до нього варто скинути внески.': 'On some day the card will run short — add contributions before then.', 'Крапка — день платежу; зелена — надходження на картку, сіра — уже проведено.': 'Dot — payment day; green — money coming to the card, grey — already done.',
     'Підписки': 'Subscriptions', '/міс': '/mo', '/рік': '/yr', 'Сказати голосом': 'Say it out loud', 'Слухаю… Скажіть, наприклад: «кава 85»': 'Listening… Say, for example, “coffee 85”',
     'Не вдалося розпізнати. Спробуйте ще раз або введіть вручну.': 'Could not recognise that. Try again or type it in.', 'Немає доступу до мікрофона — дозвольте його в налаштуваннях браузера.': 'No microphone access — allow it in the browser settings.',
@@ -339,6 +340,7 @@
   };
 
   var P = [
+    [/^(.+) питає: «А це що\?»$/, '$1 asks: “What is this?”'], [/^(.+): подобається$/, '$1 likes it'], [/^(.+): А це що\?$/, '$1: What is this?'], [/^(.+): Подобається$/, '$1: Like it'], [/^і ще (\d+)$/, 'and $1 more'],
 [/^на картці лишиться (.+)$/, 'card will have $1 left'], [/^бракуватиме (.+)$/, '$1 short'],
     // v6.57: частка з дати
     [/^Фінансові параметри оновлено\. Нова частка діє з (.+); минулі місяці рахуються за старою\.$/, function (m, a) { return 'Money settings updated. The new share applies from ' + (tr(a) || a) + '; past months use the old one.'; }],

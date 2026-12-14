@@ -262,3 +262,15 @@ span.g-pc-d { opacity: .55; }
 .g-pc-dot.g-pc-in { background: #3FAE6A; }
 .g-pc-dot.g-pc-done { background: color-mix(in srgb, currentColor 40%, transparent); }
 .g-pc-hl { background: color-mix(in srgb, #FFD166 35%, transparent); border-radius: 8px; }
+
+/* v6.66: реакції партнера */
+.g-react-chip { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--g-ink, #1f2937); background: color-mix(in srgb, #FF7A66 22%, transparent); vertical-align: middle; }
+.g-exp-row .g-react-chip { margin: 3px 6px 0 0; }
+.g-react-chip.is-ask { background: color-mix(in srgb, #FFD166 45%, transparent); }
+.dark .g-react-chip { color: #f8fafc; }
+.g-react-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14px; font-weight: 600; }
+.g-react-btn[aria-pressed="true"] { background: color-mix(in srgb, #FF7A66 22%, transparent); border-color: transparent; }
+.g-react-q { padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, #FFD166 30%, transparent); }
+.g-react-card { padding: 14px 16px; border-radius: 22px; background: color-mix(in srgb, #FFD166 26%, var(--g-card, #fff)); color: var(--g-ink, #1f2937); }
+.dark .g-react-card { background: color-mix(in srgb, #FFD166 14%, #1e293b); color: #f8fafc; }
+.g-react-row { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: 14px; text-align: left; min-height: 40px; }

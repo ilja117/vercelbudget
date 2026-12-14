@@ -120,7 +120,7 @@
       const expHtml = listExp.length ? listExp.map(e => `
         <tr class="border-b border-slate-100 dark:border-slate-800/60">
           <td class="py-3 text-xs text-slate-500">${dayLabel(e.date) || '—'}</td>
-          <td class="py-3 font-medium">${esc(e.title)}</td>
+          <td class="py-3 font-medium">${esc(e.title)}${typeof reactChip === 'function' ? reactChip(e) : ''}</td>
           <td class="py-3"><span class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-700">${esc(e.category)}</span></td>
           <td class="py-3">${formatPartnerBadge(e.payer)}</td>
           <td class="py-3 text-xs text-slate-500">${getSplitName(e.split)}</td>
@@ -136,7 +136,7 @@
         expMob.innerHTML = listExp.length ? listExp.map(e => `
           <button type="button" onclick="openEdit('expense', '${e.id}')" class="g-exp-row" aria-label="${esc((e.title || e.category) + ', ' + nameOf(e.payer))}">
             <span class="g-exp-ic" title="${esc(nameOf(e.payer))}">${payIc(e.payer)}</span>
-            <span class="flex-1 min-w-0 text-left"><span class="block font-semibold truncate">${esc(e.title || e.category)}</span><span class="block text-xs text-slate-500 truncate">${dayLabel(e.date)}${e.title && e.category && e.title !== e.category ? ' · ' + esc(e.category) : ''}</span></span>
+            <span class="flex-1 min-w-0 text-left"><span class="block font-semibold truncate">${esc(e.title || e.category)}</span><span class="block text-xs text-slate-500 truncate">${dayLabel(e.date)}${e.title && e.category && e.title !== e.category ? ' · ' + esc(e.category) : ''}</span>${typeof reactChip === 'function' && e.react ? `<span class="block">${reactChip(e)}</span>` : ''}</span>
             <span class="g-num whitespace-nowrap" style="font-size:15px">−${e.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
           </button>
         `).join('') : `<p class="text-center text-slate-400 text-xs py-4">Немає витрат за період</p>`;

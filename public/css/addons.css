@@ -235,3 +235,11 @@ html.g-motion .g-shake { animation: g-shake var(--g-t3) var(--g-e); }
 html.g-loading :is(#g-hero > *, #g-recent) > * { visibility: hidden; }
 html.g-loading :is(#g-hero > *, #g-recent) { animation: g-skel 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { html.g-loading :is(#g-hero > *, #g-recent) { animation: none; opacity: .7; } }
+
+/* v6.61: порожній стан з талісманом теми, банка цілі, поділка «сьогодні» на смужці головної */
+.g-empty { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.g-empty-m { width: 52px; height: 52px; flex-shrink: 0; background: var(--g-hero-mascot) center / contain no-repeat; }
+.g-empty p { font-size: 14px; line-height: 1.4; opacity: .8; margin: 0; }
+.g-hero-split { position: relative; }
+.g-hero-tick { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--g-ink); box-shadow: 0 0 0 2px var(--g-hero, #FFD43B); }
+.g-month-dot { width: 16px; height: 16px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; }

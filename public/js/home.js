@@ -152,8 +152,10 @@
       const heroLabel = !has ? 'Бюджет місяця' : card >= 0 ? 'Можна ще витратити' : 'Картка в мінусі';
       // v6.39: одна смужка — скільки з наявного (внески + залишок з минулих) уже витрачено
       const pool = budget + Math.max(0, hm.carry), outCard = Math.max(0, pool - card), spentPct = pool > 0 ? Math.min(100, Math.round(outCard / pool * 100)) : 0;
-      const seg = budget ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span></div>` : '';
-      const legend = budget ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}</p>` : '';
+      // v6.61: поділка «сьогодні» — яка частка місяця минула (лише в поточному місяці)
+      const tday = getTodayString(), dayPct = tday >= hm.from && tday <= hm.to ? Math.round((daysFromTo(hm.from, tday) + 1) / (daysFromTo(hm.from, hm.to) + 1) * 100) : null;
+      const seg = budget ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%${dayPct != null ? `, минуло ${dayPct}% місяця` : ''}"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span>${dayPct != null ? `<i class="g-hero-tick" style="left:${dayPct}%"></i>` : ''}</div>` : '';
+      const legend = budget ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}${dayPct != null ? ` <span class="g-hero-carry">· риска — сьогодні</span>` : ''}</p>` : '';
       const limits = state.settings.categoryLimits || {}, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
       const limLine = !limLeft ? '' : card >= limLeft

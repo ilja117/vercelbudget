@@ -22,6 +22,20 @@
       saveToCloud(); renderGoals(); renderAll();
     }
 
+    // v6.61: банка цілі, що наповнюється (колір прогресу теми), і порожній стан з талісманом теми
+    let goalJarN = 0;
+    function goalJar(pct, size) {
+      const id = 'gj' + (++goalJarN), h = 24 * Math.max(0, Math.min(100, pct || 0)) / 100, body = 'M11 12h18v18a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z';
+      return `<svg width="${size || 40}" height="${size || 40}" viewBox="0 0 40 40" aria-hidden="true" class="g-jar shrink-0"><defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs>`
+        + `<path d="${body}" fill-opacity=".08" style="fill:var(--g-ink)"/>`
+        + `<rect x="9" y="${(36 - h).toFixed(1)}" width="22" height="${h.toFixed(1)}" clip-path="url(#${id})" style="fill:var(--g-pop, #FFD43B)"/>`
+        + `<path d="${body}" fill="none" style="stroke:var(--g-ink)" stroke-width="2"/><rect x="9" y="6" width="22" height="6" rx="2" style="fill:var(--g-ink)"/>`
+        + `<path d="M15 17v12" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></svg>`;
+    }
+    function emptyNote(text) {
+      return `<div class="g-empty col-span-full"><span class="g-empty-m" aria-hidden="true"></span><p>${text}</p></div>`;
+    }
+
     function renderGoals() {
       const container = document.getElementById('goals-container');
       if (!container) return;
@@ -38,7 +52,7 @@
         const historyHtml = (g.history || []).length ? `
           <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
             <span class="font-semibold text-slate-500">Останні внески:</span>
-            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(h.partner)} (${h.date}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('')}
+            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(nameOf(h.partner))} (${h.date}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('')}
           </div>
         ` : '';
 
@@ -47,7 +61,7 @@
             <div class="flex justify-between items-start">
               <div>
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
-                  <h4 class="font-bold text-sm sm:text-base">${esc(g.title)}</h4>
+                  ${goalJar(percent, 40)}<h4 class="font-bold text-sm sm:text-base">${esc(g.title)}</h4>
                   ${scopeBadge}
                 </div>
                 <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} ${g.deadline ? `· До: ${g.deadline}` : ''}</p>
@@ -68,7 +82,7 @@
             ${goalPlanHtml(g)}${historyHtml}
           </div>
         `;
-      }).join('') : `<div class="col-span-full text-center text-slate-400 text-sm py-6">Цілі відсутні</div>`;
+      }).join('') : emptyNote('Спільних цілей ще немає. Додайте першу — наприклад, «Відпустка» на 30 000 ₴, і тут з’явиться банка, що наповнюється.');
     }
 
     // Внесок у спільну ціль списується з особистого бюджету того, хто вніс

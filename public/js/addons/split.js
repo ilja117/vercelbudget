@@ -39,6 +39,9 @@
           : L('Бракує до кінця періоду: ', 'Short until the end of period: ') + `<b class="g-num">${money(-can)}</b>`;
         return `<div data-safe class="g-hero-sub" style="margin-top:8px">${main}${parts.length > 1 ? `<span class="block text-xs" style="opacity:.8;margin-top:2px">${parts.join(' − ')}</span>` : ''}</div>`;
       }
+      const dotOf = good => good
+        ? `<span class="g-month-dot" style="background:#4FAE7B"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>`
+        : `<span class="g-month-dot" style="border:2.5px solid #FF7A66"></span>`;
       // Останні 6 місяців: частки доходу (у спільне / на себе / відкладено / лишилось)
       function historyHtml(k) {
         const keys = monthKeys(monthKeyOf(getTodayString()), 6), loc = window.USB_LANG === 'en' ? 'en-GB' : 'uk-UA';
@@ -58,11 +61,20 @@
             <b class="g-num text-xs ${sh > plan.shared ? bad : ''}">${sh}%</b>
             <div style="width:100%;max-width:34px;height:72px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column-reverse;background:rgba(127,127,127,.15)">
               ${['shared', 'own', 'save', 'left'].map(n => `<span style="height:${p[n] / sum * 100}%;background:${C[n]}"></span>`).join('')}</div>
-            <span class="text-xs text-slate-500">${esc(name)}</span></div>`;
+            <span class="text-xs text-slate-500">${esc(name)}</span>${dotOf(sh <= plan.shared)}</div>`;
         }).join('');
+        // v6.61: серія повних місяців у межах плану (поточний ще триває — не рахуємо)
+        const cur = monthKeyOf(getTodayString());
+        let streak = 0;
+        for (let i = cols.length - 1; i >= 0; i--) {
+          if (cols[i].key === cur) continue;
+          if (Math.max(0, cols[i].d.toShared) / cols[i].d.income * 100 <= plan.shared) streak++; else break;
+        }
+        const mw = n => window.USB_LANG === 'en' ? (n === 1 ? 'month' : 'months') : (n % 10 === 1 && n % 100 !== 11 ? 'місяць' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'місяці' : 'місяців');
+        const streakHtml = streak >= 2 ? `<p class="text-xs font-semibold ${ok} mt-2">${streak} ${mw(streak)}${L(' поспіль у межах плану', ' in a row within plan')}</p>` : '';
         return `<div class="mt-3 border-t pt-3"><b class="block text-sm">${L('За останні місяці', 'Recent months')}</b>
           <span class="block text-xs text-slate-500">${L('Число зверху — скільки доходу пішло у спільне (план ', 'Top number — share of income that went to shared (plan ')}${plan.shared}%)</span>
-          <div class="grid gap-2 mt-2" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))" role="img" aria-label="${L('Частка у спільне за місяцями', 'Shared share by month')}: ${cols.map(c => Math.round(Math.max(0, c.d.toShared) / c.d.income * 100) + '%').join(', ')}">${bars}</div></div>`;
+          <div class="grid gap-2 mt-2" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))" role="img" aria-label="${L('Частка у спільне за місяцями', 'Shared share by month')}: ${cols.map(c => Math.round(Math.max(0, c.d.toShared) / c.d.income * 100) + '%').join(', ')}">${bars}</div>${streakHtml}</div>`;
       }
       const goalOf = k => (state.goals || []).find(g => g.scope === k && (g.target || 0) > (g.current || 0));
       const ok = 'text-emerald-700 dark:text-emerald-400', bad = 'text-rose-600 dark:text-rose-400';

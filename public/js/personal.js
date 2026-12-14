@@ -261,7 +261,7 @@
             return `
               <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 space-y-2">
                 <div class="flex justify-between items-center text-xs">
-                  <span class="font-bold">${esc(g.title)}</span>
+                  <span class="font-bold flex items-center gap-2 min-w-0">${goalJar(pct, 36)}<span>${esc(g.title)}</span></span>
                   <div class="flex items-center gap-2">
                     <span class="text-slate-500">${g.current.toLocaleString(APP_LOCALE)} / ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} (${pct}%)${g.deadline ? ' · до ' + g.deadline : ''}</span>
                     <button onclick="openEdit('goal', '${g.id}')" class="text-xs p-1" aria-label="Редагувати">✏️</button><button onclick="deletePersonalGoal('${k}', '${g.id}')" class="text-rose-500 hover:text-rose-700">✕</button>
@@ -276,7 +276,7 @@
                 </div>
               </div>
             `;
-          }).join('') : `<p class="text-xs text-slate-400 py-2">Скарбнички відсутні</p>`;
+          }).join('') : emptyNote('Цілей ще немає. Додайте першу вище — наприклад, «Відпустка» на 30 000 ₴.');
         }
 
         const pFixed = (state.personalFixed && state.personalFixed[k]) || [];
@@ -298,7 +298,7 @@
                 </div>
               </div>
             `;
-          }).join('') : `<p class="text-xs text-slate-400 py-2">Особисті передплати відсутні</p>`;
+          }).join('') : emptyNote('Передплат ще немає. Додайте, наприклад, Spotify за 150 ₴ — і вона врахується в «Можна витратити на себе».');
         }
 
         const pCats = (state.personalCategories && state.personalCategories[k]) || ['Хобі', 'Догляд'];

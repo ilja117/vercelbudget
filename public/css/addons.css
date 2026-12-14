@@ -254,3 +254,11 @@ html.g-motion .g-quits .g-empty-m { animation: g-fx-hop 1.1s ease-in-out 2; }
 .g-why-box summary { font-size: 13px; font-weight: 700; cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 .g-why-box p { font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
 @media (prefers-reduced-motion: reduce) { .g-quits .g-empty-m, .g-hero:has(.g-hero-pair)::after { animation: none !important; } }
+
+/* v6.65: календар платежів */
+.g-pc-d { position: relative; display: flex; align-items: center; justify-content: center; }
+span.g-pc-d { opacity: .55; }
+.g-pc-dot { position: absolute; bottom: 4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #FF7A66; }
+.g-pc-dot.g-pc-in { background: #3FAE6A; }
+.g-pc-dot.g-pc-done { background: color-mix(in srgb, currentColor 40%, transparent); }
+.g-pc-hl { background: color-mix(in srgb, #FFD166 35%, transparent); border-radius: 8px; }

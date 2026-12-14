@@ -139,7 +139,7 @@
     function renderRecurring() {
       const list = document.getElementById('rec-list');
       if (!list) return;
-      renderSubs();
+      renderSubs(); renderPayCal();
       const today = getTodayString(), { from, to } = monthRange(), all = (state.fixedExpenses || []).filter(visibleRec);
       const showP = showPersonalRec(), items = showP ? all : all.filter(fx => !isPersonalRec(fx)), hiddenN = all.length - items.length;
       const sw = document.getElementById('rec-show-personal');
@@ -174,6 +174,45 @@
         od.innerHTML = past.length ? `<div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 space-y-2 mb-3"><div class="text-xs font-semibold text-rose-700">⚠️ Непроведені з минулих місяців: ${past.length}</div>${past.map(r => recRow(r.fx, r.o, today)).join('')}</div>` : '';
       }
     }
+    // v6.65: календар платежів — сітка періоду і скільки лишиться на картці після кожного непроведеного платежу
+    function renderPayCal() {
+      const box = document.getElementById('rec-cal');
+      if (!box) return;
+      const today = getTodayString(), { from, to } = monthRange(), showP = showPersonalRec();
+      const pc = payCalendar(state, from, to, today);
+      const seen = r => visibleRec(r.fx) && (showP || !isPersonalRec(r.fx));
+      const rows = pc.rows.filter(r => seen(r) || (!r.paid && r.eff));
+      const card = document.getElementById('rec-cal-card');
+      if (card) card.style.display = rows.length ? '' : 'none';
+      if (!rows.length) { box.innerHTML = ''; return; }
+      const byDay = {};
+      rows.forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
+      const lead = (parseLocalDate(from).getDay() + 6) % 7, cells = [];
+      for (let i = 0; i < lead; i++) cells.push('<span></span>');
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        const list = byDay[d] || [], out = list.some(r => r.eff < 0), inn = list.some(r => r.eff > 0), done = list.length && list.every(r => r.paid);
+        const dot = list.length ? `<i class="g-pc-dot${done ? ' g-pc-done' : inn && !out ? ' g-pc-in' : ''}"></i>` : '';
+        const lbl = fmtDay(d) + (list.length ? ': ' + list.map(r => seen(r) ? r.fx.title : 'Особисте з картки').join(', ') : '');
+        cells.push(list.length ? `<button type="button" class="g-cal-d g-pc-d${d === today ? ' g-cal-today' : ''}" data-paycal="${d}" aria-label="${esc(lbl)}">${Number(d.slice(8, 10))}${dot}</button>`
+          : `<span class="g-cal-d g-pc-d${d === today ? ' g-cal-today' : ''}" aria-hidden="true">${Number(d.slice(8, 10))}</span>`);
+      }
+      const wd = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map(x => `<span class="g-cal-wd">${x}</span>`).join('');
+      const sign = r => r.eff > 0 ? '+' : r.eff < 0 ? '−' : '';
+      const line = r => {
+        const t = seen(r) ? esc(r.fx.title) + (r.fx.scope && r.fx.scope !== 'shared' ? ' · ' + esc(nameOf(r.fx.scope)) : '') : 'Особисте з картки · ' + esc(nameOf(r.fx.scope));
+        const late = !r.paid && r.date < today, after = r.card == null ? '' : r.eff ? (r.card < 0 ? `<span class="text-rose-600">бракуватиме ${fmtMoney(-r.card)}</span>` : `на картці лишиться ${fmtMoney(r.card)}`) : 'не з картки';
+        const sub = r.paid ? (REC_KIND[recKindOf(r.fx)] || REC_KIND.expense).done : (late ? 'прострочено · ' : '') + after;
+        return `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm${r.paid ? ' opacity-60' : ''}" data-paycal-row="${r.date}"><span class="min-w-0"><span class="block truncate">${fmtDay(r.date)} · ${t}</span><span class="block text-xs text-slate-500">${sub}</span></span><b class="g-num whitespace-nowrap">${sign(r)}${fmtMoney(r.fx.amount)}</b></div>`;
+      };
+      const head = pc.live ? `<p class="text-sm">Зараз на картці <b class="g-num">${fmtMoney(pc.start)}</b> · ${pc.end < 0 ? `Після всіх платежів забракне <b class="g-num text-rose-600">${fmtMoney(-pc.end)}</b>` : `Після всіх платежів лишиться <b class="g-num">${fmtMoney(pc.end)}</b>`}</p>`
+        + (pc.min != null && pc.min < 0 ? `<p class="text-xs text-rose-600">У якийсь день грошей на картці забракне — до нього варто скинути внески.</p>` : '') : '';
+      box.innerHTML = head + `<div class="g-cal">${wd}${cells.join('')}</div><p class="text-xs text-slate-500">Крапка — день платежу; зелена — надходження на картку, сіра — уже проведено.</p><div>${rows.map(line).join('')}</div>`;
+    }
+    document.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-paycal]'); if (!b) return;
+      const row = document.querySelector(`[data-paycal-row="${b.dataset.paycal}"]`);
+      if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('g-pc-hl'); setTimeout(() => row.classList.remove('g-pc-hl'), 1600); }
+    });
     function renderFixedExpenses() { renderRecurring(); }
 
     function renderPersonalRecurring() {

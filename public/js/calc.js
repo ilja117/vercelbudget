@@ -78,6 +78,28 @@ function curBudgetMonth(today) {
   return { from: toLocalISO(new Date(t.getFullYear(), m, D, 12)), to: toLocalISO(new Date(t.getFullYear(), m + 1, D - 1, 12)) };
 }
 
+// v6.65: календар платежів — регулярні операції періоду з датою і грошима на картці після кожної непроведеної.
+// Старт — гроші на картці зараз (v4Card); непроведені з минулих днів періоду рахуються сьогодні. Вплив на картку:
+// внесок +, спільний зі спільної картки −, особистий «зі спільної картки» −, решта 0 (доходи, своє зі своїх).
+function fxCardEffect(fx) {
+  const a = Number(fx.amount) || 0;
+  if (fx.kind === 'contribution') return a;
+  if (fx.kind === 'income') return 0;
+  return (fx.scope === 'shared' ? (fx.payer || 'card') : fx.payer) === 'card' ? -a : 0;
+}
+function payCalendar(st, from, to, today) {
+  const rows = [];
+  (st.fixedExpenses || []).forEach(fx => fxOccurrences(fx, from, to).forEach(o => rows.push({ fx, date: o, paid: !!paidKeyFor(fx, o), eff: fxCardEffect(fx) })));
+  const live = today >= from && today <= to;
+  rows.forEach(r => { r.at = !r.paid && r.date < today ? today : r.date; });
+  rows.sort((a, b) => a.at.localeCompare(b.at) || (b.eff - a.eff));
+  let bal = live ? v4Card(st) : null;
+  const start = bal;
+  rows.forEach(r => { if (live && !r.paid) { bal = Math.round((bal + r.eff) * 100) / 100; r.card = bal; } });
+  const min = rows.reduce((m, r) => r.card != null && (m == null || r.card < m) ? r.card : m, null);
+  return { rows, live, start, end: bal, min };
+}
+
 const daysFromTo = (a, b) => Math.round((parseLocalDate(b) - parseLocalDate(a)) / 864e5);
 
 function cardOutOn(st, iso) {

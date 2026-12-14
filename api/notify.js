@@ -9,5 +9,5 @@ export async function POST(request) {
   let body;
   try { body = await request.json(); } catch (e) { return new Response('bad json', { status: 400 }); }
   webpush.setVapidDetails('mailto:' + (process.env.VAPID_CONTACT || 'usbudget@example.com'), process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-  return Response.json(await runNotify(body && body.ids, { push: webpush }));
+  return Response.json(await runNotify(body && body.ids, { push: webpush, pids: body && body.pids }));
 }

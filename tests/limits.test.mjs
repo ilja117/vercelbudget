@@ -70,3 +70,32 @@ test('runNotify: попередження про ліміт обом телеф�
   await runNotify(['e3'], { fetchImpl, push });
   assert.deepEqual(sent, [['B', 'Нова спільна витрата']], 'вдруге «перевищено» не надсилаємо');
 });
+
+test('назва категорії з «/» (у базі закодована) і особисті ліміти лише власнику', async () => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const pe = { id: 'p1x', owner: 'p1', amount: 900, category: 'Косметика/Догляд', date: today };
+  const db = {
+    'shared_budget_data/settings': { categoryLimits: { 'Кафе%2Fресторани': 1000 }, monthStartDay: 1 },
+    'shared_budget_data/expenses': { e1: { id: 'e1', by: 'p2', amount: 950, category: 'Кафе/ресторани', date: today } },
+    'shared_budget_data/expenses/e1': { id: 'e1', by: 'p2', amount: 950, category: 'Кафе/ресторани', date: today },
+    'shared_budget_data/personalExpenses': { p1x: pe, q: { id: 'q', owner: 'p2', amount: 5000, category: 'Косметика/Догляд', date: today } },
+    'shared_budget_data/personalExpenses/p1x': pe,
+    'shared_budget_data/personalCategoryLimits/p1': { 'Косметика%2FДогляд': 1000 },
+    push_subs: { a: { subscription: { endpoint: 'A' }, owner: 'p1' }, b: { subscription: { endpoint: 'B' }, owner: 'p2' } }
+  };
+  const fetchImpl = async (url, o = {}) => {
+    const path = decodeURIComponent(url.split('.firebaseio.com/')[1].replace(/\.json.*$/, ''));
+    if (o.method === 'PUT') { db[path] = JSON.parse(o.body); return { ok: true }; }
+    return { ok: true, json: async () => db[path] ?? null };
+  };
+  const sent = [], push = { sendNotification: async (s, p) => sent.push([s.endpoint, JSON.parse(p).title, nb(JSON.parse(p).body)]) };
+  await runNotify(['e1'], { fetchImpl, push });
+  assert.deepEqual(sent.map(x => x[1]), ['Ліміт майже вичерпано', 'Ліміт майже вичерпано'], 'спільний — обом');
+  sent.length = 0;
+  await runNotify([], { fetchImpl, push, pids: ['p1x'] });
+  assert.deepEqual(sent.map(x => x.slice(0, 2)), [['A', 'Особистий ліміт майже вичерпано']], 'особистий — лише власнику, чужі витрати не рахуються');
+  assert.match(sent[0][2], /^Косметика\/Догляд: витрачено 900 ₴ з 1 000 ₴ — лишилось 100 ₴ до /);
+  // «Свій період» на 2 місяці: ліміт удвічі більший — 900 з 2 000 ще рано
+  const st = { personalRange: {} };
+  assert.equal(limitAlert(st, [pe], pe, today, { limits: { 'Косметика/Догляд': 1000 }, owner: 'p1', range: { on: true, from: '2026-01-01', to: '2026-03-01' } }), null);
+});

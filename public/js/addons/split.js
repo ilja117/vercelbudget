@@ -1,15 +1,69 @@
 /* UsBudget — доповнення #usbudget-split (v6.59): «Куди йде дохід» у «Моє».
    Смужка: у спільне / на себе / відкладено / лишилось — у відсотках від доходу за період (personalOf).
    Порівняння з планом settings.personalSplit[p1|p2] = {shared, own, save} (без значення — 55/25/20).
-   «Відкласти» кладе суму, якої бракує до плану, у першу незавершену особисту ціль (depositToPersonalGoal). */
+   «Відкласти» кладе суму, якої бракує до плану, у першу незавершену особисту ціль (depositToPersonalGoal).
+   v6.60: «Можна витратити на себе» у «Вільному залишку» (мінус несплачені регулярні й особисті передплати до кінця періоду
+   і мінус «ще відкласти» за планом), межа на спільне з урахуванням запланованих внесків, смужки за 6 місяців. */
     (function () {
       const L = (uk, en) => window.USB_LANG === 'en' ? en : uk;
-      const DEF = { shared: 55, own: 25, save: 20 };
       const money = v => fmtMoney(Math.round(v));
-      const planOf = k => {
-        const p = ((state.settings || {}).personalSplit || {})[k];
-        return p && [p.shared, p.own, p.save].every(n => isFinite(Number(n))) ? { shared: +p.shared, own: +p.own, save: +p.save } : DEF;
-      };
+      const planOf = k => splitPlanOf(state, k);
+      const fmtD = iso => parseLocalDate(iso).toLocaleDateString(window.USB_LANG === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'short' });
+      // Поточний період «Моє» (з сьогоднішнім днем) і його кінець; минулий чи майбутній — null
+      function nowRange(k) {
+        const t = getTodayString(), r = personalRangeOf(k);
+        if (r) return t >= r.from && (!r.to || t <= r.to) ? { today: t, end: r.to || toLocalISO(getPeriodRange().end) } : null;
+        const pr = getPeriodRange(), a = toLocalISO(pr.start), b = toLocalISO(pr.end);
+        return t >= a && t <= b ? { today: t, end: b } : null;
+      }
+      // Що ще піде до кінця періоду: регулярні (свої, внески, спільні зі своїх) і особисті передплати з «Моє»
+      function ahead(k, nr) {
+        const recs = personalUpcoming(state, k, nr.today, nr.end);
+        const pk = getPeriodRange().periodKey;
+        const pfx = ((state.personalFixed || {})[k] || []).filter(fx => !(fx.paidPeriods || []).includes(pk));
+        return {
+          contrib: recs.filter(r => r.kind === 'contribution').reduce((t, r) => t + r.amount, 0),
+          bills: recs.filter(r => r.kind !== 'contribution').reduce((t, r) => t + r.amount, 0) + pfx.reduce((t, fx) => t + (Number(fx.amount) || 0), 0)
+        };
+      }
+      function safeHtml(k) {
+        const nr = nowRange(k); if (!nr) return '';
+        const d = personalOf(k), plan = planOf(k), a = ahead(k, nr);
+        const need = Math.max(0, d.income * plan.save / 100 - d.saved), out = a.bills + a.contrib;
+        const can = d.total - out - need, days = Math.max(1, daysFromTo(nr.today, nr.end) + 1), till = fmtD(nr.end);
+        const parts = [money(d.total) + L(' вільних', ' free')];
+        if (out >= 1) parts.push(money(out) + L(' ще платежі й внески до ', ' bills and transfers until ') + till);
+        if (need >= 1) parts.push(money(need) + L(' відкласти за планом ', ' to save per plan ') + plan.save + '%');
+        const main = can >= 1
+          ? L('Можна витратити на себе: ', 'Safe to spend on you: ') + `<b class="g-num">${money(can)}</b> · ≈ ${money(Math.floor(can / days))}${L(' на день до ', ' a day until ')}${till}`
+          : L('Бракує до кінця періоду: ', 'Short until the end of period: ') + `<b class="g-num">${money(-can)}</b>`;
+        return `<div data-safe class="g-hero-sub" style="margin-top:8px">${main}${parts.length > 1 ? `<span class="block text-xs" style="opacity:.8;margin-top:2px">${parts.join(' − ')}</span>` : ''}</div>`;
+      }
+      // Останні 6 місяців: частки доходу (у спільне / на себе / відкладено / лишилось)
+      function historyHtml(k) {
+        const keys = monthKeys(monthKeyOf(getTodayString()), 6), loc = window.USB_LANG === 'en' ? 'en-GB' : 'uk-UA';
+        const cols = keys.map(key => {
+          const a = monthFrom(key), b = monthEnd(key);
+          const d = personalOf(k, arr => (arr || []).filter(x => { const t = String(x.date || '').slice(0, 10); return t >= a && t <= b; }), true);
+          return { key, d };
+        }).filter(c => c.d.income > 0);
+        if (cols.length < 2) return '';
+        const plan = planOf(k);
+        const bars = cols.map(({ key, d }) => {
+          const inc = d.income, p = { shared: Math.max(0, d.toShared), own: Math.max(0, d.spentOwn), save: Math.max(0, d.saved) };
+          p.left = Math.max(0, inc - p.shared - p.own - p.save);
+          const sum = Math.max(inc, p.shared + p.own + p.save + p.left), sh = Math.round(p.shared / inc * 100);
+          const name = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 15).toLocaleDateString(loc, { month: 'short' }).replace('.', '');
+          return `<div class="flex flex-col items-center gap-1 min-w-0" title="${L('У спільне ', 'Shared ')}${sh}%">
+            <b class="g-num text-xs ${sh > plan.shared ? bad : ''}">${sh}%</b>
+            <div style="width:100%;max-width:34px;height:72px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column-reverse;background:rgba(127,127,127,.15)">
+              ${['shared', 'own', 'save', 'left'].map(n => `<span style="height:${p[n] / sum * 100}%;background:${C[n]}"></span>`).join('')}</div>
+            <span class="text-xs text-slate-500">${esc(name)}</span></div>`;
+        }).join('');
+        return `<div class="mt-3 border-t pt-3"><b class="block text-sm">${L('За останні місяці', 'Recent months')}</b>
+          <span class="block text-xs text-slate-500">${L('Число зверху — скільки доходу пішло у спільне (план ', 'Top number — share of income that went to shared (plan ')}${plan.shared}%)</span>
+          <div class="grid gap-2 mt-2" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))" role="img" aria-label="${L('Частка у спільне за місяцями', 'Shared share by month')}: ${cols.map(c => Math.round(Math.max(0, c.d.toShared) / c.d.income * 100) + '%').join(', ')}">${bars}</div></div>`;
+      }
       const goalOf = k => (state.goals || []).find(g => g.scope === k && (g.target || 0) > (g.current || 0));
       const ok = 'text-emerald-700 dark:text-emerald-400', bad = 'text-rose-600 dark:text-rose-400';
       const dot = c => `<i style="display:inline-block;width:10px;height:10px;border-radius:99px;background:${c};margin-right:6px;flex-shrink:0"></i>`;
@@ -43,6 +97,17 @@
             ? { t: L('план ', 'plan ') + plan[n] + '% · ' + L('більше на ', 'over by ') + (pct(parts[n]) - plan[n]) + '%, +' + money(over), cls: bad }
             : { t: L('план ', 'plan ') + plan[n] + '% · ' + L('у межах плану', 'within plan'), cls: ok };
         };
+        const shNote = vsPlan('shared'), nr = nowRange(k);
+        if (nr) { // v6.60: межа на спільне з урахуванням запланованих внесків на картку
+          const a = ahead(k, nr), room = inc * plan.shared / 100 - parts.shared;
+          if (a.contrib >= 1) {
+            const will = Math.round((parts.shared + a.contrib) / inc * 100);
+            const tail = L('заплановано внесків ще ', 'planned transfers ') + money(a.contrib) + L(' → буде ', ' → will be ') + will + '%';
+            if (room > 0.5) shNote.t = L('план ', 'plan ') + plan.shared + '% · ' + tail + (will > plan.shared ? L(', більше плану', ', over plan') : '');
+            else shNote.t += ' · ' + tail;
+            if (will > plan.shared) shNote.cls = bad;
+          } else if (room >= 1) shNote.t = L('план ', 'plan ') + plan.shared + '% · ' + L('до межі ще ', 'up to the limit ') + money(room);
+        }
         const need = inc * plan.save / 100 - parts.save, g = goalOf(k);
         const can = g ? Math.floor(Math.min(need, Math.max(0, d.left), g.target - (g.current || 0))) : 0;
         const saveNote = need <= 0.5
@@ -52,8 +117,8 @@
           ? `<button type="button" data-split-save="${k}" data-amt="${can}" class="g-btn-sm mt-1" style="padding:0 14px;font-size:13px">${L('Відкласти ', 'Save ')}${money(can)}${L(' у «', ' to “')}${esc(g.title)}${L('»', '”')}</button>`
           : `<p class="text-xs text-slate-500 mt-1">${!g ? L('Створіть особисту ціль нижче — і тут з’явиться кнопка «Відкласти».', 'Create a personal goal below to get a “Save” button here.') : L('Вільних грошей за період уже немає.', 'No free money left this period.')}</p>`) : '';
         return head + bar
-          + `<div class="mt-2">${row('shared', L('У спільне', 'Shared'), vsPlan('shared'))}${row('own', L('На себе', 'For me'), vsPlan('own'))}${row('save', L('Відкладено', 'Saved'), saveNote)}${saveBtn}${row('left', L('Лишилось', 'Left'), null)}</div>`
-          + planForm;
+          + `<div class="mt-2">${row('shared', L('У спільне', 'Shared'), shNote)}${row('own', L('На себе', 'For me'), vsPlan('own'))}${row('save', L('Відкладено', 'Saved'), saveNote)}${saveBtn}${row('left', L('Лишилось', 'Left'), null)}</div>`
+          + historyHtml(k) + planForm;
       }
 
       function render() {
@@ -67,6 +132,12 @@
           }
           const locked = typeof isLocked === 'function' && isLocked(k);
           el.style.display = locked ? 'none' : '';
+          const hero = kpi.querySelector('.g-hero');
+          if (hero && !locked) {
+            const old = hero.querySelector('[data-safe]'); if (old) old.remove();
+            const h = safeHtml(k), lbl = hero.querySelector('.g-num');
+            if (h && lbl) lbl.insertAdjacentHTML('afterend', h);
+          }
           if (!locked) { const open = el.querySelector('details') && el.querySelector('details').open; el.innerHTML = html(k); if (open) el.querySelector('details').open = true; }
         });
       }

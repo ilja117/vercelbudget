@@ -542,17 +542,31 @@ function guardCheck(st, coll, r, today, skipIds) {
 // owner p1|p2, amount — сума доходу, date — дата доходу. До наступного початку місяця бюджету.
 // card — скільки скинути на спільну картку (як минулого місяця, мінус регулярні внески), goals — особисті цілі з дедлайном,
 // rec — регулярні з власних грошей до кінця місяця (лише показ), left — що лишається собі, perDay — на день.
-function paydayPlan(st, owner, amount, date) {
-  const cur = curBudgetMonth(date), prev = curBudgetMonth(addDays(cur.from, -1)), to = cur.to;
-  const inRange = (d, a, b) => d >= a && d <= b, r100 = v => Math.max(0, Math.round(v / 100) * 100);
+// v6.60: план «Куди йде дохід» — settings.personalSplit[p1|p2] = {shared, own, save}, без значення 55/25/20
+const SPLIT_DEF = { shared: 55, own: 25, save: 20 };
+function splitPlanOf(st, k) {
+  const p = (((st || {}).settings || {}).personalSplit || {})[k];
+  return p && [p.shared, p.own, p.save].every(n => n !== '' && n != null && isFinite(Number(n))) ? { shared: +p.shared, own: +p.own, save: +p.save } : Object.assign({}, SPLIT_DEF);
+}
+
+// v6.60: регулярні людини, що ще попереду з from до to включно (не сплачені): свої, свої внески на картку, спільні зі своїх
+function personalUpcoming(st, owner, from, to) {
   const recs = [];
+  if (!from || !to || to < from) return recs;
   (st.fixedExpenses || []).forEach(fx => {
     const kind = fx.kind === 'income' ? 'income' : fx.kind === 'contribution' ? 'contribution' : 'out';
     if (kind === 'income') return;
     const mine = fx.scope === owner || (fx.scope !== 'p1' && fx.scope !== 'p2' && (fx.payer === owner || (kind === 'contribution' && fx.from === owner)));
     if (!mine) return;
-    fxOccurrences(fx, date, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
+    fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
   });
+  return recs;
+}
+
+function paydayPlan(st, owner, amount, date) {
+  const cur = curBudgetMonth(date), prev = curBudgetMonth(addDays(cur.from, -1)), to = cur.to;
+  const inRange = (d, a, b) => d >= a && d <= b, r100 = v => Math.max(0, Math.round(v / 100) * 100);
+  const recs = personalUpcoming(st, owner, date, to);
   const recContrib = recs.filter(r => r.kind === 'contribution').reduce((s, r) => s + r.amount, 0);
   const rec = recs.reduce((s, r) => s + r.amount, 0);
   const lastPut = (st.contributions || []).filter(c => c.from === owner && inRange(c.date || '', prev.from, prev.to)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
@@ -569,9 +583,21 @@ function paydayPlan(st, owner, amount, date) {
     goals.push({ id: g.id, title: g.title, amount: Math.min(left, Math.ceil(left / months / 100) * 100), deadline: g.deadline });
   });
   goals.splice(2);
+  // v6.60: «спершу заплати собі» — у цілі щонайменше «Відкласти, %» з плану (якщо є незавершена ціль)
+  const want = r100(amount * splitPlanOf(st, owner).save / 100);
+  let gSum = goals.reduce((s, g) => s + g.amount, 0);
+  if (want > gSum) {
+    const open = (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0));
+    const g0 = goals.length ? open.find(g => g.id === goals[0].id) : open[0];
+    if (g0) {
+      if (!goals.length) goals.push({ id: g0.id, title: g0.title, amount: 0, deadline: g0.deadline || '' });
+      const room = g0.target - (g0.current || 0), add = Math.min(want - gSum, room - goals[0].amount);
+      if (add > 0) { goals[0].amount += add; goals[0].plan = true; }
+    }
+  }
   let free = amount - card - rec - goals.reduce((s, g) => s + g.amount, 0);
   for (let i = goals.length - 1; i >= 0 && free < 0; i--) { const cut = Math.min(goals[i].amount, -free); goals[i].amount -= cut; free += cut; }
   if (free < 0) { const cut = Math.min(card, -free); card -= cut; free += cut; }
   const days = Math.max(1, daysFromTo(date, to) + 1);
-  return { card: Math.max(0, card), goals, rec, recs, left: Math.round(free), perDay: Math.floor(Math.max(0, free) / days), to, lastPut };
+  return { card: Math.max(0, card), goals, rec, recs, recContrib, left: Math.round(free), perDay: Math.floor(Math.max(0, free) / days), to, lastPut, want };
 }

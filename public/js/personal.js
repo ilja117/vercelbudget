@@ -309,6 +309,12 @@
         const pr = personalRangeOf(k);
         const limMul = pr ? Math.max(1, Math.round((parseLocalDate(pr.to || getTodayString()) - parseLocalDate(pr.from)) / 86400000 / 30.44)) : (currentPeriod.type === 'week' ? 12 / 52 : 1);
         const pCatLimitsBox = document.getElementById(`pp-${k}-categories-limits`);
+        // v6.60: поділка «на сьогодні» — яка частка періоду минула (лише коли сьогодні в періоді)
+        const paceOf = (() => {
+          const t = getTodayString(), a = pr ? pr.from : toLocalISO(getPeriodRange().start), b = pr ? (pr.to || '') : toLocalISO(getPeriodRange().end);
+          if (!b || t < a || t > b) return null;
+          return (daysFromTo(a, t) + 1) / (daysFromTo(a, b) + 1);
+        })();
         if (pCatLimitsBox) {
           pCatLimitsBox.innerHTML = pCats.map(cat => {
             const lim = pLimits[cat] || 0, limP = Math.round(lim * limMul);
@@ -326,10 +332,12 @@
                     class="w-full p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">
                 </div>
                 ${lim > 0 ? `
-                  <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div class="relative w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                     <div class="${spent >= limP ? 'bg-rose-500' : limP - spent <= limP * 0.2 ? 'bg-amber-500' : 'bg-emerald-500'} h-full transition-all" style="width: ${pct}%"></div>
+                    ${paceOf != null ? `<i aria-hidden="true" style="position:absolute;top:0;bottom:0;left:calc(${Math.round(paceOf * 100)}% - 1px);width:2px;background:var(--g-ink,#111);opacity:.7"></i>` : ''}
                   </div>
                   <div class="text-xs text-slate-500 text-right">${spent > limP ? 'понад ліміт на ' + fmtMoney(spent - limP) : spent === limP ? 'вичерпано' : 'лишилось ' + fmtMoney(limP - spent) + ' з ' + fmtMoney(limP)}</div>
+                  ${paceOf != null && spent < limP && spent > limP * paceOf + 1 ? `<div class="text-xs text-amber-700 dark:text-amber-400 text-right">швидше за план: на сьогодні ${fmtMoney(Math.round(limP * paceOf))}</div>` : ''}
                 ` : ''}
               </div>
             `;

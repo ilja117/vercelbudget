@@ -23,8 +23,9 @@
           <h3>${L('Розподілимо?', 'Split it?')}</h3>
           <p class="text-sm text-slate-600 dark:text-slate-300">${L('Суми підказані з минулого місяця, можна змінити.', 'Amounts are suggested from last month; you can change them.')}</p>
           ${field('card', L('На спільну картку', 'To the shared card'), p.lastPut ? L('минулого місяця ', 'last month ') + money(p.lastPut) : L('ваша частка ', 'your share ') + share + '%', p.card)}
-          ${p.goals.map((g, i) => field('g' + i, L('Ціль «', 'Goal “') + g.title + L('»', '”'), L('щоб встигнути до ', 'to make it by ') + esc(fmtD(g.deadline)), g.amount)).join('')}
+          ${p.goals.map((g, i) => field('g' + i, L('Ціль «', 'Goal “') + g.title + L('»', '”'), g.plan || !g.deadline ? L('спершу собі: план ', 'pay yourself first: plan ') + splitPlanOf(state, inc.owner).save + L('% від доходу', '% of income') : L('щоб встигнути до ', 'to make it by ') + esc(fmtD(g.deadline)), g.amount)).join('')}
           ${p.rec ? `<div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><b class="block text-sm">${L('Регулярні до ', 'Recurring until ')}${esc(fmtD(p.to))}</b><span class="block text-xs text-slate-500 truncate">${esc(p.recs.map(r => r.title).filter((t, i, a) => a.indexOf(t) === i).join(', '))} · ${L('запишуться у свої дні', 'recorded on their days')}</span></div><b class="g-num w-28 text-right pr-2.5">${money(p.rec)}</b></div>` : ''}
+          <p data-pd-shared class="text-xs -mt-1 pb-1"></p>
           <div class="flex items-center gap-3 py-2.5 border-t"><div class="flex-1 min-w-0"><b class="block text-sm">${L('Лишається собі', 'Left for you')}</b><span class="block text-xs text-slate-500" data-pd-day></span></div><b class="g-num w-28 text-right pr-2.5" data-pd-left></b></div>
           <div class="pd-bar" aria-hidden="true"></div>
           <p data-pd-err class="text-xs text-rose-500 min-h-4"></p>
@@ -36,8 +37,17 @@
         m.querySelector('[data-pd-later]').onclick = closeEdit;
         const val = k => { const el = m.querySelector(`[data-pd="${k}"]`); const n = el ? Number(String(el.value).replace(',', '.')) : 0; return n > 0 && n < 1e9 ? n : 0; };
         const days = Math.max(1, daysFromTo(date, p.to) + 1);
+        // v6.60: межа на спільне — скільки відсотків доходу місяця піде у спільне з цим внеском (план «Куди йде дохід»)
+        const cm = curBudgetMonth(date), mo = personalOf(inc.owner, arr => (arr || []).filter(x => { const d = String(x.date || '').slice(0, 10); return d >= cm.from && d <= cm.to; }), true);
+        const plan = splitPlanOf(state, inc.owner), limit = mo.income * plan.shared / 100 - mo.toShared - (p.recContrib || 0);
         const upd = () => {
           const goals = p.goals.reduce((s, g, i) => s + val('g' + i), 0), card = val('card'), left = amount - card - goals - p.rec;
+          const sh = m.querySelector('[data-pd-shared]');
+          if (mo.income > 0) {
+            const pc = Math.round((mo.toShared + (p.recContrib || 0) + card) / mo.income * 100), over = pc > plan.shared;
+            sh.textContent = L('У спільне цього місяця буде ', 'Shared this month will be ') + pc + L('% доходу (план ', '% of income (plan ') + plan.shared + '%)' + (over ? (limit > 0 ? L(' · до межі ', ' · up to the limit ') + money(limit) : L(' · межу вже пройдено', ' · limit already passed')) : '');
+            sh.style.color = over ? '#BE123C' : '';
+          }
           m.querySelector('[data-pd-left]').textContent = (left < 0 ? '−' : '') + money(Math.abs(left));
           m.querySelector('[data-pd-left]').style.color = left < 0 ? '#BE123C' : '';
           m.querySelector('[data-pd-day]').textContent = left > 0 ? L('≈ ', '≈ ') + money(Math.floor(left / days)) + L(' на день до ', ' a day until ') + fmtD(p.to) : L('більше, ніж прийшло', 'more than you received');

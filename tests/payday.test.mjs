@@ -23,9 +23,9 @@ test('як минулого місяця: 19 000 на картку, регуля
   assert.equal(p.card, 19000);
   assert.equal(p.rec, 1500);
   assert.equal(p.goals.length, 1);
-  assert.equal(p.goals[0].amount, 5000); // 30 000 за 6 місяців
-  assert.equal(p.left, 48000 - 19000 - 1500 - 5000);
-  assert.equal(p.perDay, Math.floor(22500 / 31)); // 6.12–5.01
+  assert.equal(p.goals[0].amount, 9600); // 30 000 за 6 місяців = 5 000, але план «Відкласти 20%» = 9 600 (v6.60)
+  assert.equal(p.left, 48000 - 19000 - 1500 - 9600);
+  assert.equal(p.perDay, Math.floor(17900 / 31)); // 6.12–5.01
   assert.equal(p.card + p.rec + p.goals[0].amount + p.left, 48000);
 });
 
@@ -50,4 +50,25 @@ test('малий дохід: не більше, ніж прийшло; спер�
   assert.equal(p.card + p.rec + p.goals.reduce((s, g) => s + g.amount, 0) + p.left, 20000);
   assert.equal(p.card, 18500);
   assert.equal(p.goals[0].amount, 0);
+});
+
+test('v6.60: план «Відкласти 0%» — лише за терміном цілі', () => {
+  const st = base(); st.settings.personalSplit = { p1: { shared: 60, own: 40, save: 0 } };
+  assert.equal(paydayPlan(st, 'p1', 48000, D).goals[0].amount, 5000);
+});
+
+test('v6.60: ціль без терміну — пропонує план 20%, не більше, ніж бракує до цілі', () => {
+  const st = base(); st.goals = [{ id: 'h', scope: 'p1', title: 'Подушка', target: 50000, current: 0 }];
+  const p = paydayPlan(st, 'p1', 48000, D);
+  assert.equal(p.goals.length, 1); assert.equal(p.goals[0].amount, 9600); assert.ok(p.goals[0].plan);
+  st.goals[0].current = 47000;
+  assert.equal(paydayPlan(st, 'p1', 48000, D).goals[0].amount, 3000);
+  st.goals = [];
+  assert.equal(paydayPlan(st, 'p1', 48000, D).goals.length, 0);
+});
+
+test('v6.60: personalUpcoming — несплачені регулярні до кінця періоду', () => {
+  const r = calc.personalUpcoming(base(), 'p1', '2026-12-16', '2027-01-05');
+  assert.deepEqual(r.map(x => x.title), ['Spotify']);
+  assert.equal(calc.splitPlanOf({ settings: {} }, 'p1').save, 20);
 });

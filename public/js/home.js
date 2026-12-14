@@ -167,13 +167,16 @@
         + (dp.fc ? (dp.fc.ok ? `<p class="g-hero-sub">Якщо так і далі — на ${fmtDay(dp.to)} лишиться ~${fmtMoney(dp.fc.end)}</p>`
           : `<p class="g-hero-fc-bad">Якщо витрачати як зараз (${fmtMoney(dp.avg).replace(/\s/g, '\u00a0')}/\u2060день), гроші закінчаться ~${fmtDay(dp.fc.runout).replace(' ', '\u00a0')}</p>`) : '')
         + (dp.streak >= 2 ? `<p class="g-hero-streak">${ICON('sparkle', 15)}<span>${dp.streak} ${dayWord(dp.streak)} поспіль у межах</span></p>` : '');
+      // v6.62: напарники — обоє щось записали сьогодні
+      const pairHtml = today2 >= hm.from && today2 <= hm.to && lastRecordOf(state, 'p1', today2) === today2 && lastRecordOf(state, 'p2', today2) === today2
+        ? `<p class="g-hero-streak g-hero-pair">${ICON('sparkle', 15)}<span>Сьогодні записали обоє — ви молодці</span></p>` : '';
       const cardLine = budget ? '' : `<p class="g-hero-sub">Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</p>`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}
           ${has ? `<div class="g-num" style="font-size:52px;line-height:1.05;margin-top:4px">${card < 0 ? '−' : ''}${fmtMoney(Math.abs(card))}</div>${seg}${legend}${dayHtml}${limLine}${staleNote()}` : ''}
           ${budget ? '' : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div><button type="button" class="g-btn-sm" style="margin-top:10px" onclick="window.openSimple ? openSimple('put') : openQuickAdd()">Записати внесок</button>`}
-          ${cardLine}
+          ${cardLine}${pairHtml}
         </div>
         ${limitTagsHtml()}
         ${compareHtml()}

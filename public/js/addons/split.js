@@ -39,7 +39,9 @@
           : L('Бракує до кінця періоду: ', 'Short until the end of period: ') + `<b class="g-num">${money(-can)}</b>`;
         return `<div data-safe class="g-hero-sub" style="margin-top:8px">${main}${parts.length > 1 ? `<span class="block text-xs" style="opacity:.8;margin-top:2px">${parts.join(' − ')}</span>` : ''}</div>`;
       }
-      const dotOf = good => good
+      const dotOf = good => good === null
+        ? `<span class="g-month-dot" style="border:2px dashed rgba(127,127,127,.6)" title="${L('Місяць ще триває', 'Month still in progress')}"></span>`
+        : good
         ? `<span class="g-month-dot" style="background:#4FAE7B"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>`
         : `<span class="g-month-dot" style="border:2.5px solid #FF7A66"></span>`;
       // Останні 6 місяців: частки доходу (у спільне / на себе / відкладено / лишилось)
@@ -51,20 +53,20 @@
           return { key, d };
         }).filter(c => c.d.income > 0);
         if (cols.length < 2) return '';
-        const plan = planOf(k);
+        const plan = planOf(k), cur = monthKeyOf(getTodayString());
         const bars = cols.map(({ key, d }) => {
+          const live = key === cur; // v6.62: поточний місяць ще не скінчився — не оцінюємо
           const inc = d.income, p = { shared: Math.max(0, d.toShared), own: Math.max(0, d.spentOwn), save: Math.max(0, d.saved) };
           p.left = Math.max(0, inc - p.shared - p.own - p.save);
           const sum = Math.max(inc, p.shared + p.own + p.save + p.left), sh = Math.round(p.shared / inc * 100);
           const name = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 15).toLocaleDateString(loc, { month: 'short' }).replace('.', '');
           return `<div class="flex flex-col items-center gap-1 min-w-0" title="${L('У спільне ', 'Shared ')}${sh}%">
-            <b class="g-num text-xs ${sh > plan.shared ? bad : ''}">${sh}%</b>
+            <b class="g-num text-xs ${!live && sh > plan.shared ? bad : ''}">${sh}%</b>
             <div style="width:100%;max-width:34px;height:72px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column-reverse;background:rgba(127,127,127,.15)">
               ${['shared', 'own', 'save', 'left'].map(n => `<span style="height:${p[n] / sum * 100}%;background:${C[n]}"></span>`).join('')}</div>
-            <span class="text-xs text-slate-500">${esc(name)}</span>${dotOf(sh <= plan.shared)}</div>`;
+            <span class="text-xs text-slate-500">${esc(name)}</span>${dotOf(live ? null : sh <= plan.shared)}</div>`;
         }).join('');
         // v6.61: серія повних місяців у межах плану (поточний ще триває — не рахуємо)
-        const cur = monthKeyOf(getTodayString());
         let streak = 0;
         for (let i = cols.length - 1; i >= 0; i--) {
           if (cols[i].key === cur) continue;
@@ -73,7 +75,7 @@
         const mw = n => window.USB_LANG === 'en' ? (n === 1 ? 'month' : 'months') : (n % 10 === 1 && n % 100 !== 11 ? 'місяць' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'місяці' : 'місяців');
         const streakHtml = streak >= 2 ? `<p class="text-xs font-semibold ${ok} mt-2">${streak} ${mw(streak)}${L(' поспіль у межах плану', ' in a row within plan')}</p>` : '';
         return `<div class="mt-3 border-t pt-3"><b class="block text-sm">${L('За останні місяці', 'Recent months')}</b>
-          <span class="block text-xs text-slate-500">${L('Число зверху — скільки доходу пішло у спільне (план ', 'Top number — share of income that went to shared (plan ')}${plan.shared}%)</span>
+          <span class="block text-xs text-slate-500">${L('Число зверху — скільки доходу пішло у спільне (план ', 'Top number — share of income that went to shared (plan ')}${plan.shared}%). ${L('Пунктирний кружечок — місяць ще триває, оцінка буде після його кінця.', 'Dashed circle — the month is still running, it is rated when it ends.')}</span>
           <div class="grid gap-2 mt-2" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))" role="img" aria-label="${L('Частка у спільне за місяцями', 'Shared share by month')}: ${cols.map(c => Math.round(Math.max(0, c.d.toShared) / c.d.income * 100) + '%').join(', ')}">${bars}</div>${streakHtml}</div>`;
       }
       const goalOf = k => (state.goals || []).find(g => g.scope === k && (g.target || 0) > (g.current || 0));
@@ -128,9 +130,16 @@
         const saveBtn = need > 0.5 ? (can >= 1
           ? `<button type="button" data-split-save="${k}" data-amt="${can}" class="g-btn-sm mt-1" style="padding:0 14px;font-size:13px">${L('Відкласти ', 'Save ')}${money(can)}${L(' у «', ' to “')}${esc(g.title)}${L('»', '”')}</button>`
           : `<p class="text-xs text-slate-500 mt-1">${!g ? L('Створіть особисту ціль нижче — і тут з’явиться кнопка «Відкласти».', 'Create a personal goal below to get a “Save” button here.') : L('Вільних грошей за період уже немає.', 'No free money left this period.')}</p>`) : '';
+        // v6.62: «Чому так?» — план на ваших числах
+        const pm = n => money(Math.round(inc * plan[n] / 100));
+        const why = `<details class="g-why-box"><summary>${L('Чому так?', 'Why this way?')}</summary>
+          <p>${L('Дохід за період', 'Income this period')} ${money(inc)} ${L('за планом', 'by the plan')} ${plan.shared} / ${plan.own} / ${plan.save}:</p>
+          <p>${L('у спільне', 'shared')} ${plan.shared}% = ${pm('shared')} · ${L('на себе', 'for me')} ${plan.own}% = ${pm('own')} · ${L('відкласти', 'save')} ${plan.save}% = ${pm('save')}</p>
+          ${plan.save > 0 ? `<p>${L('Спершу відкладіть ', 'Save ')}${pm('save')}${L(' — лишиться ', ' first — ')}${money(Math.round(inc - inc * plan.save / 100))}${L(' на все інше. Так ціль росте щомісяця, навіть якщо до кінця місяця вільних грошей не лишиться.', ' is left for everything else. This way the goal grows every month, even if no free money is left by month end.')}</p>` : ''}
+          <p class="text-slate-500">${L('Числа плану можна змінити нижче.', 'You can change the plan below.')}</p></details>`;
         return head + bar
           + `<div class="mt-2">${row('shared', L('У спільне', 'Shared'), shNote)}${row('own', L('На себе', 'For me'), vsPlan('own'))}${row('save', L('Відкладено', 'Saved'), saveNote)}${saveBtn}${row('left', L('Лишилось', 'Left'), null)}</div>`
-          + historyHtml(k) + planForm;
+          + why + historyHtml(k) + planForm;
       }
 
       function render() {

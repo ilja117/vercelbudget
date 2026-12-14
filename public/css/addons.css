@@ -243,3 +243,14 @@ html.g-loading :is(#g-hero > *, #g-recent) { animation: g-skel 1.2s ease-in-out 
 .g-hero-split { position: relative; }
 .g-hero-tick { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--g-ink); box-shadow: 0 0 0 2px var(--g-hero, #FFD43B); }
 .g-month-dot { width: 16px; height: 16px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; }
+/* v6.62: талісман-напарник — обоє записали сьогодні; «Боргу немає» зі святковим талісманом */
+html.g-motion.g-seasons .g-hero:has(.g-hero-pair)::after { animation: g-fx-hop .9s ease-in-out 2, g-puff 3.4s ease-in-out 1.8s infinite; }
+.g-quits { padding: 0; }
+.g-quits .g-empty-m { position: relative; width: 60px; height: 60px; }
+.g-quits .g-empty-m::before, .g-quits .g-empty-m::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--g-pop, #FFD43B); top: -4px; left: 2px; }
+.g-quits .g-empty-m::after { width: 6px; height: 6px; top: 4px; left: auto; right: -6px; background: #4FAE7B; }
+html.g-motion .g-quits .g-empty-m { animation: g-fx-hop 1.1s ease-in-out 2; }
+.g-why-box { margin-top: 10px; }
+.g-why-box summary { font-size: 13px; font-weight: 700; cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.g-why-box p { font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
+@media (prefers-reduced-motion: reduce) { .g-quits .g-empty-m, .g-hero:has(.g-hero-pair)::after { animation: none !important; } }

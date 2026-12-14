@@ -189,9 +189,9 @@
     }
     const dayWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дні' : 'днів'; };
     // v6.25: остання дата запису, пов'язаного з партнером (записи не знають автора — беремо платника, власника, `by`)
-    function lastRecordOf(st, k) {
+    function lastRecordOf(st, k, until) {
       let last = '';
-      const see = d => { if (d && d > last) last = d; };
+      const see = d => { if (d && d > last && (!until || d <= until)) last = d; };
       (st.expenses || []).forEach(e => { if (e.payer === k || e.by === k) see(e.date); });
       (st.contributions || []).forEach(c => { if (c.from === k) see(c.date); });
       (st.settlements || []).forEach(t => { if (t.from === k) see(t.date); });

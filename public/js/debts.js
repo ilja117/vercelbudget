@@ -162,7 +162,7 @@
       };
       box.innerHTML = `
         <div class="p-4 sm:p-5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-3">
-          <div class="text-lg sm:text-xl font-bold">${s.debtor ? `${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}` : '✓ Боргу немає'}</div>
+          ${s.debtor ? `<div class="text-lg sm:text-xl font-bold">${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</div>` : '<div class="g-empty g-quits"><span class="g-empty-m" aria-hidden="true"></span><div><b class="text-lg sm:text-xl font-bold block">Боргу немає</b><p>Ви квити — ніхто нікому не винен.</p></div></div>'}
           <div>${row('p1')}${row('p2')}</div>
           <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
           <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</div>

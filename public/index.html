@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.68.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.69.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -40,7 +40,7 @@
   <script src="js/themes.js?v=9ce379a080"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=d940e8c546">
+  <link rel="stylesheet" href="css/addons.css?v=24b44c4cc0">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -302,6 +302,17 @@
 
     <!-- TAB: ВЗАЄМОРОЗРАХУНКИ -->
     <section id="tab-settlement" class="tab-content hidden space-y-4 sm:space-y-6">
+      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
+        <h3 class="text-base sm:text-lg font-bold mb-1">⚖️ Хто кому винен</h3>
+        <div id="balance-box"></div>
+      </div>
+      <div id="debt-history-card" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs" data-fold="0">
+        <h3 class="text-base sm:text-lg font-bold mb-2">Історія боргу і повернення</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mb-1">Кожен день, коли борг змінився. Натисніть день, щоб побачити записи й виправити їх.</p>
+        <details class="mb-2 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як це працює?</summary><p class="mt-1">Як змінювався борг день за днем: яким він був, яким став і через які записи. Позначка «Ім’я +500 ₴» означає, що ця людина заплатила за спільне на 500 ₴ більше за свою частку, тож їй мають повернути на 500 ₴ більше. Натисніть «Що змінило?», щоб побачити записи дня; запис можна відкрити й виправити.</p><p class="mt-1">Повернення — це переказ між вами, а не покупка. Воно входить у «заплачено»: тому, хто віддав, сума додається, тому, хто отримав, — віднімається. Приклад: один із вас заплатив за все 1 000 ₴, другий віддав йому свої 500 ₴ — тепер у кожного «заплачено» 500 ₴, і боргу немає.</p></details>
+        <div id="debt-history"></div>
+        <details class="g-st-all mt-2"><summary class="cursor-pointer text-sm font-semibold min-h-[44px] flex items-center">Усі повернення боргу</summary><div id="settlement-history"></div></details>
+      </div>
       <details class="g-more bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
         <summary>Як записувати, щоб не плутатись</summary>
         <p class="text-sm text-slate-600 dark:text-slate-300 pt-2">Натисніть <b>«+»</b> і виберіть, що сталося. Два головні числа: <b>Можна ще витратити</b> — гроші на спільній картці: залишок з минулих місяців плюс внески цього місяця мінус витрати з картки; <b>Хто кому винен</b> — різниця між тим, що вклав кожен, і вашими частками. Під кожним числом є «Звідки це число?».</p>
@@ -317,43 +328,27 @@
         </ul>
         <button type="button" onclick="openIntro(0)" class="mt-3 px-4 rounded-xl border text-sm font-semibold min-h-[44px]">Показати знайомство ще раз</button>
       </details>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-        <h3 class="text-base sm:text-lg font-bold mb-1">⚖️ Хто кому винен</h3>
-        <details class="mb-3 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як рахується?</summary><p class="mt-1">Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють. Кнопку «Записати повернення» натисніть, коли гроші перекажуть партнеру.</p></details>
-        <div id="balance-box"></div>
-      </div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-        <h3 class="text-base sm:text-lg font-bold mb-2">Повернення боргу</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-1">Натисніть на повернення, щоб змінити чи видалити його.</p>
-        <details class="mb-2 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як це працює?</summary><p class="mt-1">Повернення — це переказ між вами, а не покупка. Воно входить у «заплачено»: тому, хто віддав, сума додається, тому, хто отримав, — віднімається. Приклад: один із вас заплатив за все 1 000 ₴, другий віддав йому свої 500 ₴ — тепер у кожного «заплачено» 500 ₴, і боргу немає.</p></details>
-        <div id="settlement-history"></div>
-      </div>
-      <div id="debt-history-card" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs" data-fold="0">
-        <h3 class="text-base sm:text-lg font-bold mb-2">Історія боргу</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-1">Яким був борг після кожного дня і що його змінило.</p>
-        <details class="mb-2 text-xs sm:text-sm text-slate-500"><summary class="cursor-pointer font-semibold min-h-[36px] flex items-center">Як це працює?</summary><p class="mt-1">Як змінювався борг день за днем: яким він був, яким став і через які записи. Позначка «Ім’я +500 ₴» означає, що ця людина заплатила за спільне на 500 ₴ більше за свою частку, тож їй мають повернути на 500 ₴ більше. Натисніть «Що змінило?», щоб побачити записи дня; запис можна відкрити й виправити.</p></details>
-        <div id="debt-history"></div>
-      </div>
     </section>
 
     <!-- АНАЛІТИКА (v4.3) -->
     <section id="tab-analytics" class="tab-content hidden space-y-4 sm:space-y-6">
-      <div id="an-where" class="space-y-4 sm:space-y-6" data-fold="0"></div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
+      <div class="g-anview" role="group" aria-label="Розділ аналітики" data-fold="0"><button type="button" data-anv="sum" aria-pressed="true">Огляд</button><button type="button" data-anv="chart" aria-pressed="false">Графіки</button><button type="button" data-anv="rep" aria-pressed="false">Звіти</button></div>
+      <div id="an-where" class="space-y-4 sm:space-y-6" data-fold="0" data-an="sum"></div>
+      <div data-an="chart" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-base sm:text-lg font-bold">📊 Спільні витрати та внески</h3>
           <select id="an-range" aria-label="За який час" onchange="renderAnalytics()" class="p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs"><option value="6">6 місяців</option><option value="12">12 місяців</option></select>
         </div>
         <div class="relative h-64"><canvas id="an-trend"></canvas></div>
       </div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">Категорії за рік</h3><div class="relative h-72"><canvas id="an-cats"></canvas></div></div>
+      <div data-an="chart" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">Категорії за рік</h3><div class="relative h-72"><canvas id="an-cats"></canvas></div></div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Залишок на картці на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
-        <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">📈 Категорії: цей місяць проти минулого</h3><div id="an-growth" class="overflow-x-auto"></div></div>
+        <div data-an="chart" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">💳 Залишок на картці на кінець місяця</h3><div class="relative h-56"><canvas id="an-card"></canvas></div></div>
+        <div data-an="sum" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">📈 Категорії: цей місяць проти минулого</h3><div id="an-growth" class="overflow-x-auto"></div></div>
       </div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">🗓️ Підсумки за місяцями</h3><div id="an-table"></div></div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">👤 Особисті підсумки</h3><div id="an-personal" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div></div>
-      <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
+      <div data-an="rep" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">🗓️ Підсумки за місяцями</h3><div id="an-table"></div></div>
+      <div data-an="rep" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs"><h3 class="text-base font-bold mb-3">👤 Особисті підсумки</h3><div id="an-personal" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div></div>
+      <div data-an="rep" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs space-y-3">
         <h3 class="text-base font-bold">📤 Експорт і звіт</h3>
         <div class="flex flex-wrap items-center gap-2">
           <select id="ex-period" aria-label="Період для вивантаження" class="p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-sm min-h-[44px]">
@@ -632,39 +627,39 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=d297d72480"></script>
+  <script src="js/calc.js?v=194dd1c604"></script>
   <script src="js/sync.js?v=dceeebd197"></script>
   <script src="js/core.js?v=455bf9f802"></script>
   <script src="js/settings.js?v=72ee385cbc"></script>
   <script src="js/base.js?v=eb6ac661fd"></script>
   <script src="js/records.js?v=166da0adae"></script>
-  <script src="js/debts.js?v=9516ef2c61"></script>
+  <script src="js/debts.js?v=5a51a0279e"></script>
   <script src="js/dash.js?v=a7552b4df1"></script>
   <script src="js/personal.js?v=aac2ac39b8"></script>
   <script src="js/edit.js?v=f0da236475"></script>
   <script src="js/recurring.js?v=785079bc2e"></script>
   <script src="js/goals.js?v=efd86359b6"></script>
-  <script src="js/analytics.js?v=6b93d91b34"></script>
-  <script src="js/home.js?v=96102087cc"></script>
+  <script src="js/analytics.js?v=034f111b74"></script>
+  <script src="js/home.js?v=c4b7f8a757"></script>
   <script src="js/app.js?v=8cc50ccecf"></script>
   <script id="usbudget-nav-v5" src="js/addons/nav.js?v=e4a9383505"></script>
   <script id="usbudget-import" src="js/addons/import.js?v=f4a774d0e5"></script>
   <script id="usbudget-fold" src="js/addons/fold.js?v=544f07a17e"></script>
-  <script id="usbudget-simple" src="js/addons/simple.js?v=08dc8b3466"></script>
+  <script id="usbudget-simple" src="js/addons/simple.js?v=48a23b5dc4"></script>
   <script id="usbudget-inbox" src="js/addons/inbox.js?v=e7585306bd"></script>
   <script id="usbudget-msum" src="js/addons/msum.js?v=c20f2c8a74"></script>
 
   <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
   <script id="usbudget-tidy" src="js/addons/tidy.js?v=3833a28a1e"></script>
   <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=663c60c98f"></script>
-  <script id="usbudget-fx" src="js/addons/fx.js?v=d783990c58"></script>
+  <script id="usbudget-fx" src="js/addons/fx.js?v=df229f0b10"></script>
   <script id="usbudget-desk" src="js/addons/desk.js?v=5441b827a1"></script>
   <script id="usbudget-box" src="js/addons/box.js?v=4cf77621e6"></script>
   <script id="usbudget-ledger" src="js/addons/ledger.js?v=b61bb9d71d"></script>
   <script id="usbudget-guard" src="js/addons/guard.js?v=53183a34b7"></script>
   <script id="usbudget-usage" src="js/addons/usage.js?v=8550c05e1c"></script>
   <script id="usbudget-payday" src="js/addons/payday.js?v=0da07d1583"></script>
-  <script id="usbudget-split" src="js/addons/split.js?v=b5e6e5ffaf"></script>
+  <script id="usbudget-split" src="js/addons/split.js?v=47fbe1f665"></script>
   <script id="usbudget-react" src="js/addons/react.js?v=43b9bcd481"></script>
   <script id="usbudget-a11y" src="js/addons/a11y.js?v=61ca1c9227"></script>
 </body>

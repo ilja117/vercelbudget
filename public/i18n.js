@@ -346,9 +346,25 @@
     'Один з вас переказав гроші іншому, щоб закрити борг': 'One of you sent money to the other to clear the debt',
     // v6.30
     'Особисте зі спільної картки': 'Personal from the shared card', 'З них у межах лімітів': 'Of which within limits', 'З них поза лімітами': 'Of which outside limits',
+    // v6.69: спрощення
+    'Внесків ще немає': 'No contributions yet', 'Історія боргу і повернення': 'Debt history & repayments',
+    'Кожен день, коли борг змінився. Натисніть день, щоб побачити записи й виправити їх.': 'Every day the debt changed. Tap a day to see its records and fix them.',
+    'Усі повернення боргу': 'All repayments', 'Хто скільки заплатив': 'Who paid how much',
+    'Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, скинуті на спільну картку, борг не змінюють: його змінюють покупки (своїми чи з картки) і повернення боргу.': 'Each person covers their share of shared spending — shares are set in settings. Whoever covered less than their share owes the difference. Money put on the shared card does not change the debt: purchases (own money or card) and repayments do.',
+    'Огляд': 'Overview', 'Графіки': 'Charts', 'Звіти': 'Reports', 'Висновки місяця': 'Month in brief', 'Розділ аналітики': 'Analytics section',
+    'Вільно до кінця періоду': 'Free until the end of the period', 'Бракує до кінця періоду': 'Short until the end of the period',
   };
 
   var P = [
+    [/^Разом витратили (.+)\. Запишіть внесок — і тут буде видно, скільки ще можна витратити\.$/, 'Together you spent $1. Record a contribution to see how much you can still spend.'],
+    [/^Запишіть внесок — і тут буде видно, скільки ще можна витратити\.$/, 'Record a contribution to see how much you can still spend.'],
+    [/^Разом витратили (.+) — на (.+) більше, ніж за ті самі дні минулого місяця$/, 'Spent $1 together — $2 more than the same days last month'],
+    [/^Разом витратили (.+) — на (.+) менше, ніж за ті самі дні минулого місяця$/, 'Spent $1 together — $2 less than the same days last month'],
+    [/^Разом витратили (.+)$/, 'Spent $1 together'],
+    [/^Найбільше — «(.+)»: (.+) \((\d+)%\)$/, 'Most went to «$1»: $2 ($3%)'],
+    [/^Найдорожчий день — (.+): (.+)$/, 'Priciest day — $1: $2'],
+    [/^повернення (.+)$/, 'repayment $1'],
+    [/^Борг: ([^·]+) → ([^·]+)$/, 'Debt: $1 → $2'],
     [/^Внесок на картку: (.+)$/, 'Card contribution: $1'],
     [/^Цього місяця разом витратили (.+)\.$/, 'Together you spent $1 this month.'],
     [/^Встигаєте за нинішнім темпом: треба ≈ ([^·]+?)\/міс до (.+)$/, 'On track at your current pace: need ≈ $1/mo by $2'],

@@ -72,3 +72,21 @@ test('debtDayDetail: зсуви записів дня дають зміну бо
   const e2 = debtDayDetail(st, '2026-12-02').find(x => x.x.id === 'e2');
   assert.equal(e2.eff, -280); // p2 заплатив 700, частка p1 — 40% = 280 → на бік p2
 });
+
+test('monthInsights: разом, найбільша категорія, найдорожчий день, різниця з тими самими днями', () => {
+  const st = { expenses: [
+    { id: 'a', date: '2026-12-07', amount: 300, category: 'Кафе' },
+    { id: 'b', date: '2026-12-08', amount: 900, category: 'Продукти' },
+    { id: 'c', date: '2026-12-08', amount: 100, category: 'Продукти' },
+    { id: 'd', date: '2026-12-09', amount: 500, category: 'Відкладено', kind: 'savings' },
+    { id: 'e', date: '2026-11-07', amount: 400, category: 'Продукти' },
+    { id: 'f', date: '2026-11-20', amount: 999, category: 'Продукти' }
+  ], settings: { monthStartDay: 6 } };
+  globalThis.state = st;
+  const r = calc.monthInsights(st, '2026-12', '2026-11', 5);
+  assert.equal(r.total, 1300);
+  assert.deepEqual(r.top, { c: 'Продукти', sum: 1000, pct: 77 });
+  assert.equal(r.delta, 900); // 1300 проти 400 за перші 5 днів
+  assert.deepEqual(r.day, { d: '2026-12-08', v: 1000 });
+  assert.equal(calc.monthInsights(st, '2027-01', '2026-12', 0), null);
+});

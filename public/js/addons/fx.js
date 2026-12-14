@@ -148,7 +148,7 @@
         if (fx) {
           if (cur.c > prev.c) coinRain();
           if (cur.s > prev.s) {
-            const strip = document.querySelector('#g-hero .g-pop') || hero, r = strip ? strip.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0 };
+            const strip = document.querySelector('#g-hero .g-debt-line') || hero, r = strip ? strip.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0 };
             burst(r.left + r.width / 2, r.top + 10);
             if (hero) { hero.classList.add('g-fx-spin'); setTimeout(() => hero.classList.remove('g-fx-spin'), 1100); }
           }

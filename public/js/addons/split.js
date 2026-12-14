@@ -34,10 +34,10 @@
         const parts = [money(d.total) + L(' вільних', ' free')];
         if (out >= 1) parts.push(money(out) + L(' ще платежі й внески до ', ' bills and transfers until ') + till);
         if (need >= 1) parts.push(money(need) + L(' відкласти за планом ', ' to save per plan ') + plan.save + '%');
-        const main = can >= 1
-          ? L('Вільно до кінця періоду: ', 'Free until the end of the period: ') + `<b class="g-num">${money(can)}</b> · ≈ ${money(Math.floor(can / days))}${L(' на день до ', ' a day until ')}${till}`
-          : L('Бракує до кінця періоду: ', 'Short until the end of period: ') + `<b class="g-num">${money(-can)}</b>`;
-        return `<div data-safe class="g-hero-sub" style="margin-top:8px">${main}${parts.length > 1 ? `<span class="block text-xs" style="opacity:.8;margin-top:2px">${parts.join(' − ')}</span>` : ''}</div>`;
+        // v6.69: одне головне число — «Вільно до кінця періоду»; «Вільний залишок» і решта — під «Звідки це число?»
+        const day = can >= 1 ? `<p class="g-hero-day"><b>≈ ${money(Math.floor(can / days))}${L(' на день', ' a day')}</b> · ${L('до ', 'until ')}${till}</p>` : '';
+        const why = `<p class="g-hero-sub g-pf-body">${L('Вільний залишок', 'Free balance')} <b>${money(d.total)}</b>${parts.length > 1 ? ' − ' + parts.slice(1).join(' − ') : ''}</p>`;
+        return { can, html: `<div data-safe>${day}<button type="button" class="g-pf-why" onclick="const h=this.closest('.g-hero'),o=h.classList.toggle('is-open');this.setAttribute('aria-expanded',o);(window.__pfOpen=window.__pfOpen||{})['${k}']=o" aria-expanded="${!!(window.__pfOpen || {})[k]}">${L('Звідки це число?', 'Where does this number come from?')}</button>${why}</div>` };
       }
       const dotOf = good => good === null
         ? `<span class="g-month-dot" style="border:2px dashed rgba(127,127,127,.6)" title="${L('Місяць ще триває', 'Month still in progress')}"></span>`
@@ -156,8 +156,14 @@
           const hero = kpi.querySelector('.g-hero');
           if (hero && !locked) {
             const old = hero.querySelector('[data-safe]'); if (old) old.remove();
-            const h = safeHtml(k), lbl = hero.querySelector('.g-num');
-            if (h && lbl) lbl.insertAdjacentHTML('afterend', h);
+            const h = safeHtml(k), num = hero.querySelector(':scope > .g-num'), lab = hero.querySelector(':scope > .g-hero-label');
+            if (h && num) {
+              hero.classList.add('g-pfold'); hero.classList.toggle('is-open', !!(window.__pfOpen || {})[k]);
+              if (lab) lab.textContent = h.can >= 1 ? L('Вільно до кінця періоду', 'Free until the end of the period') : L('Бракує до кінця періоду', 'Short until the end of the period');
+              num.textContent = money(Math.abs(h.can) >= 1 ? Math.abs(h.can) : 0);
+              num.classList.toggle('text-rose-600', h.can <= -1);
+              num.insertAdjacentHTML('afterend', h.html);
+            }
           }
           if (!locked) { const open = el.querySelector('details') && el.querySelector('details').open; el.innerHTML = html(k); if (open) el.querySelector('details').open = true; }
         });

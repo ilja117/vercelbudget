@@ -10,6 +10,7 @@
       const box = document.getElementById('settlement-history');
       if (!box) return;
       const curr = getCurrency(), list = (state.settlements || []).slice().reverse();
+      const wrap = box.closest('details'); if (wrap) wrap.style.display = list.length ? '' : 'none'; // v6.69: список повернень — у картці історії, лише коли вони є
       box.innerHTML = list.length ? list.map(x => {
         const sub = [dayLabel(x.date), x.note ? esc(x.note) : ''].filter(Boolean).join(' · ');
         return `<button type="button" onclick="openEdit('settlement', '${x.id}')" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm text-left min-h-[48px]" aria-label="${esc(slotName(x.from) + ' → ' + slotName(x.to) + ', ' + fmtMoney(x.amount))}">
@@ -30,7 +31,7 @@
       box.innerHTML = list.length ? list.map(r => `<details class="g-debt-day" data-day="${r.date}" ontoggle="debtDayOpen(this)">
           <summary><span class="flex items-baseline justify-between gap-3"><span class="text-xs text-slate-500 whitespace-nowrap">${dayLabel(r.date)}</span><b class="text-right">${esc(debtWho(r.d1))}</b></span>
             <span class="block text-xs text-slate-500 mt-0.5">${Math.abs(r.d1 - r.delta) < 1 ? 'До цього дня боргу не було' : 'Було: ' + esc(debtWho(r.d1 - r.delta))}</span>
-            <span class="block text-xs mt-0.5"><span class="g-debt-shift">${esc(debtShift(r.delta))}</span> <span class="text-slate-500 underline">Що змінило?</span></span></summary>
+            <span class="block text-xs mt-0.5"><span class="g-debt-shift">${esc(debtShift(r.delta))}</span>${r.st.length ? ` <span class="g-debt-shift g-debt-paid">${ICON('check', 12)} повернення ${fmtMoney(r.st.reduce((t, x) => t + (Number(x.amount) || 0), 0))}</span>` : ''} <span class="text-slate-500 underline">Що змінило?</span></span></summary>
           <div class="g-debt-body"></div></details>`).join('') + (h.length > 8 ? `<button type="button" class="w-full text-sm font-semibold py-3 min-h-[44px]" onclick="debtHistAll = !debtHistAll; renderDebtHistory();">${debtHistAll ? 'Згорнути' : 'Показати всі (' + h.length + ')'}</button>` : '')
         : '<p class="text-center text-slate-400 text-xs py-3">Ще немає записів, що впливають на борг</p>';
     }
@@ -194,16 +195,17 @@
           <div class="g-debt-track" role="img" aria-label="Заплачено ${fmtMoney(put)} з частки ${fmtMoney(share)}"><span class="g-debt-share" style="width:100%"></span><span class="g-debt-put${short ? ' is-short' : put > share + 0.5 ? ' is-over' : ''}" style="width:${share > 0 ? Math.round(Math.max(0, Math.min(put, share)) / share * 100) : 0}%"></span></div>
         </div>`;
       };
+      // v6.69: зверху — лише хто кому і скільки та кнопка; смужки й пояснення — у розгортці «Хто скільки заплатив»
       box.innerHTML = `
         <div class="p-4 sm:p-5 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 space-y-3">
-          ${s.debtor ? `<div class="text-lg sm:text-xl font-bold">${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</div>` : '<div class="g-empty g-quits"><span class="g-empty-m" aria-hidden="true"></span><div><b class="text-lg sm:text-xl font-bold block">Боргу немає</b><p>Ви квити — ніхто нікому не винен.</p></div></div>'}
-          <div>${row('p1')}${row('p2')}</div>
-          <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
-          <div class="text-xs text-slate-500">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</div>
-          <div class="text-xs text-slate-500">Гроші, скинуті на спільну картку, борг не змінюють: його змінюють покупки (своїми чи з картки) і повернення боргу.</div>
-          ${s.debtor ? `<div class="flex flex-col gap-1.5 pt-1">
-            <button type="button" onclick="settleBalance('partner')" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>
-          </div>` : ''}
+          ${s.debtor ? `<div><div class="text-sm font-semibold text-slate-600 dark:text-slate-300">${avatarOf(s.debtor)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))}</div><div class="g-num" style="font-size:36px;line-height:1.1">${fmtMoney(s.toPartner)}</div></div>` : '<div class="g-empty g-quits"><span class="g-empty-m" aria-hidden="true"></span><div><b class="text-lg sm:text-xl font-bold block">Боргу немає</b><p>Ви квити — ніхто нікому не винен.</p></div></div>'}
+          ${s.debtor ? `<button type="button" onclick="settleBalance('partner')" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-4 rounded-xl text-sm min-h-[48px]">Записати повернення боргу · ${fmtMoney(s.toPartner)}</button>` : ''}
+          <details class="g-debt-more"><summary class="cursor-pointer text-sm font-semibold min-h-[44px] flex items-center">Хто скільки заплатив</summary>
+            <div>${row('p1')}${row('p2')}</div>
+            <p class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1 mt-1"><span><i class="g-debt-key"></i>заплачено</span><span><i class="g-debt-key is-share"></i>частка ${pct1}/${100 - pct1}</span></p>
+            <p class="text-xs text-slate-500 mt-2">Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, скинуті на спільну картку, борг не змінюють: його змінюють покупки (своїми чи з картки) і повернення боргу.</p>
+            <p class="text-xs text-slate-500 mt-1">Рахуємо з ${state.settings.modelStart ? esc(parseLocalDate(state.settings.modelStart).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : 'початку'}</p>
+          </details>
         </div>`;
     }
 

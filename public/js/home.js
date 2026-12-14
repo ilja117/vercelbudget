@@ -123,9 +123,10 @@
       if (!host) return;
       const mom = getMoment(new Date()), label = (mom && HERO_LABEL[mom.id]) || 'Спільна картка';
       const s = v4Settle(v4Balance(state));
+      // v6.69: борг — тонкий рядок-посилання, а не друга жовта картка
       const strip = s.debtor
-        ? `<div class="g-pop"><span style="font-weight:700">Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))} · ${fmtMoney(s.toPartner)}</span><button type="button" class="g-btn-soft" onclick="switchTab('settlement')">Закрити борг</button></div>`
-        : `<div class="g-pop"><span style="font-weight:700;display:flex;align-items:center;gap:8px">${ICON('check', 18)} Боргу немає</span></div>`;
+        ? `<button type="button" class="g-debt-line" onclick="switchTab('settlement')"><span>${ICON('scale', 16)} Борг: ${esc(nameOf(s.debtor))} → ${esc(nameOf(s.creditor))}</span><span class="g-num">${fmtMoney(s.toPartner)} ›</span></button>`
+        : `<div class="g-debt-line"><span>${ICON('check', 16)} Боргу немає</span></div>`;
       const today = getTodayString(), up = [], KI = { expense: 'receipt', savings: 'gem', debt: 'card', income: 'coins', contribution: 'bank' };
       (state.fixedExpenses || []).filter(visibleRec).forEach(fx => fxOccurrences(fx, addDays(today, -30), addDays(today, 14)).forEach(o => { if (!paidKeyFor(fx, o)) up.push({ fx, o }); }));
       up.sort((a, b) => a.o.localeCompare(b.o));
@@ -178,7 +179,7 @@
       // v6.68: одне повідомлення замість трьох: без числа — заголовок «Внесків ще немає»; з числом (мінус) — коротка підказка
       const cardLine = budget ? '' : has
         ? (card < 0 ? `<p class="g-hero-sub">Цього місяця на картку ще нічого не скидали — запишіть внесок, і мінус зникне.</p>${putBtn}` : '')
-        : `<div style="font-size:24px;font-weight:800;line-height:1.2;margin-top:6px">Внесків на картку ще немає</div>${spentM > 0 ? `<p class="g-hero-sub">Цього місяця разом витратили ${fmtMoney(spentM)}.</p>` : ''}<p class="g-hero-sub">Коли хтось скине гроші на спільну картку, запишіть це — і тут буде видно, скільки ще можна витратити.</p>${putBtn}`;
+        : `<div class="g-hero-title">Внесків ще немає</div><p class="g-hero-sub">${spentM > 0 ? `Разом витратили ${fmtMoney(spentM)}. ` : ''}Запишіть внесок — і тут буде видно, скільки ще можна витратити.</p>${putBtn}`;
       host.innerHTML = `
         <div class="g-hero">
           ${has && card < 0 ? `<div class="g-hero-label g-over">${ICON('alert', 16)}<span>${esc(heroLabel)}</span></div>` : `<div class="g-hero-label">${esc(heroLabel)}</div>`}

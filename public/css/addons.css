@@ -290,3 +290,33 @@ html.dark .g-btn-sm { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--g-p
 /* v6.68: олівець цілі — кнопка нормального розміру */
 .g-goal-edit { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; color: inherit; opacity: .75; }
 .g-goal-edit:hover { opacity: 1; background: color-mix(in srgb, currentColor 8%, transparent); }
+
+/* v6.69: спрощення — тонкий рядок боргу на головній, заголовок картки не заходить під талісман */
+.g-debt-line { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 16px; border-radius: 16px; font-size: 14px; font-weight: 600; text-align: left; color: var(--g-ink, #111); background: color-mix(in srgb, var(--g-pop, #FFD166) 45%, var(--g-card, #fff)); }
+.g-debt-line > span:first-child { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.g-debt-line .g-num { font-size: 16px; white-space: nowrap; }
+html.dark .g-debt-line { color: #f8fafc; background: color-mix(in srgb, var(--g-pop, #FFD166) 18%, #1e293b); }
+.g-hero-title { font: 800 24px/1.2 'Rubik', sans-serif; margin-top: 6px; padding-right: 64px; }
+.g-hero-label { padding-right: 64px; }
+/* v6.69: «Моє» — одне число; пояснення й плитки під «Звідки це число?» */
+.g-pf-why { display: inline-block; margin-top: 6px; min-height: 32px; padding: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; background: none; }
+.g-pfold:not(.is-open) :is(.g-pf-body, .lg-entry), .g-pfold:not(.is-open) > p.g-hero-sub { display: none; }
+.g-pfold:not(.is-open) + .g-pstats { display: none; }
+.g-debt-paid { background: color-mix(in srgb, #3FAE6A 22%, transparent); display: inline-flex; align-items: center; gap: 4px; }
+/* v6.69: аналітика — перемикач розділів і висновки */
+.g-anview { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--g-ink, #111) 8%, transparent); }
+.g-anview button { flex: 1; min-height: 44px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--g-ink, #111); background: none; }
+.g-anview button[aria-pressed="true"] { background: var(--g-ink, #111); color: var(--g-page, #fff); }
+html.dark .g-anview { background: rgba(255,255,255,.08); }
+html.dark .g-anview button { color: #f1f5f9; }
+html.dark .g-anview button[aria-pressed="true"] { background: var(--g-pop, #FFD166); color: #111; }
+#tab-analytics[data-anview="sum"] [data-an]:not([data-an="sum"]), #tab-analytics[data-anview="chart"] [data-an]:not([data-an="chart"]), #tab-analytics[data-anview="rep"] [data-an]:not([data-an="rep"]) { display: none !important; }
+.g-an-ins { list-style: none; margin: 0; padding: 0; }
+.g-an-ins li { padding: 8px 0 8px 18px; position: relative; font-size: 15px; line-height: 1.4; border-top: 1px solid var(--g-line, rgba(0,0,0,.08)); }
+.g-an-ins li:first-child { border-top: 0; padding-top: 0; }
+.g-an-ins li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--g-pop, #FFD166); box-shadow: 0 0 0 1.5px var(--g-ink, #111); }
+.g-an-ins li:first-child::before { top: 7px; }
+:is(.g-debt-more, .g-st-all) > summary { list-style: none; gap: 8px; }
+:is(.g-debt-more, .g-st-all) > summary::-webkit-details-marker { display: none; }
+:is(.g-debt-more, .g-st-all) > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: .7; }
+:is(.g-debt-more, .g-st-all)[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }

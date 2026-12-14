@@ -154,7 +154,15 @@
       const legend = `<p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5"><span>Менше</span>${[1, 2, 3, 4].map(L => `<i class="g-cal-sw" style="background:color-mix(in srgb, #FF7A66 ${MIX[L]}%, transparent)"></i>`).join('')}<span>Більше</span></p>`;
       const top = topExpenses(state, key, 5), small = smallGroups(state, key, 300);
       const line = (l, r, sub) => `<div class="flex items-baseline justify-between gap-3 py-2 border-t text-sm"><span class="min-w-0"><span class="block truncate">${l}</span>${sub ? `<span class="block text-xs text-slate-500">${sub}</span>` : ''}</span><b class="g-num whitespace-nowrap">${r}</b></div>`;
-      box.innerHTML = card('Календар витрат', vals.length ? `<div class="g-cal">${wd}${cells.join('')}</div>${legend}` : '<p class="text-xs text-slate-500">У цьому місяці ще немає спільних витрат.</p>')
+      // v6.69: зверху — три висновки словами (monthInsights у calc.js)
+      const ins = monthInsights(state, key, monthKeys(key, 2)[0], sameDaysOf(key)), insL = [];
+      if (ins) {
+        insL.push('Разом витратили ' + fmtMoney(ins.total) + (ins.delta != null && Math.abs(ins.delta) >= 1 ? ` — на ${fmtMoney(Math.abs(ins.delta))} ${ins.delta > 0 ? 'більше' : 'менше'}, ніж за ті самі дні минулого місяця` : ''));
+        insL.push(`Найбільше — «${ins.top.c}»: ${fmtMoney(ins.top.sum)} (${ins.top.pct}%)`);
+        if (ins.day) insL.push(`Найдорожчий день — ${fmtDay(ins.day.d)}: ${fmtMoney(ins.day.v)}`);
+      }
+      const insHtml = insL.length ? card('Висновки місяця', `<ul class="g-an-ins">${insL.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`) : '';
+      box.innerHTML = insHtml + card('Календар витрат', vals.length ? `<div class="g-cal">${wd}${cells.join('')}</div>${legend}` : '<p class="text-xs text-slate-500">У цьому місяці ще немає спільних витрат.</p>')
         + (top.length ? card('Топ-5 витрат', top.map(e => line(esc(e.title || e.category), fmtMoney(e.amount), esc(fmtDay(e.date) + ' · ' + e.category))).join('')) : '')
         + card(`Дрібні витрати (до ${fmtMoney(300)})`, small.length ? small.map(r => line(esc(r.c), fmtMoney(r.sum), `${r.n} ${timesWord(r.n)} · у середньому ${fmtMoney(r.avg)}`)).join('') : '<p class="text-xs text-slate-500">Дрібних покупок (5 і більше в одній категорії) цього місяця немає.</p>');
       const yk = monthKeys(key, 12), cb = catsByMonth(state, yk, 5), col = usbChartColors(), isDark = document.documentElement.classList.contains('dark'), tc = isDark ? '#A7A7A0' : '#5B5B55';
@@ -173,4 +181,19 @@
       const b = ev.target.closest('[data-cal]'); if (!b) return;
       const d = b.dataset.cal, list = sharedSpendOf(state, monthKeyOf(d)).filter(e => e.date === d), sum = list.reduce((t, e) => t + (Number(e.amount) || 0), 0);
       showModal(fmtDay(d) + ' · ' + fmtMoney(sum), list.length ? list.map(e => (e.title || e.category) + ' — ' + fmtMoney(e.amount)).join('\n') : 'Цього дня спільних витрат немає.');
+    });
+
+    // v6.69: аналітика — три розділи замість десяти карток підряд: «Огляд», «Графіки», «Звіти» (вибір пам'ятається)
+    function setAnView(v) {
+      const sec = document.getElementById('tab-analytics'); if (!sec) return;
+      if (!['sum', 'chart', 'rep'].includes(v)) v = 'sum';
+      sec.dataset.anview = v;
+      sec.querySelectorAll('[data-anv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.anv === v)));
+      try { localStorage.setItem('usbudget_anview', v); } catch (e) {}
+    }
+    try { setAnView(localStorage.getItem('usbudget_anview') || 'sum'); } catch (e) { setAnView('sum'); }
+    document.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-anv]'); if (!b) return;
+      setAnView(b.dataset.anv);
+      if (b.dataset.anv === 'chart') renderAnalytics(); // графіки, намальовані прихованими, мають нульовий розмір
     });

@@ -318,7 +318,7 @@
         }
         const body = more.querySelector('#g-home-more-body'), ins = document.getElementById('g-insights');
         [...body.children].forEach(c => { if (c !== ins) c.remove(); });
-        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-pop')) body.insertBefore(c, ins); });
+        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-debt-line')) body.insertBefore(c, ins); });
         renderShop(recent);
         renderMotiv(recent);
         const rows = recentRows();

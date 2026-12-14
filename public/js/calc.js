@@ -339,6 +339,17 @@ function categoryGrowth(st, curKey, prevKey, days) {
 // v6.35: «Куди пішли гроші» — спільні витрати місяця без відкладеного
 const sharedSpendOf = (st, key) => (st.expenses || []).filter(e => e.kind !== 'savings' && monthKeyOf(e.date) === key);
 
+// v6.69: «Висновки місяця» в аналітиці — разом, проти тих самих днів минулого місяця, найбільша категорія, найдорожчий день
+function monthInsights(st, key, prevKey, days) {
+  const list = sharedSpendOf(st, key), total = list.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+  if (!total) return null;
+  const by = {}; list.forEach(e => { by[e.category] = (by[e.category] || 0) + (Number(e.amount) || 0); });
+  const c = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+  const g = categoryGrowth(st, key, prevKey, days), cur = g.reduce((t, r) => t + r.cur, 0), was = g.reduce((t, r) => t + r.prev, 0);
+  const ds = daySpend(st, key), dd = Object.keys(ds).filter(d => ds[d] > 0).sort((a, b) => ds[b] - ds[a] || a.localeCompare(b));
+  return { total, top: { c, sum: by[c], pct: Math.round(by[c] / total * 100) }, delta: was ? cur - was : null, day: dd.length > 1 ? { d: dd[0], v: ds[dd[0]] } : null };
+}
+
 function topExpenses(st, key, n) {
   return sharedSpendOf(st, key).slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || String(a.date).localeCompare(b.date)).slice(0, n || 5);
 }

@@ -49,6 +49,29 @@ function v4Balance(st) {
   return { put, T, pct1, fair, diff1: put.p1 - fair.p1 };
 }
 
+// v6.67: борг на кінець дня iso (записи з датою ≤ iso, як v4CardUntil)
+function v4BalanceUntil(st, iso) {
+  const upTo = x => cardDateOf(st, x) <= iso;
+  return v4Balance(Object.assign({}, st, { contributions: (st.contributions || []).filter(upTo), expenses: (st.expenses || []).filter(upTo), personalExpenses: (st.personalExpenses || []).filter(upTo), settlements: (st.settlements || []).filter(upTo) }));
+}
+// v6.67: історія боргу — дні, коли борг змінився. d1 > 0: p2 винен p1 (як diff1), delta — зміна за день; що сталося того дня — лічильники й повернення
+function debtHistory(st) {
+  const inc = v4Includer(st), days = {};
+  const mark = (x, kind) => { if (!inc(x)) return; const d = cardDateOf(st, x); if (!d) return; const o = days[d] = days[d] || { exp: 0, ct: 0, pers: 0, st: [] }; if (kind === 'st') o.st.push(x); else o[kind]++; };
+  (st.expenses || []).forEach(x => mark(x, 'exp'));
+  (st.contributions || []).forEach(x => mark(x, 'ct'));
+  (st.personalExpenses || []).filter(e => e.fromCard || ((e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner)).forEach(x => mark(x, 'pers'));
+  (st.settlements || []).forEach(x => mark(x, 'st'));
+  let prev = 0;
+  const out = [];
+  Object.keys(days).sort().forEach(d => {
+    const d1 = Math.round(v4BalanceUntil(st, d).diff1), delta = d1 - prev;
+    if (Math.abs(delta) >= 1 || days[d].st.length) out.push(Object.assign({ date: d, d1, delta }, days[d]));
+    prev = d1;
+  });
+  return out;
+}
+
 // Хто й скільки винен партнеру
 function v4Settle(b) {
   if (Math.abs(b.diff1) < 1) return { debtor: null };

@@ -37,3 +37,21 @@ test('payCalendar: старт — гроші на картці, далі по д
   // минулий період — без грошей на картці
   assert.equal(payCalendar(st, '2026-11-06', '2026-12-05', '2026-12-14').live, false);
 });
+
+test('debtHistory: останній рядок дорівнює боргу зараз, зміни сходяться', () => {
+  const { debtHistory, v4Balance } = calc;
+  const st = {
+    settings: { p1Pct: 50, cardStart: 0 },
+    contributions: [{ id: 'c1', from: 'p1', date: '2026-12-01', amount: 1000 }],
+    expenses: [{ id: 'e1', date: '2026-12-02', amount: 1000, payer: 'card' }, { id: 'e2', date: '2026-12-03', amount: 400, payer: 'p2' }],
+    personalExpenses: [],
+    settlements: [{ id: 's1', date: '2026-12-05', from: 'p2', to: 'p1', amount: 300 }]
+  };
+  const h = debtHistory(st);
+  assert.equal(h[h.length - 1].d1, Math.round(v4Balance(st).diff1));
+  assert.equal(h.reduce((t, r) => t + r.delta, 0), h[h.length - 1].d1);
+  assert.equal(h.find(r => r.date === '2026-12-02').d1, 500);
+  assert.equal(h.find(r => r.date === '2026-12-03').d1, 300);
+  assert.equal(h[h.length - 1].st.length, 1);
+  assert.equal(h[h.length - 1].d1, 0);
+});

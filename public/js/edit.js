@@ -13,6 +13,13 @@
       { k: 'amount', l: 'Сума', t: 'number' },
       { k: 'note', l: 'Примітка (необов’язково)', t: 'text', opt: true }] };
 
+    // v6.67: повернення боргу — напрям одним полем, «кому» виставляє after
+    EDIT_KINDS.settlement = { t: 'Редагувати повернення боргу', coll: () => state.settlements, f: r => [
+      { k: 'date', l: 'Дата', t: 'date' },
+      { k: 'from', l: 'Хто кому віддав', t: 'select', o: [['p1', getPartner1Name() + ' → ' + getPartner2Name()], ['p2', getPartner2Name() + ' → ' + getPartner1Name()]] },
+      { k: 'amount', l: 'Сума', t: 'number' },
+      { k: 'note', l: 'Примітка (необов’язково)', t: 'text', opt: true }], after: r => { r.to = r.from === 'p1' ? 'p2' : 'p1'; if (!r.note) delete r.note; } };
+
     // Панель пошуку стоїть над списком і на телефоні
     function buildListToolbars() {
       const put = (tbodyId, kind, slot) => {

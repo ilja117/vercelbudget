@@ -6,7 +6,8 @@
         expense: id => deleteExpense(id),
         pincome: id => deletePersonal('personalIncomes', id),
         pexpense: id => deletePersonal('personalExpenses', id),
-        contribution: id => deleteContribution(id)
+        contribution: id => deleteContribution(id),
+        settlement: id => deleteSettlement(id)
       };
       const prevEdit = openEdit;
       openEdit = function (kind, id, owner) {

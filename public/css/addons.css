@@ -274,3 +274,7 @@ span.g-pc-d { opacity: .55; }
 .g-react-card { padding: 14px 16px; border-radius: 22px; background: color-mix(in srgb, #FFD166 26%, var(--g-card, #fff)); color: var(--g-ink, #1f2937); }
 .dark .g-react-card { background: color-mix(in srgb, #FFD166 14%, #1e293b); color: #f8fafc; }
 .g-react-row { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: 14px; text-align: left; min-height: 40px; }
+
+/* v6.67: повернення в історії боргу */
+.g-debt-st { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 8px 10px; min-height: 40px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--g-ink, #1f2937); background: color-mix(in srgb, #3FAE6A 20%, transparent); }
+.dark .g-debt-st { color: #f8fafc; }

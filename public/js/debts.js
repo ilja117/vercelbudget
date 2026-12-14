@@ -10,12 +10,31 @@
       const box = document.getElementById('settlement-history');
       if (!box) return;
       const curr = getCurrency(), list = (state.settlements || []).slice().reverse();
-      box.innerHTML = list.length ? list.map(x => `
-        <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm">
-          <div><div class="font-medium">${esc(slotName(x.from))} → ${esc(slotName(x.to))}</div><div class="text-xs text-slate-500">${dayLabel(x.date)} · ${esc(String(x.periodKey).split(':')[1] || '')}</div></div>
-          <div class="flex items-center gap-3"><span class="font-semibold">${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
-            <button type="button" onclick="deleteSettlement('${x.id}')" class="text-rose-500 text-xs font-medium min-h-[36px] px-2">Скасувати</button></div>
-        </div>`).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
+      box.innerHTML = list.length ? list.map(x => {
+        const sub = [dayLabel(x.date), x.note ? esc(x.note) : ''].filter(Boolean).join(' · ');
+        return `<button type="button" onclick="openEdit('settlement', '${x.id}')" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm text-left min-h-[48px]" aria-label="${esc(slotName(x.from) + ' → ' + slotName(x.to) + ', ' + fmtMoney(x.amount))}">
+          <span class="min-w-0"><span class="block font-medium">${esc(slotName(x.from))} → ${esc(slotName(x.to))}</span><span class="block text-xs text-slate-500 truncate">${sub}</span></span>
+          <span class="flex items-center gap-2 whitespace-nowrap"><b class="g-num">${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</b>${ICON('pencil', 16)}</span>
+        </button>`;
+      }).join('') : '<p class="text-center text-slate-400 text-xs py-3">Повернень боргу ще не було</p>';
+    }
+
+    // v6.67: історія боргу — після кожного дня, коли він змінився (debtHistory у calc.js)
+    let debtHistAll = false;
+    function renderDebtHistory() {
+      const box = document.getElementById('debt-history');
+      if (!box) return;
+      const pl = (n, w) => n + ' ' + w[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2];
+      const h = debtHistory(state).reverse(), list = debtHistAll ? h : h.slice(0, 8);
+      const who = d1 => Math.abs(d1) < 1 ? 'Боргу немає' : (d1 > 0 ? slotName('p2') + ' → ' + slotName('p1') : slotName('p1') + ' → ' + slotName('p2')) + ' · ' + fmtMoney(Math.abs(d1));
+      box.innerHTML = list.length ? list.map(r => {
+        const what = [r.exp ? pl(r.exp, ['витрата', 'витрати', 'витрат']) : '', r.ct ? pl(r.ct, ['внесок', 'внески', 'внесків']) : '', r.pers ? pl(r.pers, ['особиста', 'особисті', 'особистих']) : ''].filter(Boolean).join(' · ');
+        const sts = r.st.map(x => `<button type="button" onclick="openEdit('settlement', '${x.id}')" class="g-debt-st">Повернення: ${esc(slotName(x.from))} → ${esc(slotName(x.to))} · ${fmtMoney(x.amount)}</button>`).join('');
+        return `<div class="py-2.5 border-b border-slate-100 dark:border-slate-800/60 text-sm">
+          <div class="flex items-baseline justify-between gap-3"><span class="text-xs text-slate-500 whitespace-nowrap">${dayLabel(r.date)}</span><b class="text-right">${esc(who(r.d1))}</b></div>
+          ${what ? `<div class="text-xs text-slate-500 mt-0.5">${what}</div>` : ''}${sts}</div>`;
+      }).join('') + (h.length > 8 ? `<button type="button" class="w-full text-sm font-semibold py-3 min-h-[44px]" onclick="debtHistAll = !debtHistAll; renderDebtHistory();">${debtHistAll ? 'Згорнути' : 'Показати всі (' + h.length + ')'}</button>` : '')
+        : '<p class="text-center text-slate-400 text-xs py-3">Ще немає записів, що впливають на борг</p>';
     }
 
 // ===== v4.3: модель внесків, спільна картка, накопичувальний баланс =====
@@ -148,7 +167,7 @@
 
     // --- баланс між партнерами ---
     function calculateSettlement() {
-      renderSettlementHistory();
+      renderSettlementHistory(); renderDebtHistory();
       const box = document.getElementById('balance-box');
       if (!box) return;
       const b = v4Balance(state), s = v4Settle(b), pct1 = getPct1();

@@ -90,6 +90,7 @@
         }
         const before = clone(flattenState(state));
         Object.assign(rec, out);
+        if (K.after) K.after(rec);
         const after = flattenState(state), touched = {};
         Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
         closeEdit();

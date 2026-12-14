@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.66.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.67.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -40,7 +40,7 @@
   <script src="js/themes.js?v=fb6138dd87"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
-  <link rel="stylesheet" href="css/addons.css?v=8615e6e6b6">
+  <link rel="stylesheet" href="css/addons.css?v=b9c8b8e21b">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -323,8 +323,14 @@
         <div id="balance-box"></div>
       </div>
       <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs">
-        <h3 class="text-base sm:text-lg font-bold mb-3">Повернення боргу</h3>
+        <h3 class="text-base sm:text-lg font-bold mb-2">Повернення боргу</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mb-2">Повернення — це переказ між вами, а не покупка. Воно входить у «заплачено»: тому, хто віддав, сума додається, тому, хто отримав, — віднімається. Приклад: один із вас заплатив за все 1 000 ₴, другий віддав йому свої 500 ₴ — тепер у кожного «заплачено» 500 ₴, і боргу немає. Натисніть на повернення, щоб змінити дату, суму, напрям чи примітку або видалити його.</p>
         <div id="settlement-history"></div>
+      </div>
+      <div id="debt-history-card" class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-xs" data-fold="0">
+        <h3 class="text-base sm:text-lg font-bold mb-2">Історія боргу</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mb-2">Дні, коли борг змінився, і яким він став після цього дня. Повернення можна відкрити й виправити.</p>
+        <div id="debt-history"></div>
       </div>
     </section>
 
@@ -624,16 +630,16 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=6040c1f090"></script>
+  <script src="js/calc.js?v=7ea757ffd1"></script>
   <script src="js/sync.js?v=d2da055ec2"></script>
   <script src="js/core.js?v=1e351b4153"></script>
   <script src="js/settings.js?v=72ee385cbc"></script>
   <script src="js/base.js?v=eb6ac661fd"></script>
-  <script src="js/records.js?v=a68c8c6675"></script>
-  <script src="js/debts.js?v=c124424e0f"></script>
+  <script src="js/records.js?v=166da0adae"></script>
+  <script src="js/debts.js?v=c1dc30f6c7"></script>
   <script src="js/dash.js?v=a7552b4df1"></script>
   <script src="js/personal.js?v=a3d62e4530"></script>
-  <script src="js/edit.js?v=3caeef4bd9"></script>
+  <script src="js/edit.js?v=2320592e71"></script>
   <script src="js/recurring.js?v=b3bfba064f"></script>
   <script src="js/goals.js?v=009e0cb924"></script>
   <script src="js/analytics.js?v=376dc616bf"></script>
@@ -647,7 +653,7 @@
   <script id="usbudget-msum" src="js/addons/msum.js?v=c20f2c8a74"></script>
 
   <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
-  <script id="usbudget-tidy" src="js/addons/tidy.js?v=b56e69436d"></script>
+  <script id="usbudget-tidy" src="js/addons/tidy.js?v=1bcb2d897c"></script>
   <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=663c60c98f"></script>
   <script id="usbudget-fx" src="js/addons/fx.js?v=d783990c58"></script>
   <script id="usbudget-desk" src="js/addons/desk.js?v=f07cb5db8d"></script>

@@ -401,7 +401,10 @@
     // --- v4.3: «Відмінити» після видалення ---
     let undoTimer = null;
     function hideUndo() { const t = document.getElementById('undo-toast'); if (t) t.style.display = 'none'; }
-    function showUndo(touched, text) {
+    // v6.62.1: порядок списків (id) — «Відмінити» ставить запис на його місце, а не в кінець
+    const listOrder = () => { const o = {}; Object.keys(state).forEach(k => { if (Array.isArray(state[k])) o[k] = state[k].map(x => x && x.id); }); return o; };
+    function showUndo(touched, text, order) {
+      order = order || listOrder(); // для правок запис ще на місці
       let t = document.getElementById('undo-toast');
       if (!t) {
         t = document.createElement('div');
@@ -417,7 +420,11 @@
       }
       t.innerHTML = '<span style="min-width:0;overflow-wrap:anywhere"></span><button type="button" class="font-semibold underline underline-offset-2 min-h-[32px]" style="flex-shrink:0">Відмінити</button>';
       t.firstChild.textContent = text;
-      t.lastChild.onclick = () => { applyFlatToState(state, touched); saveToCloud(); renderAll(); hideUndo(); };
+      t.lastChild.onclick = () => {
+        applyFlatToState(state, touched);
+        Object.keys(order).forEach(k => { const ids = order[k], at = id => { const i = ids.indexOf(id); return i < 0 ? 1e9 : i; };
+          if (Array.isArray(state[k])) state[k] = state[k].map((x, i) => [x, i]).sort((a, b) => (at(a[0] && a[0].id) - at(b[0] && b[0].id)) || a[1] - b[1]).map(a => a[0]); });
+        saveToCloud(); renderAll(); hideUndo(); };
       t.style.display = 'flex';
       clearTimeout(undoTimer);
       undoTimer = setTimeout(hideUndo, 10000);
@@ -429,10 +436,12 @@
         if (typeof orig !== 'function') return;
         window[name] = function () {
           const before = clone(flattenState(state));
+          // v6.62.1: порядок списків до видалення — «Відмінити» повертає запис на його місце, а не в кінець (перша ціль важлива для «Розподілу зарплати»)
+          const order = listOrder();
           const r = orig.apply(this, arguments);
           const after = flattenState(state), touched = {};
           Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
-          if (Object.keys(touched).length) showUndo(touched, 'Видалено');
+          if (Object.keys(touched).length) showUndo(touched, 'Видалено', order);
           return r;
         };
       });

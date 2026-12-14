@@ -151,7 +151,9 @@
       const hm = heroMoney(), card = hm.card, has = budget || card || hm.carry;
       const heroLabel = !has ? 'Бюджет місяця' : card >= 0 ? 'Можна ще витратити' : 'Картка в мінусі';
       // v6.39: одна смужка — скільки з наявного (внески + залишок з минулих) уже витрачено
-      const pool = budget + Math.max(0, hm.carry), outCard = Math.max(0, pool - card), spentPct = pool > 0 ? Math.min(100, Math.round(outCard / pool * 100)) : 0;
+      // v6.62.1: внески для смужки — ті самі, що в «Можна ще витратити» (від «Облік з», за датою, коли гроші прийшли на картку; і звірка), інакше внесок до «Облік з» рахувався двічі
+      const incC = v4Includer(state), inCard = sum((state.contributions || []).filter(c => { const d = cardDateOf(state, c); return incC(c) && d >= hm.from && d <= hm.to; }));
+      const pool = inCard + Math.max(0, hm.carry), outCard = Math.max(0, pool - card), spentPct = pool > 0 ? Math.min(100, Math.round(outCard / pool * 100)) : 0;
       // v6.61: поділка «сьогодні» — яка частка місяця минула (лише в поточному місяці)
       const tday = getTodayString(), dayPct = tday >= hm.from && tday <= hm.to ? Math.round((daysFromTo(hm.from, tday) + 1) / (daysFromTo(hm.from, hm.to) + 1) * 100) : null;
       const seg = budget ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%${dayPct != null ? `, минуло ${dayPct}% місяця` : ''}"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span>${dayPct != null ? `<i class="g-hero-tick" style="left:${dayPct}%"></i>` : ''}</div>` : '';

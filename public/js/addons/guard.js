@@ -18,7 +18,7 @@
             case 'dup': return L('Схоже на дубль: ', 'Looks like a duplicate: ') + money(w.rec.amount) + (t ? ' «' + esc(t) + '»' : '') + L(' вже є ', ' already exists on ') + fmtD(w.other.date) + '.';
             case 'future': return L('Дата ', 'Date ') + fmtD(w.rec.date) + L(' — далеко наперед. До цього дня запис буде «ще не списано».', ' is far ahead. Until then it counts as “not charged yet”.');
             case 'old': return L('Дата ', 'Date ') + fmtD(w.rec.date) + L(' — давно. Точно не сьогодні?', ' is long ago. Not today?');
-            case 'beforeStart': return L('Запис раніший за «Облік з» (', 'This record is before “Tracking from” (') + fmtD(w.start) + L(') — у картку, борг і залишки не піде.', ') — it won’t count in the card, debt or balances.');
+            case 'beforeStart': return L('Запис раніший за «Рахувати з дати» (', 'This record is before “Count from” (') + fmtD(w.start) + L(') — у картку, борг і залишки не піде.', ') — it won’t count in the card, debt or balances.');
             case 'big': return L('Сума в ', 'The amount is ') + w.x + L(' разів більша, ніж зазвичай у «', '× the usual for “') + esc(w.rec.category) + L('» (~', '” (~') + money(w.median) + L('). Зайвий нуль?', '). An extra zero?');
           }
           return '';
@@ -45,12 +45,12 @@
             hide();
             if (a.g === 'edit') openEdit(kind, w.rec.id, w.rec.owner);
             if (a.g === 'del') {
-              const before = clone(flattenState(state));
+              const before = clone(flattenState(state)), order = listOrder();
               state[w.coll] = (state[w.coll] || []).filter(x => x.id !== w.rec.id);
               const after = flattenState(state), touched = {};
               Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
               saveToCloud(); renderAll();
-              showUndo(touched, L('Запис видалено', 'Record deleted'));
+              showUndo(touched, L('Запис видалено', 'Record deleted'), order);
             }
           };
           b.style.display = 'block';

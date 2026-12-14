@@ -130,7 +130,7 @@
         const head = `<div class="font-semibold text-sm mb-2 flex items-center gap-2">${mono(k)}${esc(nameOf(k))}</div>`;
         if (isLocked(k)) return `<div>${head}<p class="text-xs text-slate-500 flex items-center gap-1.5">${ICON('lock', 14)} Розділ заблоковано</p></div>`;
         const pr = keys.slice(-6).map(key => personalForMonth(state, k, key)).reverse().filter(r => r.income + r.toShared + r.spent + r.saved > 0);
-        return `<div>${head}${pr.length ? mini(['', 'Дохід', 'Витрачено', 'Норма'], pr.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.income)}</td><td>${fmtMoney(r.spent)}</td><td><b>${r.rate === null ? '—' : r.rate + '%'}</b></td></tr>`)) : '<p class="text-xs text-slate-500">Ще немає даних</p>'}</div>`;
+        return `<div>${head}${pr.length ? mini(['', 'Дохід', 'На себе', 'Зберегли'], pr.map(r => `<tr><td class="text-left">${esc(mLabel(r.key))}</td><td>${fmtMoney(r.income)}</td><td>${fmtMoney(r.spent)}</td><td><b>${r.rate === null ? '—' : r.rate + '%'}</b></td></tr>`)) : '<p class="text-xs text-slate-500">Ще немає даних</p>'}</div>`;
       }).join('');
     }
 

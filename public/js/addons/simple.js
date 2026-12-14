@@ -63,7 +63,7 @@
             <div><label class="${lbl}" for="qs-amount">Сума, ${esc(getCurrency())}</label><input id="qs-amount" type="number" inputmode="decimal" step="any" placeholder="0" value="${debt ? s.toPartner : ''}" class="${inp} g-num" style="font-size:24px"></div>
             ${kind === 'income' ? `<div><label class="${lbl}" for="qs-src">Що це</label><input id="qs-src" type="text" placeholder="Наприклад: зарплата, аванс" class="${inp}"></div>` : ''}
             <div><label class="${lbl}" for="qs-date">Дата</label><input id="qs-date" type="date" value="${getTodayString()}" class="${inp}"></div>
-            ${kind === 'income' ? `<p class="text-xs text-slate-500">Дохід записується в «Особисте» вибраної людини і не чіпає спільну картку.</p>` : ''}
+            ${kind === 'income' ? `<p class="text-xs text-slate-500">Дохід записується в «Моє» вибраної людини і не чіпає спільну картку.</p>` : ''}
             <p id="qs-err" class="text-xs text-rose-500 min-h-4"></p>
             <div class="flex gap-2">
               <button type="button" id="qs-back" class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
@@ -159,7 +159,7 @@
         } else if (kind === 'income') {
           title = 'Скинули на картку';
           body = names.map(k => row(nameOf(k), fmtMoney(by(per, k, 'from')))).join('') + row('Разом за місяць', fmtMoney(sumOf(per.filter(c => names.indexOf(c.from) >= 0))), 'text-base');
-          note = 'Це переказ на спільну картку, не зарплата. Зарплати записуються в «Особисте».';
+          note = 'Це переказ на спільну картку, не зарплата. Зарплати записуються в «Моє».';
         } else if (kind === 'expenses') {
           title = 'Спільні витрати';
           const exN = ex.filter(e => e.kind !== 'savings'), sv = sumOf(ex) - sumOf(exN);
@@ -361,7 +361,8 @@
           if (card && !card.dataset.why) { card.dataset.why = KPI[id]; card.classList.add('g-why-card'); card.setAttribute('role', 'button'); card.tabIndex = 0; card.insertAdjacentHTML('beforeend', '<span class="sr-only">Звідки це число?</span>'); }
         });
         const hero = document.querySelector('#g-hero .g-hero');
-        if (hero && !hero.querySelector('.g-hero-acts')) hero.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"><button type="button" class="g-why g-chip-btn" data-why="left">Звідки це число?</button><button type="button" class="g-why g-chip-btn" data-whatif>Що якщо купити?</button></div>');
+        // v6.62.1: без числа (внесків ще немає) — «Звідки це число?» і «Що якщо купити?» не показуємо
+        if (hero && hero.querySelector('.g-num') && !hero.querySelector('.g-hero-acts')) hero.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"><button type="button" class="g-why g-chip-btn" data-why="left">Звідки це число?</button><button type="button" class="g-why g-chip-btn" data-whatif>Що якщо купити?</button></div>');
         const link = (host, k) => { if (host && !host.querySelector('.g-why')) host.insertAdjacentHTML('beforeend', `<button type="button" class="g-why" data-why="${k}">Звідки це число?</button>`); };
         link(document.querySelector('#balance-box > div'), 'debt');
         const cb = document.getElementById('card-balance'); link(cb && cb.parentElement.nextElementSibling, 'card');

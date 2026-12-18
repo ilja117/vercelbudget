@@ -12,7 +12,8 @@
         // v6.21.1: «Половинки усмішки» — у кожного пів обличчя, разом цілий усміх (≈1,8 с, лише transform/opacity)
         const SK = 'usbudget_splash_at', force = /[?&]splash=1/.test(location.search);
         let last = 0; try { last = Number(localStorage.getItem(SK)) || 0; } catch (e) {}
-        if (!motion() || (!force && (navigator.webdriver || Date.now() - last < 5 * 60 * 1000))) return;
+        const boot = document.getElementById('g-boot');
+        if (!motion() || (!force && (navigator.webdriver || Date.now() - last < 5 * 60 * 1000))) { if (boot) boot.remove(); return; }
         try { localStorage.setItem(SK, String(Date.now())); } catch (e) {}
         const EYE = (cx, shut) => shut ? `<path d="M${cx - 2.6} 23.4q2.6 2 5.2 0" stroke="#2A1E17" stroke-width="2" fill="none" stroke-linecap="round"/>` : `<ellipse cx="${cx}" cy="23" rx="2.2" ry="3" fill="#2A1E17"/>`;
         const FACE = r => `${EYE(18)}${EYE(30, r)}<circle cx="13.5" cy="29" r="3" fill="#FF7A66" opacity=".55"/><circle cx="34.5" cy="29" r="3" fill="#FF7A66" opacity=".55"/><path d="M20 30q4 4.5 8 0" stroke="#2A1E17" stroke-width="2" fill="none" stroke-linecap="round"/>`;
@@ -52,7 +53,8 @@
         const J = .72, END = 1.85;
         let t0 = 0, raf = 0, lastFace = '';
         function frame(now) {
-          if (!t0) t0 = now; const t = (now - t0) / 1000;
+          // v6.73: після містка #g-boot талісман уже стоїть цілим — починаємо з кадру, де половинки щойно з'єдналися
+          if (!t0) { t0 = now - (boot ? J * 1000 : 0); if (boot) boot.remove(); } const t = (now - t0) / 1000;
           const CX = innerWidth / 2, CY = innerHeight * .42, x0 = CX - S / 2, y0 = CY - S / 2;
           const k = seg(t, .05, J), off = (1 - eio(k)) * Math.min(150, innerWidth * .36), hy = -30 * Math.abs(Math.sin(Math.PI * 2 * k)) * (1 - k * .4), tilt = (1 - k) * 18 + Math.sin(Math.PI * 4 * k) * 6 * (1 - k);
           tf(q('.g-sp-l'), x0 - off, y0 + hy, 1, 1, -tilt); tf(q('.g-sp-r'), x0 + off, y0 + hy, 1, 1, tilt);

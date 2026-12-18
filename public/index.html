@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.72.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.73.0</title>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -24,25 +24,39 @@
     document.head.appendChild(s);
   };</script>
 
-  <!-- Firebase SDKs (v9 Compat) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-
-
   <link rel="stylesheet" href="css/app.css?v=6246117d0c">
+  <link rel="stylesheet" href="css/themes.css?v=ee2499e8e3">
+  <script src="js/themes.js?v=9ce379a080"></script>
+  <!-- v6.73: місток до заставки — колір і талісман вибраної теми одразу, ще до завантаження Firebase -->
+  <style>#g-boot{position:fixed;inset:0;z-index:9998;background:var(--g-page,#F7F3E6);transition:opacity .3s ease}#g-boot i{position:absolute;left:50%;top:42%;width:112px;height:112px;margin:-56px 0 0 -56px;background:var(--g-hero-mascot,none) center/contain no-repeat}#g-boot b{position:absolute;left:50%;top:calc(42% + 52px);width:104px;height:16px;margin-left:-52px;border-radius:50%;background:rgba(42,30,23,.16)}</style>
+
+
 
   <!-- UsBudget v4.3: двигун тем та святкові банери -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@600;800&display=swap">
 
   <script src="i18n.js"></script>
-  <link rel="stylesheet" href="css/themes.css?v=ee2499e8e3">
-  <script src="js/themes.js?v=9ce379a080"></script>
   <!-- Tailwind: готові стилі (npm run css), після власних — як раніше робив CDN -->
   <link rel="stylesheet" href="tw.css">
   <link rel="stylesheet" href="css/addons.css?v=dce5e4ce17">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+  <script>/* v6.73: умова та сама, що в заставці fx.js: анімації увімкнено і заставки не було 5 хв */(function () {
+    try {
+      // темний режим — одразу, а не після core.js: інакше місток і сторінка блимають світлим
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+      var m = localStorage.getItem('usbudget_motion'), on = m ? m === 'on' : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var last = Number(localStorage.getItem('usbudget_splash_at')) || 0, force = /[?&]splash=1/.test(location.search);
+      if (!on || (!force && (navigator.webdriver || Date.now() - last < 5 * 60 * 1000))) return;
+      var b = document.createElement('div'); b.id = 'g-boot'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<b></b><i></i>';
+      document.body.appendChild(b);
+      setTimeout(function () { var x = document.getElementById('g-boot'); if (x) x.remove(); }, 8000); // запасний вихід, якщо заставка не стартує
+    } catch (e) {}
+  })();</script>
+  <!-- Firebase SDKs (v9 Compat). v6.73: після містка #g-boot — поки вони вантажаться з мережі, вже видно тему -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <!-- Шапка сайту -->
   <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/60 sticky top-0 z-30">
@@ -652,7 +666,7 @@
   <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
   <script id="usbudget-tidy" src="js/addons/tidy.js?v=3833a28a1e"></script>
   <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=663c60c98f"></script>
-  <script id="usbudget-fx" src="js/addons/fx.js?v=df229f0b10"></script>
+  <script id="usbudget-fx" src="js/addons/fx.js?v=928e0aeb91"></script>
   <script id="usbudget-desk" src="js/addons/desk.js?v=5441b827a1"></script>
   <script id="usbudget-box" src="js/addons/box.js?v=4cf77621e6"></script>
   <script id="usbudget-ledger" src="js/addons/ledger.js?v=b61bb9d71d"></script>

@@ -373,6 +373,7 @@
     'До кінця місяця менше тижня. Переконайтеся, що на обов’язкове ще вистачить.': 'Less than a week left in the month. Make sure essentials are still covered.',
     // v6.71
     'Перекидання лімітів:': 'Limit moves:', 'Сповіщати, коли партнер перекидає': 'Notify when the partner moves money',
+    'Сховати на цей місяць': 'Hide for this month',
   };
 
   var P = [

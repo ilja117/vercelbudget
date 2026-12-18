@@ -193,6 +193,13 @@ function limitKindChip(scope, cat) {
     if (t && !t.closest('#edit-modal')) { e.preventDefault(); openLimit(t.dataset.limScope || 'shared', t.dataset.lim); }
   });
   document.addEventListener('click', e => {
+    const hd = e.target.closest('[data-cover-hide]');
+    if (hd) {
+      // лише поточний місяць; записи минулих місяців прибираємо
+      const from = curLimits('shared').from, prev = ((state.settings.coverHide || {})[from]) || [];
+      state.settings.coverHide = { [from]: prev.concat(prev.indexOf(hd.dataset.coverHide) < 0 ? [hd.dataset.coverHide] : []) };
+      saveToCloud(); renderAll(); return;
+    }
     const cv = e.target.closest('[data-cover-from]');
     if (cv) { coverFrom(cv.dataset.coverFrom, cv.dataset.coverTo, Number(cv.dataset.coverAmt)); return; }
     const k = e.target.closest('[data-lkind]');

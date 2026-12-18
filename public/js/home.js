@@ -252,9 +252,11 @@
       // v6.71: важливий ліміт перевищено — одним дотиком покрити з залишку неважливого (найбільшого); лише в поточному місяці
       const lr = curLimits('shared'), td = getTodayString(), live = td >= lr.from && td <= lr.to;
       const donors = rows.filter(r => r.kind === 'want' && r.left >= 1).sort((a, b) => b.left - a.left);
-      const cover = live && donors.length ? rows.filter(r => r.kind === 'need' && r.left <= -1).slice(0, 2).map(r => {
+      // v6.71.2: «Сховати на цей місяць» — перевищення заплановане (напр. внесок при переїзді); settings.coverHide = { <початок місяця>: [категорії] }
+      const hid = ((state.settings.coverHide || {})[lr.from]) || [];
+      const cover = live && donors.length ? rows.filter(r => r.kind === 'need' && r.left <= -1 && hid.indexOf(r.c) < 0).slice(0, 2).map(r => {
         const d = donors[0], amt = Math.ceil(Math.min(-r.left, d.left));
-        return `<div class="g-lcover"><span>${esc('«' + r.c + '» понад ліміт на ' + fmtMoney(-r.left) + '.')}</span><button type="button" class="g-btn-sm" data-cover-from="${esc(d.c)}" data-cover-to="${esc(r.c)}" data-cover-amt="${amt}">${esc('Покрити з «' + d.c + '» · ' + fmtMoney(amt))}</button></div>`;
+        return `<div class="g-lcover"><span>${esc('«' + r.c + '» понад ліміт на ' + fmtMoney(-r.left) + '.')}</span><button type="button" class="g-btn-sm" data-cover-from="${esc(d.c)}" data-cover-to="${esc(r.c)}" data-cover-amt="${amt}">${esc('Покрити з «' + d.c + '» · ' + fmtMoney(amt))}</button><button type="button" class="g-lcover-x" data-cover-hide="${esc(r.c)}">Сховати на цей місяць</button></div>`;
       }).join('') : '';
       const extra = (short && !buf ? outTag : '') + (buf ? bufTag : '') + (short || buf ? '' : outTag);
       const extraRow = extra ? `<div class="g-ltags">${extra}</div>` : '';

@@ -340,3 +340,4 @@ html.dark .g-lkind button[aria-pressed="true"] { background: var(--g-pop, #FFD16
 /* v6.71: «Покрити з …» — перевищений важливий ліміт */
 .g-lcover { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 10px 12px; border-radius: 16px; font-size: 14px; font-weight: 600; color: var(--g-ink, #111); background: color-mix(in srgb, var(--g-bad, #FF7A66) 28%, var(--g-card, #fff)); }
 html.dark .g-lcover { color: #f8fafc; background: color-mix(in srgb, #FF7A66 22%, #1e293b); }
+.g-lcover-x { min-height: 36px; padding: 0 4px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; background: none; opacity: .8; }

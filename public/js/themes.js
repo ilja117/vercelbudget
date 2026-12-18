@@ -159,7 +159,8 @@
     else document.documentElement.removeAttribute('data-season');
     var emoji = t ? t.emoji : '💕';
     var logo = document.getElementById('app-logo'); if (logo) logo.innerHTML = sk ? mascotSvg(sk.mascot, 40) : t ? coinSvg(SYM_OF[t.id], 40) : '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="7" style="fill:var(--g-pop)"></circle><circle cx="15" cy="12" r="7" style="fill:var(--g-hero)" opacity="0.92"></circle></svg>';
-    var heroM = sk ? mascotSvg(sk.mascot, 64) : t ? coinSvg(SYM_OF[t.id], 64, t.a) : '';
+    // v6.73.2: 384, а не 64 — Safari растеризує SVG-тло за його розміром, і на старті та в картці талісман був розмитий
+    var heroM = sk ? mascotSvg(sk.mascot, 384) : t ? coinSvg(SYM_OF[t.id], 384, t.a) : '';
     document.documentElement.style.setProperty('--g-hero-mascot', heroM ? 'url("data:image/svg+xml,' + encodeURIComponent(heroM.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) + '")' : 'none');
     if (document.body) applyPuffs(sk ? 'heart' : (t && SYM_OF[t.id]) || 'heart');
     var sub = document.getElementById('app-subtitle'); if (sub) sub.textContent = sk ? sk.line : t ? t.line : 'Бюджет для двох';

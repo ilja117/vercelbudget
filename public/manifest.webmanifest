@@ -10,6 +10,12 @@
   "theme_color": "#111111",
   "icons": [
     {
+      "src": "icons/coin-icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icons/coin-icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
@@ -22,6 +28,12 @@
     {
       "src": "icons/coin-icon-maskable-512.png",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/coin-icon-maskable-1024.png",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "maskable"
     }

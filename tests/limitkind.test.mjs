@@ -112,3 +112,39 @@ test('v6.71: перекидання спільного ліміту — спов
   assert.deepEqual(sent.map(x => [x[0], x[1].replace(/\s/g, ' ')]), [['A', 'Тарас: 500 ₴ з «Кафе» на інші витрати']], 'вдруге lm_1 не надсилаємо; C вимкнув');
   assert.equal(moveMessage({}, db['shared_budget_data/limitMoves/lm_2'], 'm'), null);
 });
+
+test('v6.71.1: без «Непередбаченого» в налаштуваннях перекинуте на «Інші витрати» не створює буфер', () => {
+  const st = base();
+  st.limitMoves.push({ id: 'm', date: '2026-12-10', scope: 'shared', from: 'Розваги', to: '__other', amount: 1 });
+  const r = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r.otherBase, 0);
+  assert.equal(r.other, 1); // звільнено для покупок без ліміту; core.js bufferInfo() поверне null
+  st.settings.bufferLimit = 500;
+  const r2 = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r2.otherBase, 500);
+  assert.equal(r2.other, 501);
+});
+
+test('випадкові перекидання: гроші не зникають і не з’являються, ліміти не від’ємні, сервер = екран', () => {
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const cats = ['Оренда', 'Продукти', 'Кафе', 'Розваги', 'Спорт', 'Дім'];
+  for (let run = 0; run < 200; run++) {
+    const lim0 = {}; cats.forEach(c => { if (rnd(5)) lim0[c] = (1 + rnd(40)) * 250; });
+    const st = { settings: { categoryLimits: lim0, bufferLimit: rnd(2) ? 1000 : 0 }, expenses: [], limitMoves: [] };
+    const spent = {}; cats.forEach(c => { spent[c] = rnd(3) ? rnd(9000) : 0; });
+    for (let i = 0; i < 12; i++) {
+      const L = calc.limitsFor(st, 'shared', F, T), src = Object.keys(L.lim)[rnd(Math.max(1, Object.keys(L.lim).length))];
+      if (!src) break;
+      const left = Math.floor(L.lim[src] - spent[src]); if (left < 1) continue; // як openLimitMove: не більше залишку
+      const dests = Object.keys(L.lim).filter(c => c !== src).concat('__other'), to = dests[rnd(dests.length)];
+      st.limitMoves.push({ id: 'r' + run + '_' + i, date: '2026-12-' + String(6 + rnd(20)).padStart(2, '0'), scope: 'shared', from: src, to, amount: 1 + rnd(left) });
+    }
+    const L = calc.limitsFor(st, 'shared', F, T);
+    const sum0 = Object.values(lim0).reduce((t, v) => t + v, 0) + st.settings.bufferLimit;
+    const sum1 = Object.values(L.lim).reduce((t, v) => t + v, 0) + L.other;
+    assert.equal(Math.round(sum1 * 100), Math.round(sum0 * 100), 'сума лімітів + інші витрати не змінюється (прогін ' + run + ')');
+    Object.values(L.lim).forEach(v => assert.ok(v >= 0));
+    const mv = Object.fromEntries(st.limitMoves.map(m => [m.id, m]));
+    Object.keys(L.lim).forEach(c => assert.equal(lim0[c] + moveDelta(mv, 'shared', c, F, T, lim0), L.lim[c], 'сервер = екран: ' + c));
+  }
+});

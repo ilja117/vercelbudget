@@ -460,7 +460,8 @@ function limitMovesOf(st, scope, from, to) {
 function limitsFor(st, scope, from, to, mul) {
   const base = limitBase(st, scope), k = mul || 1, lim = {}, r2 = v => Math.round(v * 100) / 100;
   Object.keys(base).forEach(c => { const v = Number(base[c]) || 0; if (v > 0) lim[c] = Math.round(v * k); });
-  let other = scope === 'shared' ? (Number((st.settings || {}).bufferLimit) || 0) : 0;
+  const otherBase = scope === 'shared' ? (Number((st.settings || {}).bufferLimit) || 0) : 0;
+  let other = otherBase;
   const moves = limitMovesOf(st, scope, from, to).slice().sort((a, b) => String(a.date).localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   moves.forEach(m => {
     const a = Number(m.amount);
@@ -468,13 +469,15 @@ function limitsFor(st, scope, from, to, mul) {
     if (m.to !== LIMIT_OTHER && hasKey(lim, m.to)) lim[m.to] += a; else other += a;
   });
   Object.keys(lim).forEach(c => { lim[c] = Math.max(0, r2(lim[c])); });
-  return { lim, other: Math.max(0, r2(other)), moves };
+  // otherBase — «Непередбачене» з налаштувань; без нього перекинуте на «Інші витрати» (other) просто звільняється для покупок без ліміту
+  return { lim, other: Math.max(0, r2(other)), otherBase, moves };
 }
 // Чи можна перекинути залишок ліміту cat зараз: бажане — завжди; обов'язкове — коли ліміт закрито
 // (регулярні платежі цієї категорії за місяць сплачено) або в останні 7 днів місяця, з попередженням
 function limitMoveRule(st, scope, cat, today, from, to) {
   if (limitKindOf(st, scope, cat) === 'want') return { ok: true };
-  const fx = scope === 'shared' ? (st.fixedExpenses || []).filter(f => !f.scope || f.scope === 'shared') : (((st.personalFixed || {})[scope]) || []);
+  // регулярні: спільні — fixedExpenses без scope / 'shared'; особисті — fixedExpenses зі scope власника і старі personalFixed
+  const fx = scope === 'shared' ? (st.fixedExpenses || []).filter(f => !f.scope || f.scope === 'shared') : (st.fixedExpenses || []).filter(f => f.scope === scope).concat(((st.personalFixed || {})[scope]) || []);
   const occ = [];
   fx.filter(f => f.category === cat && (!f.kind || f.kind === 'expense')).forEach(f => fxOccurrences(f, from, to).forEach(o => occ.push(!!paidKeyFor(f, o))));
   if (occ.length && occ.every(Boolean)) return { ok: true, warn: 'closed' };

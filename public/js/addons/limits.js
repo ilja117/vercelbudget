@@ -140,7 +140,7 @@ function limitKindChip(scope, cat) {
       else pick.innerHTML = '';
       note.textContent = dest === 'goal' ? (isP(scope) ? 'Гроші підуть з вашого особистого бюджету в ціль, ліміт на цей місяць зменшиться.' : 'Гроші підуть зі спільної картки в ціль, ліміт на цей місяць зменшиться.')
         : dest === 'limit' ? 'Гроші лишаються на картці: цей ліміт меншає, вибраний — більшає. Діє лише цього місяця.'
-        : isP(scope) ? 'Ліміт меншає, і ці гроші можна витратити на будь-що. Діє лише цього місяця.' : 'Поповнить «Непередбачене» — на покупки без ліміту. Діє лише цього місяця.';
+        : isP(scope) || !(L.otherBase > 0) ? 'Ліміт меншає, і ці гроші можна витратити на покупки без ліміту. Діє лише цього місяця.' : 'Поповнить «Непередбачене» — на покупки без ліміту. Діє лише цього місяця.';
     };
     m.querySelectorAll('[data-dest]').forEach(b => { b.onclick = () => { if (!b.disabled) { dest = b.dataset.dest; draw(); } }; });
     draw();
@@ -187,6 +187,11 @@ function limitKindChip(scope, cat) {
     saveToCloud(); renderAll();
   }
 
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target.closest && e.target.closest('div[data-lim]');
+    if (t && !t.closest('#edit-modal')) { e.preventDefault(); openLimit(t.dataset.limScope || 'shared', t.dataset.lim); }
+  });
   document.addEventListener('click', e => {
     const cv = e.target.closest('[data-cover-from]');
     if (cv) { coverFrom(cv.dataset.coverFrom, cv.dataset.coverTo, Number(cv.dataset.coverAmt)); return; }

@@ -626,7 +626,9 @@
     }
     function curLimits(scope) { const r = limitRangeOf(scope); return Object.assign(limitsFor(state, scope, r.from, r.to, r.mul), { from: r.from, to: r.to, mul: r.mul }); }
     function bufferInfo() {
-      const lim = curLimits('shared').other; // v6.70: + перекинуте на «Інші витрати»
+      // v6.70: + перекинуте на «Інші витрати»; v6.71.1: лише коли «Непередбачене» задано в налаштуваннях — інакше 1 ₴, перекинутий туди,
+      // створював буфер, на який лягали всі витрати без ліміту («0 ₴, понад ліміт на 22 029 ₴»)
+      const L = curLimits('shared'), lim = L.otherBase > 0 ? L.other : 0;
       if (!(lim > 0)) return null;
       const used = outsideLimits().unplanned;
       return { lim, used, left: Math.round((lim - used) * 100) / 100 };

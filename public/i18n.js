@@ -367,6 +367,7 @@
     'Гроші підуть зі спільної картки в ціль, ліміт на цей місяць зменшиться.': 'The money goes from the shared card to the goal; this month’s limit gets smaller.',
     'Гроші лишаються на картці: цей ліміт меншає, вибраний — більшає. Діє лише цього місяця.': 'The money stays on the card: this limit shrinks, the chosen one grows. This month only.',
     'Ліміт меншає, і ці гроші можна витратити на будь-що. Діє лише цього місяця.': 'The limit shrinks and this money can be spent on anything. This month only.',
+    'Ліміт меншає, і ці гроші можна витратити на покупки без ліміту. Діє лише цього місяця.': 'The limit shrinks and this money can go to purchases without a limit. This month only.',
     'Поповнить «Непередбачене» — на покупки без ліміту. Діє лише цього місяця.': 'Tops up “Unplanned” — for purchases without a limit. This month only.',
     'Рахунки цієї категорії за місяць уже сплачено, тож залишок вільний.': 'This category’s bills for the month are paid, so what is left is free.',
     'До кінця місяця менше тижня. Переконайтеся, що на обов’язкове ще вистачить.': 'Less than a week left in the month. Make sure essentials are still covered.',
@@ -375,6 +376,7 @@
   };
 
   var P = [
+    [/^перекинуто сюди (.+)$/, 'moved here $1'],
     [/^«(.+)» понад ліміт на (.+)\.$/, '«$1» is over its limit by $2.'],
     [/^Покрити з «(.+)» · (.+)$/, 'Cover from «$1» · $2'],
     [/^Неважливі ліміти: лишилось (.+)$/, 'Optional limits: $1 left'],

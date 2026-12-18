@@ -227,7 +227,8 @@
       if (!rows.length && !buf) return '';
       // v6.30: цінник «Поза лімітами»; червоний, якщо на ліміти вже бракує грошей на картці
       const out = outsideLimits(), limLeft = rows.reduce((t, r) => t + Math.max(0, r.left), 0) + (buf ? Math.max(0, buf.left) : 0), short = limLeft > Math.max(0, heroMoney().card);
-      const outTag = out.total > 0 ? `<div class="g-ltag g-ltag-${short ? 'bad' : 'warn'}"><span class="g-ltag-fill" style="--fill:0%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">Без ліміту</span><span class="g-num g-ltag-sum">${fmtMoney(out.total)}</span><span class="g-ltag-note">${esc(out.rows.slice(0, 2).map(r => r.over ? r.c + ': понад ліміт' : r.c).join(' · ') + (out.rows.length > 2 ? ' · …' : ''))}</span></div>` : '';
+      const freed = buf ? 0 : curLimits('shared').other; // v6.71.1: перекинуте на «Інші витрати» без «Непередбаченого»
+      const outTag = out.total > 0 ? `<div class="g-ltag g-ltag-${short ? 'bad' : 'warn'}"><span class="g-ltag-fill" style="--fill:0%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">Без ліміту</span><span class="g-num g-ltag-sum">${fmtMoney(out.total)}</span><span class="g-ltag-note">${esc(out.rows.slice(0, 2).map(r => r.over ? r.c + ': понад ліміт' : r.c).join(' · ') + (out.rows.length > 2 ? ' · …' : ''))}</span>${freed >= 1 ? `<span class="g-ltag-note">${esc('перекинуто сюди ' + fmtMoney(freed))}</span>` : ''}</div>` : '';
       const tag = (r, plain) => {
         // v6.68: рівно в ліміт (напр. оренда сплачена повністю) — не тривога
         const st = r.left < 0 ? 'bad' : r.left === 0 ? 'ok' : r.ratio <= 0.2 ? 'warn' : 'ok';
@@ -236,7 +237,8 @@
         const used = r.lim > 0 ? Math.round(Math.min(1, Math.max(0, 1 - r.left / r.lim)) * 100) : 100;
         const inner = `<span class="g-ltag-fill" style="--fill:${used}%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">${esc(r.c)}</span><span class="g-num g-ltag-sum">${fmtMoney(Math.max(0, r.left))}</span><span class="g-ltag-note">${note}</span>`;
         // v6.70: дотик до цінника — віконце ліміту з «Перекинути» (js/addons/limits.js)
-        return plain ? `<div class="g-ltag g-ltag-${st}">${inner}</div>` : `<button type="button" class="g-ltag g-ltag-${st}" data-lim="${esc(r.c)}">${inner}</button>`;
+        // v6.71.1: не <button> — у Safari на iPhone кнопка в сітці розтягувалась на сотні пікселів; дотик і клавіші — js/addons/limits.js
+        return plain ? `<div class="g-ltag g-ltag-${st}">${inner}</div>` : `<div class="g-ltag g-ltag-${st}" role="button" tabindex="0" data-lim="${esc(r.c)}" aria-label="${esc(r.c + ': ' + note)}">${inner}</div>`;
       };
       // v6.33: є буфер — замість «Без ліміту» цінник «Непередбачене»; вичерпаний — першим
       const bufTag = buf ? tag({ c: 'Непередбачене', lim: buf.lim, left: buf.left, ratio: buf.left / buf.lim }, true) : '', bufFirst = buf && buf.left <= 0;

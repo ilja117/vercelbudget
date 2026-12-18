@@ -326,7 +326,8 @@ html.dark .g-anview button[aria-pressed="true"] { background: var(--g-pop, #FFD1
 .g-lgroup-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 2px 6px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); }
 .g-lgroup-left { font-weight: 600; opacity: .75; }
 html.dark .g-lgroup-h { color: #f1f5f9; }
-button.g-ltag { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.g-ltag[data-lim] { cursor: pointer; }
+.g-ltag[data-lim]:focus-visible { outline: 3px solid var(--g-ink, #111); outline-offset: 2px; }
 .g-lkind { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--g-ink, #111) 8%, transparent); }
 .g-lkind button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); background: none; }
 .g-lkind button[aria-pressed="true"] { background: var(--g-ink, #111); color: var(--g-page, #fff); }

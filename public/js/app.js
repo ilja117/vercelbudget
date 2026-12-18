@@ -274,7 +274,9 @@
           <div class="flex flex-wrap items-center gap-2"><label for="push-partner" class="text-sm">Витрати партнера (${esc(nameOf(owner === 'p1' ? 'p2' : 'p1'))}):</label>
             <select id="push-partner" class="p-2.5 rounded-xl border text-sm"><option value="">Не сповіщати</option><option value="0">Усі</option>${[500, 1000, 2000].map(v => `<option value="${v}">Від ${fmtMoney(v)}</option>`).join('')}</select></div>
           <div class="flex flex-wrap items-center gap-2"><label for="push-limits" class="text-sm">Ліміти:</label>
-            <select id="push-limits" class="p-2.5 rounded-xl border text-sm"><option value="on">Попереджати при 80% і понад ліміт</option><option value="off">Не попереджати</option></select></div>`);
+            <select id="push-limits" class="p-2.5 rounded-xl border text-sm"><option value="on">Попереджати при 80% і понад ліміт</option><option value="off">Не попереджати</option></select></div>
+          <div class="flex flex-wrap items-center gap-2"><label for="push-moves" class="text-sm">Перекидання лімітів:</label>
+            <select id="push-moves" class="p-2.5 rounded-xl border text-sm"><option value="on">Сповіщати, коли партнер перекидає</option><option value="off">Не сповіщати</option></select></div>`);
         const ps = document.getElementById('push-partner');
         if (ps) {
           try { ps.value = localStorage.getItem('usbudget_partner_min') || ''; } catch (e) {}
@@ -291,6 +293,16 @@
           pl.onchange = async () => {
             try { localStorage.setItem('usbudget_limit_alerts', pl.value); } catch (e) {}
             try { if (db) await db.ref('push_subs/' + subKey(sub.endpoint) + '/limits').set(pl.value === 'off' ? false : null); }
+            catch (e) { showModal('Не вдалося зберегти', 'Перевірте інтернет і спробуйте ще раз.'); }
+          };
+        }
+        // v6.71: сповіщення, коли партнер перекидає спільний ліміт (push_subs/<key>/moves: false — вимкнено)
+        const pm = document.getElementById('push-moves');
+        if (pm) {
+          try { pm.value = localStorage.getItem('usbudget_move_alerts') === 'off' ? 'off' : 'on'; } catch (e) {}
+          pm.onchange = async () => {
+            try { localStorage.setItem('usbudget_move_alerts', pm.value); } catch (e) {}
+            try { if (db) await db.ref('push_subs/' + subKey(sub.endpoint) + '/moves').set(pm.value === 'off' ? false : null); }
             catch (e) { showModal('Не вдалося зберегти', 'Перевірте інтернет і спробуйте ще раз.'); }
           };
         }
@@ -323,7 +335,7 @@
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC) });
         const key = subKey(sub.endpoint);
-        if (db) await db.ref('push_subs/' + key).set({ subscription: JSON.parse(JSON.stringify(sub)), owner, created: getTodayString(), device: navigator.userAgent.slice(0, 120), partnerMin: (() => { try { const v = localStorage.getItem('usbudget_partner_min'); return v ? Number(v) : null; } catch (e) { return null; } })(), limits: (() => { try { return localStorage.getItem('usbudget_limit_alerts') === 'off' ? false : null; } catch (e) { return null; } })() });
+        if (db) await db.ref('push_subs/' + key).set({ subscription: JSON.parse(JSON.stringify(sub)), owner, created: getTodayString(), device: navigator.userAgent.slice(0, 120), partnerMin: (() => { try { const v = localStorage.getItem('usbudget_partner_min'); return v ? Number(v) : null; } catch (e) { return null; } })(), limits: (() => { try { return localStorage.getItem('usbudget_limit_alerts') === 'off' ? false : null; } catch (e) { return null; } })(), moves: (() => { try { return localStorage.getItem('usbudget_move_alerts') === 'off' ? false : null; } catch (e) { return null; } })() });
         try { localStorage.setItem('usbudget_push_owner', owner); localStorage.setItem('usbudget_push_key', key); } catch (e) {}
         await renderAppCard();
         sendTestPush(sub);

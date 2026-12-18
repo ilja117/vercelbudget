@@ -22,9 +22,14 @@
         if (!short) h += `<p class="text-sm py-1 border-t">Грошей вистачило на весь місяць</p>`;
         const goals = goalsFor('shared').filter(g => !(g.current >= g.target));
         if (r.swept) h += `<p class="text-xs text-emerald-600 mt-2">✓ Залишок лімітів за цей місяць уже перенесено в ціль</p>`;
-        else if (r.leftover >= 1 && goals.length) h += `<div class="mt-3 p-3 rounded-xl border flex flex-col gap-2 text-sm"><span>З лімітів лишилось <b class="g-num">${fmtMoney(r.leftover)}</b></span>
-          <div class="flex gap-2"><select data-msum-goal aria-label="Ціль для залишку" class="flex-1 min-w-0 p-2 rounded-lg border bg-white dark:bg-slate-900 text-sm">${goals.map(g => `<option value="${g.id}">${e(g.title)}</option>`).join('')}</select>
-          <button type="button" data-msum-sweep="${key}" class="g-btn-sm" style="padding:0 14px;font-size:13px">Перенести в ціль</button></div></div>`;
+        else if (r.leftover >= 1 && goals.length) {
+          // v6.71: залишок кожного неважливого ліміту окремо — у ціль; залишок важливих лишається на картці
+          const lc = Object.keys(r.leftCats).sort((a, b) => r.leftCats[b] - r.leftCats[a]);
+          h += `<div class="mt-3 p-3 rounded-xl border flex flex-col gap-2 text-sm"><span>Неважливі ліміти: лишилось <b class="g-num">${fmtMoney(r.leftover)}</b></span>
+          <select data-msum-goal aria-label="Ціль для залишку" class="w-full min-w-0 p-2 rounded-lg border bg-white dark:bg-slate-900 text-sm">${goals.map(g => `<option value="${g.id}">${e(g.title)}</option>`).join('')}</select>
+          ${lc.map(c => `<div class="flex items-center justify-between gap-2 py-1 border-t"><span class="min-w-0 break-words">${e(c)} · <b class="g-num">${fmtMoney(Math.floor(r.leftCats[c]))}</b></span><button type="button" data-msum-sweep="${key}" data-cat="${e(c)}" class="g-chip-btn shrink-0">У ціль</button></div>`).join('')}
+          ${lc.length > 1 ? `<button type="button" data-msum-sweep="${key}" class="g-btn-sm" style="padding:0 14px;font-size:13px">Усе в ціль · ${fmtMoney(r.leftover)}</button>` : ''}</div>`;
+        }
         r.hints.filter(x => off.indexOf(x.c) < 0).forEach(x => {
           const t = x.kind === 'add' ? `«${x.c}» без ліміту 3 місяці поспіль, у середньому ${fmtMoney(x.avg)}` : `«${x.c}» 3 місяці поспіль понад ліміт ${fmtMoney(x.lim)}, у середньому ${fmtMoney(x.avg)}`;
           h += `<div class="mt-2 p-3 rounded-xl border flex items-start gap-2 text-sm"><div class="flex-1 min-w-0"><p>${e(t)}</p>
@@ -86,7 +91,7 @@
       document.addEventListener('click', ev => {
         if (!ev.target.closest('#g-msum')) return;
         if (ev.target.closest('[data-msum-more]')) switchTab('analytics');
-        else if (ev.target.closest('[data-msum-sweep]')) { const b = ev.target.closest('[data-msum-sweep]'), sel = document.querySelector('#g-msum [data-msum-goal]'); sweepMonth(b.dataset.msumSweep, sel && sel.value); }
+        else if (ev.target.closest('[data-msum-sweep]')) { const b = ev.target.closest('[data-msum-sweep]'), sel = document.querySelector('#g-msum [data-msum-goal]'); sweepMonth(b.dataset.msumSweep, sel && sel.value, b.dataset.cat); }
         else if (ev.target.closest('[data-hint-set]')) { const b = ev.target.closest('[data-hint-set]'); state.settings.categoryLimits = state.settings.categoryLimits || {}; state.settings.categoryLimits[b.dataset.hintSet] = Number(b.dataset.v); saveToCloud(); renderAll(); }
         else if (ev.target.closest('[data-hint-x]')) { const o = hintsOff(); o.push(ev.target.closest('[data-hint-x]').dataset.hintX); try { localStorage.setItem(HINT_OFF, JSON.stringify(o)); } catch (err) {} render(); }
         else if (ev.target.closest('[data-msum-ok]')) { try { localStorage.setItem(SEEN, monthKeys(monthKeyOf(getTodayString()), 2)[0]); } catch (err) {} render(); }

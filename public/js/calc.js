@@ -298,7 +298,8 @@ function monthReview(st, key) {
   const out = outsideOf(limits, ex, pe), rows = out.rows.filter(r => r.c !== 'Відкладено в цілі');
   const ms = monthlySummary(st, [prevKey, key]), c0 = ms[0].contrib.p1 + ms[0].contrib.p2, c1 = ms[1].contrib.p1 + ms[1].contrib.p2;
   const spent = limitSpentMap(ex), leftCats = {};
-  Object.keys(limits).forEach(c => { const v = Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)); if (v > 0) leftCats[c] = v; });
+  // v6.71: у ціль наприкінці місяця пропонуємо лише залишки неважливих лімітів; залишок важливих лишається на картці
+  Object.keys(limits).forEach(c => { const v = Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)); if (v > 0 && limitKindOf(st, 'shared', c) === 'want') leftCats[c] = v; });
   const leftover = Math.floor(Object.keys(leftCats).reduce((t, c) => t + leftCats[c], 0));
   // підказки: категорія без ліміту чи понад ліміт у кожному з трьох місяців
   const byM = keys.map(k => { const m = {}; (st.expenses || []).filter(inM(k)).forEach(e => { if (e.kind !== 'savings') m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
@@ -310,7 +311,7 @@ function monthReview(st, key) {
   });
   hints.sort((a, b) => b.avg - a.avg);
   return { runout, outside: Math.round(rows.reduce((t, r) => t + r.v, 0) * 100) / 100, rows, contribLess: c0 > 0 && c1 < c0 ? Math.round((c0 - c1) * 100) / 100 : 0,
-    cardEnd: ms[1].cardEnd, leftover, leftCats, swept: (st.expenses || []).some(e => e.id === 'sw_shared_' + key), hints: hints.slice(0, 3), prevKey };
+    cardEnd: ms[1].cardEnd, leftover, leftCats, swept: leftover < 1 && (st.expenses || []).some(e => String(e.id).indexOf('sw_shared_' + key) === 0), hints: hints.slice(0, 3), prevKey };
 }
 
 // v6.34: сезонні нагадування — торішній цей і наступний місяць, категорія від 1000 і вдвічі більша за звичайне

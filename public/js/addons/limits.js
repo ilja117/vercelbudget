@@ -154,6 +154,7 @@ function limitKindChip(scope, cat) {
         const g = goals.find(x => x.id === m.querySelector('#lm-goal').value); if (!g) return;
         const go = () => {
           const rec = { id, date, paidOn: today(), title: 'Ліміт «' + cat + '» → ' + g.title, amount: amt, category: 'Скарбничка', kind: 'savings', cats: { [cat]: amt } };
+          if (by && !isP(scope)) rec.mby = by; // v6.71: хто перекинув — для сповіщення партнеру
           if (isP(scope)) (state.personalExpenses = state.personalExpenses || []).push(Object.assign(rec, { owner: scope }));
           else state.expenses.push(Object.assign(rec, { payer: 'card' }));
           g.current += amt;
@@ -176,7 +177,19 @@ function limitKindChip(scope, cat) {
     };
   };
 
+  // v6.71: «Покрити з …» на головній — перекидання з неважливого в перевищений важливий
+  function coverFrom(from, to, amt) {
+    const L = curLimits('shared'), sp = spentOf('shared'), left = Math.floor((L.lim[from] || 0) - (sp[from] || 0)), a = Math.min(amt, left);
+    if (!(a >= 1)) return;
+    const rec = { id: 'lm_' + Date.now(), date: dateFor(L), scope: 'shared', from, to, amount: a }, by = me();
+    if (by) rec.by = by;
+    (state.limitMoves = state.limitMoves || []).push(rec);
+    saveToCloud(); renderAll();
+  }
+
   document.addEventListener('click', e => {
+    const cv = e.target.closest('[data-cover-from]');
+    if (cv) { coverFrom(cv.dataset.coverFrom, cv.dataset.coverTo, Number(cv.dataset.coverAmt)); return; }
     const k = e.target.closest('[data-lkind]');
     if (k) { const g = k.closest('[data-lkind-scope]'); if (g && !g.closest('.g-lmove-dest')) { setLimitKind(g.dataset.lkindScope, g.dataset.lkindCat, k.dataset.lkind); return; } }
     const t = e.target.closest('[data-lim]');

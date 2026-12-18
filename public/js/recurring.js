@@ -269,12 +269,14 @@
     }
 
     // v6.33: залишок лімітів завершеного місяця — у ціль (з «Підсумку місяця»); запис датований останнім днем того місяця
-    function sweepMonth(key, gid) {
-      const g = (state.goals || []).find(x => x.id === gid), r = monthReview(state, key), amount = r.leftover;
-      if (!g || amount < 1 || r.swept) return;
+    // v6.71: лише неважливі ліміти; cat — один ліміт, без cat — усі разом
+    function sweepMonth(key, gid, cat) {
+      const g = (state.goals || []).find(x => x.id === gid), r = monthReview(state, key);
+      const cats = cat ? (r.leftCats[cat] ? { [cat]: r.leftCats[cat] } : {}) : r.leftCats, amount = Math.floor(Object.keys(cats).reduce((t, c) => t + cats[c], 0));
+      if (!g || amount < 1) return;
       showConfirmModal('Перенести залишок?', `${fmtMoney(amount)} буде відкладено зі спільної картки у ціль «${g.title}».`, () => {
-        const id = 'sw_shared_' + key, today = getTodayString();
-        state.expenses.push({ id, date: monthEnd(key), paidOn: today, title: 'Залишок лімітів → ' + g.title, amount, category: 'Скарбничка', kind: 'savings', cats: r.leftCats, payer: 'card' });
+        const id = 'sw_shared_' + key + '_' + Date.now(), today = getTodayString();
+        state.expenses.push({ id, date: monthEnd(key), paidOn: today, title: (cat ? 'Ліміт «' + cat + '»' : 'Залишок лімітів') + ' → ' + g.title, amount, category: 'Скарбничка', kind: 'savings', cats, payer: 'card' });
         g.current += amount;
         (g.history = g.history || []).push({ date: today, partner: 'card', amount, src: id });
         saveToCloud(); renderAll();

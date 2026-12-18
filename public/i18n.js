@@ -370,9 +370,15 @@
     'Поповнить «Непередбачене» — на покупки без ліміту. Діє лише цього місяця.': 'Tops up “Unplanned” — for purchases without a limit. This month only.',
     'Рахунки цієї категорії за місяць уже сплачено, тож залишок вільний.': 'This category’s bills for the month are paid, so what is left is free.',
     'До кінця місяця менше тижня. Переконайтеся, що на обов’язкове ще вистачить.': 'Less than a week left in the month. Make sure essentials are still covered.',
+    // v6.71
+    'Перекидання лімітів:': 'Limit moves:', 'Сповіщати, коли партнер перекидає': 'Notify when the partner moves money',
   };
 
   var P = [
+    [/^«(.+)» понад ліміт на (.+)\.$/, '«$1» is over its limit by $2.'],
+    [/^Покрити з «(.+)» · (.+)$/, 'Cover from «$1» · $2'],
+    [/^Неважливі ліміти: лишилось (.+)$/, 'Optional limits: $1 left'],
+    [/^Усе в ціль · (.+)$/, 'All to the goal · $1'],
     [/^На обов’язкове бракує (.+)$/, 'Short for essentials: $1'],
     [/^на бажане бракує (.+)$/, 'short for extras: $1'],
     [/^Перекинути з «(.+)»$/, 'Move from «$1»'],

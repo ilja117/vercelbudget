@@ -87,3 +87,28 @@ test('сервер сповіщень рахує ліміт так само, я�
   const o = calc.outsideOf(calc.limitsFor(Object.assign({}, st, { limitMoves: Object.values(all) }), 'shared', F, T).lim, ex, []);
   assert.deepEqual(o.rows, [{ c: 'Розваги', v: 4500, over: true }]);
 });
+
+test('v6.71: перекидання спільного ліміту — сповіщення партнеру, один раз; особисті й вимкнені — ні', async () => {
+  const { runNotify, moveMessage } = await import('../lib/notify.mjs');
+  delete process.env.FIREBASE_SERVICE_ACCOUNT;
+  const db = {
+    'shared_budget_data/settings': { partner1: 'Олена', partner2: 'Тарас', categoryLimits: {} },
+    'shared_budget_data/limitMoves/lm_1': { id: 'lm_1', date: '2026-12-10', scope: 'shared', from: 'Розваги', to: 'Дім', amount: 7000, by: 'p1' },
+    'shared_budget_data/limitMoves/lm_2': { id: 'lm_2', date: '2026-12-10', scope: 'p1', from: 'Хобі', to: 'Одяг', amount: 300, by: 'p1' },
+    'shared_budget_data/limitMoves/lm_3': { id: 'lm_3', date: '2026-12-10', scope: 'shared', from: 'Кафе', to: '__other', amount: 500, by: 'p2' },
+    'shared_budget_data/expenses/lm_4': { id: 'lm_4', date: '2026-12-10', title: 'Ліміт «Кафе» → Відпустка', amount: 1000, kind: 'savings', cats: { 'Кафе': 1000 }, mby: 'p1' },
+    push_subs: { a: { subscription: { endpoint: 'A' }, owner: 'p1' }, b: { subscription: { endpoint: 'B' }, owner: 'p2' }, c: { subscription: { endpoint: 'C' }, owner: 'p1', moves: false } }
+  };
+  const fetchImpl = async (url, o = {}) => {
+    const path = url.split('.firebaseio.com/')[1].replace(/\.json.*$/, '');
+    if (o.method === 'PUT') { db[path] = JSON.parse(o.body); return { ok: true }; }
+    return { ok: true, json: async () => db[path] ?? null };
+  };
+  const sent = [], push = { sendNotification: async (s, p) => sent.push([s.endpoint, JSON.parse(p).body]) };
+  await runNotify([], { fetchImpl, push, mids: ['m:lm_1', 'm:lm_2', 'e:lm_4'] });
+  assert.deepEqual(sent.map(x => [x[0], x[1].replace(/\s/g, ' ')]), [['B', 'Олена: 7 000 ₴ з «Розваги» в «Дім»'], ['B', 'Олена: 1 000 ₴ з «Кафе» у ціль «Відпустка»']], 'лише партнеру (B), особисте lm_2 — ні');
+  sent.length = 0;
+  await runNotify([], { fetchImpl, push, mids: ['m:lm_1', 'm:lm_3'] });
+  assert.deepEqual(sent.map(x => [x[0], x[1].replace(/\s/g, ' ')]), [['A', 'Тарас: 500 ₴ з «Кафе» на інші витрати']], 'вдруге lm_1 не надсилаємо; C вимкнув');
+  assert.equal(moveMessage({}, db['shared_budget_data/limitMoves/lm_2'], 'm'), null);
+});

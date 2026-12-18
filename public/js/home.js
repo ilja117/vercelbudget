@@ -247,11 +247,18 @@
         const left = list.reduce((t, r) => t + Math.max(0, r.left), 0);
         return `<div class="g-lgroup"><p class="g-lgroup-h"><span>${title}</span> <span class="g-lgroup-left">лишилось ${fmtMoney(left)}</span></p><div class="g-ltags">${list.slice(0, 6).map(r => tag(r)).join('')}</div></div>`;
       };
+      // v6.71: важливий ліміт перевищено — одним дотиком покрити з залишку неважливого (найбільшого); лише в поточному місяці
+      const lr = curLimits('shared'), td = getTodayString(), live = td >= lr.from && td <= lr.to;
+      const donors = rows.filter(r => r.kind === 'want' && r.left >= 1).sort((a, b) => b.left - a.left);
+      const cover = live && donors.length ? rows.filter(r => r.kind === 'need' && r.left <= -1).slice(0, 2).map(r => {
+        const d = donors[0], amt = Math.ceil(Math.min(-r.left, d.left));
+        return `<div class="g-lcover"><span>${esc('«' + r.c + '» понад ліміт на ' + fmtMoney(-r.left) + '.')}</span><button type="button" class="g-btn-sm" data-cover-from="${esc(d.c)}" data-cover-to="${esc(r.c)}" data-cover-amt="${amt}">${esc('Покрити з «' + d.c + '» · ' + fmtMoney(amt))}</button></div>`;
+      }).join('') : '';
       const extra = (short && !buf ? outTag : '') + (buf ? bufTag : '') + (short || buf ? '' : outTag);
       const extraRow = extra ? `<div class="g-ltags">${extra}</div>` : '';
       return `<section aria-labelledby="g-limits-h">
         <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses'); setTimeout(() => { const c = document.getElementById('g-limits-edit'); if (c) c.scrollIntoView({ block: 'start' }); }, 120)">Змінити</button></div>
-        ${bufFirst || short ? extraRow : ''}${grp('need', 'Обов’язкове')}${grp('want', 'Бажане')}${bufFirst || short ? '' : extraRow}</section>`;
+        ${cover}${bufFirst || short ? extraRow : ''}${grp('need', 'Обов’язкове')}${grp('want', 'Бажане')}${bufFirst || short ? '' : extraRow}</section>`;
     }
 
     // Налаштування: ініціали чи емодзі

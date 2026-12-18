@@ -74,10 +74,20 @@ test('розбір місяця: коли скінчились гроші, по�
   assert.deepEqual(r.rows.map(x => [x.c, x.v]), [['Подарунки', 2500], ['Аптека', 1500], ['Ресторани', 1000]]);
   assert.equal(r.contribLess, 3000);
   assert.equal(r.cardEnd, -5500);
-  assert.equal(r.leftover, 2000);
-  assert.deepEqual(r.leftCats, { 'Продукти': 2000 });
+  // v6.71: «Продукти» без позначки — важливий, його залишок у ціль не пропонуємо
+  assert.equal(r.leftover, 0);
+  assert.deepEqual(r.leftCats, {});
   assert.deepEqual(r.hints.map(h => [h.c, h.kind, h.v]), [['Ресторани', 'raise', 6000], ['Аптека', 'add', 1500]]);
   assert.equal(r.swept, false);
+  st.settings.limitKind = { 'Продукти': 'want' };
+  const w = monthReview(st, '2026-11');
+  assert.equal(w.leftover, 2000);
+  assert.deepEqual(w.leftCats, { 'Продукти': 2000 });
+  // перенесено в ціль (запис-відкладання з cats) — залишку більше немає
+  st.expenses.push({ id: 'sw_shared_2026-11_1', date: '2026-12-05', category: 'Скарбничка', kind: 'savings', amount: 2000, cats: { 'Продукти': 2000 }, payer: 'card' });
+  const s2 = monthReview(st, '2026-11');
+  assert.equal(s2.leftover, 0);
+  assert.equal(s2.swept, true);
 });
 
 test('цілі: темп і прогноз; сезонні нагадування з торішнього місяця (v6.34)', () => {

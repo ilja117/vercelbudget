@@ -390,18 +390,27 @@ function newMinePersonal(updates, prev) {
     .filter(r => r && r.owner === me && r.kind !== 'savings' && Number(r.amount) > 0 && String(r.date || '') >= from).map(r => r.id);
   return ids.length <= 3 ? ids : [];
 }
-async function notifyPartner(ids, pids) {
-  try { await fetch('/api/notify', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await authHeader()), body: JSON.stringify({ ids, pids: pids || [] }) }); } catch (e) {}
+// v6.71: нові перекидання спільних лімітів з цього телефона — партнеру: 'm:<id>' (limitMoves), 'e:<id>' (у ціль, запис-відкладання з mby)
+function newMineMoves(updates, prev) {
+  let me = ''; try { me = localStorage.getItem('usbudget_push_owner') || ''; } catch (e) {}
+  if (me !== 'p1' && me !== 'p2') return [];
+  const from = toLocalISO(new Date(Date.now() - 2 * 864e5)), fresh = re => Object.keys(updates).filter(k => re.test(k) && !prev[k]).map(k => updates[k]);
+  const ids = fresh(/^limitMoves\/[^/]+$/).filter(r => r && (r.scope || 'shared') === 'shared' && r.by === me && String(r.date || '') >= from).map(r => 'm:' + r.id)
+    .concat(fresh(/^expenses\/[^/]+$/).filter(r => r && r.kind === 'savings' && r.mby === me && r.cats && String(r.paidOn || r.date || '') >= from).map(r => 'e:' + r.id));
+  return ids.length <= 3 ? ids : [];
+}
+async function notifyPartner(ids, pids, mids) {
+  try { await fetch('/api/notify', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await authHeader()), body: JSON.stringify({ ids, pids: pids || [], mids: mids || [] }) }); } catch (e) {}
 }
 function saveToCloud() {
   try { localStorage.setItem('usbudget_state', JSON.stringify(state)); } catch (e) {}
   if (!db || !syncReady) return;
   const flat = flattenState(state), updates = diffFlat(lastSynced, flat);
   if (!Object.keys(updates).length) return;
-  const fresh = newMineFor(updates, lastSynced), freshP = newMinePersonal(updates, lastSynced);
+  const fresh = newMineFor(updates, lastSynced), freshP = newMinePersonal(updates, lastSynced), freshM = newMineMoves(updates, lastSynced);
   lastSynced = clone(flat);
   pendingWrites++;
   db.ref(DB_ROOT).update(updates)
-    .then(() => { pendingWrites--; if (netOnline && pendingWrites === 0) writeBase(lastSynced); if (fresh.length || freshP.length) notifyPartner(fresh, freshP); })
+    .then(() => { pendingWrites--; if (netOnline && pendingWrites === 0) writeBase(lastSynced); if (fresh.length || freshP.length || freshM.length) notifyPartner(fresh, freshP, freshM); })
     .catch(err => { pendingWrites--; console.error('Firebase err:', err); updateSyncBadge(false); });
 }

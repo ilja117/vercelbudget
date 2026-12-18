@@ -32,7 +32,9 @@ test('поза лімітами: без ліміту + понад ліміт + �
     expenses: [{ category: 'Продукти', amount: 6400 }, { category: 'Ресторани', amount: 5600 }, { category: 'Подарунки', amount: 4000 },
       { category: 'Скарбничка', amount: 500, kind: 'savings' }],
     personalExpenses: [{ amount: 700, fromCard: true }, { amount: 900 }] };
-  const outsideLimits = new Function('state', 'filterByPeriod', 'outsideOf', ol + '; return outsideLimits;')(state, a => a, calc.outsideOf);
+  // v6.70: ліміти місяця — з перекиданнями (curLimits у core.js); тут перекидань немає, тож це ліміти з налаштувань
+  const curLimits = () => ({ lim: state.settings.categoryLimits });
+  const outsideLimits = new Function('state', 'filterByPeriod', 'outsideOf', 'curLimits', ol + '; return outsideLimits;')(state, a => a, calc.outsideOf, curLimits);
   const r = outsideLimits();
   assert.equal(r.within, 11400);
   assert.equal(r.total, 5800);

@@ -433,7 +433,7 @@
     }
     function installUndo() {
       ['deleteIncome', 'deleteExpense', 'deleteFixedExpense', 'deleteGoal', 'deletePersonal', 'deletePersonalGoal', 'deletePersonalFixed',
-        'deleteCategory', 'deletePersonalCategory', 'deleteSettlement', 'deleteContribution'].forEach(name => {
+        'deleteCategory', 'deletePersonalCategory', 'deleteSettlement', 'deleteContribution', 'deleteLimitMove'].forEach(name => {
         const orig = window[name];
         if (typeof orig !== 'function') return;
         window[name] = function () {
@@ -599,6 +599,7 @@
               class="w-full p-2.5 rounded-lg border bg-white dark:bg-slate-900 text-xs">
             <span class="text-xs text-slate-500">${curr}</span>
           </div>
+          ${limits[cat] > 0 && typeof limitKindChip === 'function' ? limitKindChip('shared', cat) : ''}
         </div>
       `).join('') + `
         <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/50 space-y-1.5" data-fold="0">
@@ -615,10 +616,17 @@
 
     // v6.30: куди пішли гроші поза лімітами — категорії без ліміту, перевищення лімітів, відкладене в цілі, особисте зі спільної картки
     // v6.33: те саме для будь-якого місяця — ліміти, спільні витрати, особисте; unplanned — без відкладеного (для буфера й підсумку)
-    function outsideLimits() { return outsideOf(state.settings.categoryLimits || {}, filterByPeriod(state.expenses || []), filterByPeriod(state.personalExpenses || [])); }
+    function outsideLimits() { return outsideOf(curLimits('shared').lim, filterByPeriod(state.expenses || []), filterByPeriod(state.personalExpenses || [])); }
     // v6.33: буфер «Непередбачене» — ліміт на все без ліміту й перевитрату (без відкладеного в цілі)
+    // v6.70: ліміти поточного місяця з перекиданнями (calc.js limitsFor); для «Моє» зі «Своїм періодом» — його дати й кількість місяців
+    function limitRangeOf(scope) {
+      const pr = scope !== 'shared' && typeof personalRangeOf === 'function' ? personalRangeOf(scope) : null;
+      if (pr) return { from: pr.from, to: pr.to || '9999-12-31', mul: Math.max(1, Math.round((parseLocalDate(pr.to || getTodayString()) - parseLocalDate(pr.from)) / 86400000 / 30.44)) };
+      const p = getPeriodRange(); return { from: toLocalISO(p.start), to: toLocalISO(p.end), mul: 1 };
+    }
+    function curLimits(scope) { const r = limitRangeOf(scope); return Object.assign(limitsFor(state, scope, r.from, r.to, r.mul), { from: r.from, to: r.to, mul: r.mul }); }
     function bufferInfo() {
-      const lim = Number(state.settings.bufferLimit) || 0;
+      const lim = curLimits('shared').other; // v6.70: + перекинуте на «Інші витрати»
       if (!(lim > 0)) return null;
       const used = outsideLimits().unplanned;
       return { lim, used, left: Math.round((lim - used) * 100) / 100 };
@@ -632,7 +640,7 @@
     function renderDashboardLimits() {
       const container = document.getElementById('dashboard-limits-container');
       if (!container) return;
-      const cats = getCategories(), limits = state.settings.categoryLimits || {}, periodExpenses = filterByPeriod(state.expenses), curr = getCurrency();
+      const cats = getCategories(), limits = curLimits('shared').lim, periodExpenses = filterByPeriod(state.expenses), curr = getCurrency();
       const spentMap = limitSpentMap(periodExpenses);
       const activeCats = cats.filter(c => limits[c] && limits[c] > 0);
 

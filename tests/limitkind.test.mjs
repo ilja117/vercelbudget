@@ -1,0 +1,89 @@
+// npm test: v6.70 — важливі й неважливі ліміти, перекидання залишків (calc.js limitsFor/limitMoveRule, lib/limits.mjs moveDelta)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import calc from './calc.mjs';
+import { limitAlert, moveDelta } from '../lib/limits.mjs';
+
+globalThis.monthStartDay = () => 6;
+const F = '2026-12-06', T = '2027-01-05';
+const base = () => ({ settings: { monthStartDay: 6, categoryLimits: { 'Розваги': 7000, 'Дім': 2000, 'Продукти': 10000 }, limitKind: { 'Розваги': 'want' }, bufferLimit: 0 }, expenses: [], limitMoves: [] });
+
+test('Розваги 7000 — увесь залишок у «Дім» або на «Інші витрати»', () => {
+  const st = base();
+  st.limitMoves.push({ id: 'm1', date: '2026-12-10', scope: 'shared', from: 'Розваги', to: 'Дім', amount: 7000 });
+  let r = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r.lim['Розваги'], 0);
+  assert.equal(r.lim['Дім'], 9000);
+  assert.equal(r.other, 0);
+  st.limitMoves = [{ id: 'm2', date: '2026-12-10', scope: 'shared', from: 'Розваги', to: '__other', amount: 7000 }];
+  r = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r.lim['Розваги'], 0);
+  assert.equal(r.other, 7000); // «Непередбачене» з'являється на цей місяць
+});
+
+test('перекидання діють лише в своєму місяці; чужі scope не враховуються', () => {
+  const st = base();
+  st.limitMoves.push({ id: 'a', date: '2027-01-06', scope: 'shared', from: 'Розваги', to: 'Дім', amount: 500 });
+  st.limitMoves.push({ id: 'b', date: '2026-12-10', scope: 'p1', from: 'Розваги', to: 'Дім', amount: 500 });
+  const r = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r.lim['Розваги'], 7000);
+  assert.equal(r.lim['Дім'], 2000);
+  assert.equal(r.moves.length, 0);
+});
+
+test('ліміт видалили: перекидання в нього — в «Інші витрати», з нього — не рахується', () => {
+  const st = base();
+  st.limitMoves.push({ id: 'a', date: '2026-12-10', scope: 'shared', from: 'Розваги', to: 'Кафе', amount: 300 });
+  st.limitMoves.push({ id: 'b', date: '2026-12-11', scope: 'shared', from: 'Кафе', to: 'Дім', amount: 200 });
+  const r = calc.limitsFor(st, 'shared', F, T);
+  assert.equal(r.lim['Розваги'], 6700);
+  assert.equal(r.other, 300);
+  assert.equal(r.lim['Дім'], 2000);
+});
+
+test('особисті ліміти зі «Своїм періодом»: ліміт × місяці + перекидання', () => {
+  const st = { settings: {}, personalCategoryLimits: { p1: { 'Хобі': 1000, 'Одяг': 500 } }, personalLimitKind: { p1: { 'Хобі': 'want' } },
+    limitMoves: [{ id: 'x', date: '2026-12-20', scope: 'p1', from: 'Хобі', to: 'Одяг', amount: 400 }] };
+  const r = calc.limitsFor(st, 'p1', '2026-12-01', '2027-01-31', 2);
+  assert.deepEqual(r.lim, { 'Хобі': 1600, 'Одяг': 1400 });
+  assert.equal(calc.limitKindOf(st, 'p1', 'Хобі'), 'want');
+  assert.equal(calc.limitKindOf(st, 'p1', 'Одяг'), 'need');
+});
+
+test('правило: неважливий — завжди; важливий — коли рахунки сплачено або останні 7 днів', () => {
+  const st = base();
+  assert.deepEqual(calc.limitMoveRule(st, 'shared', 'Розваги', '2026-12-10', F, T), { ok: true });
+  assert.deepEqual(calc.limitMoveRule(st, 'shared', 'Продукти', '2026-12-10', F, T), { ok: false });
+  assert.deepEqual(calc.limitMoveRule(st, 'shared', 'Продукти', '2026-12-31', F, T), { ok: true, warn: 'late' });
+  st.settings.categoryLimits['Оренда'] = 18300;
+  st.fixedExpenses = [{ id: 'r', title: 'Оренда', category: 'Оренда', amount: 18000, frequency: 'month', startDate: '2026-01-07', paidPeriods: [] }];
+  assert.deepEqual(calc.limitMoveRule(st, 'shared', 'Оренда', '2026-12-10', F, T), { ok: false });
+  st.fixedExpenses[0].paidPeriods = ['2026-12-07'];
+  assert.deepEqual(calc.limitMoveRule(st, 'shared', 'Оренда', '2026-12-10', F, T), { ok: true, warn: 'closed' });
+});
+
+test('перша розстановка: оренда, продукти, комуналка, транспорт, здоров’я — важливі', () => {
+  assert.deepEqual(calc.guessLimitKinds(['Оренда', 'Продукти', 'Комунальні', 'Транспорт', 'Здоровʼя', 'Ресторани', 'Розваги', 'Інше']),
+    { 'Оренда': 'need', 'Продукти': 'need', 'Комунальні': 'need', 'Транспорт': 'need', 'Здоровʼя': 'need', 'Ресторани': 'want', 'Розваги': 'want', 'Інше': 'want' });
+});
+
+test('сервер сповіщень рахує ліміт так само, як екран (з перекиданнями)', () => {
+  const st = base();
+  st.limitMoves = { a: { id: 'a', date: '2026-12-08', scope: 'shared', from: 'Розваги', to: 'Дім', amount: 1500 }, b: { id: 'b', date: '2026-12-09', scope: 'shared', from: 'Дім', to: '__other', amount: 500 } };
+  const screen = calc.limitsFor(Object.assign({}, st, { limitMoves: Object.values(st.limitMoves) }), 'shared', F, T).lim;
+  for (const cat of ['Розваги', 'Дім', 'Продукти']) {
+    const d = moveDelta(st.limitMoves, 'shared', cat, F, T, st.settings.categoryLimits);
+    assert.equal(st.settings.categoryLimits[cat] + d, screen[cat], cat);
+  }
+  // Розваги 7000 − 1500 = 5500: витрата 4500 — це 82%, а не 64% від ліміту з налаштувань
+  const ex = [{ id: 'e', date: '2026-12-12', category: 'Розваги', amount: 4500 }];
+  const a = limitAlert(st.settings, ex, ex[0], '2026-12-12', { moves: st.limitMoves });
+  assert.equal(a.lim, 5500);
+  assert.equal(a.level, 'near');
+  assert.equal(limitAlert(st.settings, ex, ex[0], '2026-12-12'), null); // без перекидань — 64%, тиша
+  // увесь ліміт перекинуто: витрата на «Розваги» — понад ліміт, а не «ліміту немає»
+  const all = { z: { id: 'z', date: '2026-12-08', scope: 'shared', from: 'Розваги', to: 'Дім', amount: 7000 } };
+  assert.equal(limitAlert(st.settings, ex, ex[0], '2026-12-12', { moves: all }).level, 'over');
+  const o = calc.outsideOf(calc.limitsFor(Object.assign({}, st, { limitMoves: Object.values(all) }), 'shared', F, T).lim, ex, []);
+  assert.deepEqual(o.rows, [{ c: 'Розваги', v: 4500, over: true }]);
+});

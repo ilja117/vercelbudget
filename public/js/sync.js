@@ -62,7 +62,9 @@ let state = {
     p1: ['Хобі', 'Косметика/Догляд', 'Книги', 'Одежа'], 
     p2: ['Ґаджети', 'Авто/Спорт', 'Ігри/Підписки', 'Одежа'] 
   },
-  personalCategoryLimits: { p1: {}, p2: {} }
+  personalCategoryLimits: { p1: {}, p2: {} },
+  personalLimitKind: { p1: {}, p2: {} },
+  limitMoves: []
 };
 
 state.settlements = [];
@@ -101,9 +103,11 @@ function loadLocalCache() {
     // v4.3: синхронізація окремих записів. Колекції зберігаються в базі за id, тож
     // одночасні правки двох партнерів не затирають одна одну, а змінюються лише потрібні шляхи.
     const DB_ROOT = 'shared_budget_data';
-    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions', 'shopping', 'wishes', 'coupons'];
+    const COLL = ['incomes', 'expenses', 'fixedExpenses', 'goals', 'personalIncomes', 'personalExpenses', 'settlements', 'contributions', 'shopping', 'wishes', 'coupons', 'limitMoves'];
     const OWNER_COLL = ['personalGoals', 'personalFixed'];
-    const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
+    const BLOB_OWNER = ['personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor', 'personalLimitKind'];
+    // v6.70: ключі цих мап — назви категорій («Кафе/ресторани»), у базі закодовані encKey
+    const ENC_BLOB = ['personalCategoryLimits', 'personalLimitKind'], ENC_SET = ['categoryLimits', 'limitKind'];
     const DEFAULT_PCATS = { p1: ['Хобі', 'Косметика/Догляд', 'Книги', 'Одежа'], p2: ['Ґаджети', 'Авто/Спорт', 'Ігри/Підписки', 'Одежа'] };
 
     const safeKey = id => String(id).replace(/[.#$\/\[\]]/g, '_');
@@ -119,12 +123,12 @@ function loadLocalCache() {
       COLL.forEach(c => (st[c] || []).forEach(r => { if (r && r.id != null) f[c + '/' + safeKey(r.id)] = r; }));
       OWNER_COLL.forEach(c => ['p1', 'p2'].forEach(k => ((st[c] || {})[k] || []).forEach(r => { if (r && r.id != null) f[c + '/' + k + '/' + safeKey(r.id)] = r; })));
       BLOB_OWNER.forEach(c => ['p1', 'p2'].forEach(k => {
-        if (st[c] && st[c][k] !== undefined) f[c + '/' + k] = c === 'personalCategoryLimits' ? encMap(st[c][k]) : st[c][k];
+        if (st[c] && st[c][k] !== undefined) f[c + '/' + k] = ENC_BLOB.includes(c) ? encMap(st[c][k]) : st[c][k];
       }));
       const s = st.settings || {};
       Object.keys(s).forEach(k => {
         if (k === 'pins') Object.keys(s.pins || {}).forEach(o => { f['settings/pins/' + o] = s.pins[o]; });
-        else f['settings/' + k] = k === 'categoryLimits' ? encMap(s[k]) : s[k];
+        else f['settings/' + k] = ENC_SET.includes(k) ? encMap(s[k]) : s[k];
       });
       return f;
     }
@@ -152,6 +156,7 @@ function loadLocalCache() {
       const st = { settings: Object.assign({}, defaultSettings, val.settings || {}) };
       if (!Array.isArray(st.settings.categories)) st.settings.categories = toArr(st.settings.categories);
       st.settings.categoryLimits = decMap(st.settings.categoryLimits);
+      if (st.settings.limitKind) st.settings.limitKind = decMap(st.settings.limitKind);
       COLL.forEach(c => { st[c] = toArr(val[c]); });
       OWNER_COLL.forEach(c => { st[c] = { p1: toArr((val[c] || {}).p1), p2: toArr((val[c] || {}).p2) }; });
       st.personalModes = Object.assign({ p1: 'integrated', p2: 'integrated' }, val.personalModes || {});
@@ -159,6 +164,8 @@ function loadLocalCache() {
       st.personalCategories = Object.assign({}, DEFAULT_PCATS, val.personalCategories || {});
       const pl = val.personalCategoryLimits || {};
       st.personalCategoryLimits = { p1: decMap(pl.p1), p2: decMap(pl.p2) };
+      const lk = val.personalLimitKind || {};
+      st.personalLimitKind = { p1: decMap(lk.p1), p2: decMap(lk.p2) };
       return st;
     }
 
@@ -175,12 +182,12 @@ function loadLocalCache() {
           if (v !== undefined) st[p[0]][p[1]].push(v);
         } else if (BLOB_OWNER.indexOf(p[0]) >= 0) {
           st[p[0]] = st[p[0]] || {};
-          if (v === undefined) delete st[p[0]][p[1]]; else st[p[0]][p[1]] = p[0] === 'personalCategoryLimits' ? decMap(v) : v;
+          if (v === undefined) delete st[p[0]][p[1]]; else st[p[0]][p[1]] = ENC_BLOB.includes(p[0]) ? decMap(v) : v;
         } else if (p[0] === 'settings') {
           st.settings = st.settings || {};
           if (p[1] === 'pins') { st.settings.pins = st.settings.pins || {}; if (v === undefined) delete st.settings.pins[p[2]]; else st.settings.pins[p[2]] = v; }
           else if (v === undefined) delete st.settings[p[1]];
-          else st.settings[p[1]] = p[1] === 'categoryLimits' ? decMap(v) : v;
+          else st.settings[p[1]] = ENC_SET.includes(p[1]) ? decMap(v) : v;
         }
       });
     }
@@ -251,8 +258,8 @@ function initSync() {
     startupPending = null;
     syncReady = true;
     if (legacy) db.ref(DB_ROOT).set(toTree(lastSynced, true)).catch(err => console.error('Firebase err:', err));  // одноразова міграція
-    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5();
-    if (mg || m4 || m41 || nd || mc || offlineMerged) saveToCloud();
+    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5(), lk = typeof migrateLimitKinds === 'function' && migrateLimitKinds();
+    if (mg || m4 || m41 || nd || mc || lk || offlineMerged) saveToCloud();
     offlineMerged = false;
     if (netOnline && pendingWrites === 0) writeBase(lastSynced);
     makeDailyBackup();

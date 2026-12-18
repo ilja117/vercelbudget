@@ -290,7 +290,8 @@ function monthlySummary(st, keys) {
 // v6.33: розбір завершеного місяця — чому бракувало, залишок лімітів, підказки лімітів (за 3 місяці)
 function monthReview(st, key) {
   const keys = monthKeys(key, 3), prevKey = keys[1], from = monthFrom(key), to = monthEnd(key), inM = k => x => monthKeyOf(x.date) === k;
-  const limits = (st.settings || {}).categoryLimits || {}, ex = (st.expenses || []).filter(inM(key)), pe = (st.personalExpenses || []).filter(inM(key));
+  // v6.70: ліміти місяця — з перекиданнями (limitsFor); підказки «підняти ліміт» — від ліміту з налаштувань
+  const base = (st.settings || {}).categoryLimits || {}, limits = limitsFor(st, 'shared', from, to).lim, ex = (st.expenses || []).filter(inM(key)), pe = (st.personalExpenses || []).filter(inM(key));
   // перший день, коли картка спорожніла після витрати (і місяць ще не скінчився)
   let runout = null;
   for (let d = from; d < to; d = addDays(d, 1)) if (cardOutOn(st, d) > 0 && v4CardUntil(st, d) <= 0) { runout = { date: d, days: daysFromTo(d, to) }; break; }
@@ -303,7 +304,7 @@ function monthReview(st, key) {
   const byM = keys.map(k => { const m = {}; (st.expenses || []).filter(inM(k)).forEach(e => { if (e.kind !== 'savings') m[e.category] = (m[e.category] || 0) + (Number(e.amount) || 0); }); return m; });
   const hints = [];
   Object.keys(byM[2]).forEach(c => {
-    const v = byM.map(m => m[c] || 0), avg = Math.round((v[0] + v[1] + v[2]) / 3), lim = Number(limits[c]) || 0, up = Math.ceil(avg / 100) * 100;
+    const v = byM.map(m => m[c] || 0), avg = Math.round((v[0] + v[1] + v[2]) / 3), lim = Number(base[c]) || 0, up = Math.ceil(avg / 100) * 100;
     if (!(lim > 0) && v.every(x => x > 0) && avg >= 200) hints.push({ c, kind: 'add', avg, v: up });
     else if (lim > 0 && v.every(x => x > lim) && up > lim) hints.push({ c, kind: 'raise', avg, lim, v: up });
   });
@@ -435,6 +436,51 @@ function parseSpoken(t) {
   return { amount: Number(m[1].replace(',', '.')), title };
 }
 
+// --- v6.70: важливі й неважливі ліміти, перекидання залишків ---
+// Ліміт місяця = ліміт з налаштувань (× mul для «Свого періоду») + перекинуте сюди − перекинуте звідси (st.limitMoves, дата в [from, to]).
+// Перекидання в «Інші витрати» (to: '__other') і в ліміт, якого вже немає, поповнюють буфер «Непередбачене» (other).
+// Перекидання з ліміту, якого вже немає, не рахується зовсім. Списання в ціль — запис-відкладання з `cats` (limitSpentMap), як раніше.
+const LIMIT_OTHER = '__other';
+const NEED_RE = /оренд|квартир|продукт|комун|транспорт|проїзд|пальн|здоров|лік|аптек|медиц|кредит|страхов|rent|grocer|utilit|transport|fuel|health|medic|pharm|loan|insur/i;
+const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function limitBase(st, scope) {
+  return scope === 'shared' ? (((st.settings || {}).categoryLimits) || {}) : (((st.personalCategoryLimits || {})[scope]) || {});
+}
+function limitKindMap(st, scope) {
+  return scope === 'shared' ? (((st.settings || {}).limitKind) || {}) : (((st.personalLimitKind || {})[scope]) || {});
+}
+// Без позначки ліміт важливий
+function limitKindOf(st, scope, cat) { return limitKindMap(st, scope)[cat] === 'want' ? 'want' : 'need'; }
+// Перша розстановка: обов'язкове за назвою (оренда, продукти, комуналка, транспорт, здоров'я…), решта — бажане
+function guessLimitKinds(cats) { const m = {}; (cats || []).forEach(c => { m[c] = NEED_RE.test(String(c)) ? 'need' : 'want'; }); return m; }
+function limitMovesOf(st, scope, from, to) {
+  return (st.limitMoves || []).filter(m => m && (m.scope || 'shared') === scope && String(m.date || '') >= from && String(m.date || '') <= to && Number(m.amount) > 0);
+}
+function limitsFor(st, scope, from, to, mul) {
+  const base = limitBase(st, scope), k = mul || 1, lim = {}, r2 = v => Math.round(v * 100) / 100;
+  Object.keys(base).forEach(c => { const v = Number(base[c]) || 0; if (v > 0) lim[c] = Math.round(v * k); });
+  let other = scope === 'shared' ? (Number((st.settings || {}).bufferLimit) || 0) : 0;
+  const moves = limitMovesOf(st, scope, from, to).slice().sort((a, b) => String(a.date).localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+  moves.forEach(m => {
+    const a = Number(m.amount);
+    if (m.from === LIMIT_OTHER) other -= a; else if (hasKey(lim, m.from)) lim[m.from] -= a; else return;
+    if (m.to !== LIMIT_OTHER && hasKey(lim, m.to)) lim[m.to] += a; else other += a;
+  });
+  Object.keys(lim).forEach(c => { lim[c] = Math.max(0, r2(lim[c])); });
+  return { lim, other: Math.max(0, r2(other)), moves };
+}
+// Чи можна перекинути залишок ліміту cat зараз: бажане — завжди; обов'язкове — коли ліміт закрито
+// (регулярні платежі цієї категорії за місяць сплачено) або в останні 7 днів місяця, з попередженням
+function limitMoveRule(st, scope, cat, today, from, to) {
+  if (limitKindOf(st, scope, cat) === 'want') return { ok: true };
+  const fx = scope === 'shared' ? (st.fixedExpenses || []).filter(f => !f.scope || f.scope === 'shared') : (((st.personalFixed || {})[scope]) || []);
+  const occ = [];
+  fx.filter(f => f.category === cat && (!f.kind || f.kind === 'expense')).forEach(f => fxOccurrences(f, from, to).forEach(o => occ.push(!!paidKeyFor(f, o))));
+  if (occ.length && occ.every(Boolean)) return { ok: true, warn: 'closed' };
+  if (today <= to && daysFromTo(today, to) < 7) return { ok: true, warn: 'late' };
+  return { ok: false };
+}
+
 // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
 function limitSpentMap(items) {
   const m = {}, add = (c, v) => { m[c] = (m[c] || 0) + (Number(v) || 0); };
@@ -451,7 +497,8 @@ function outsideOf(limits, ex, pe) {
   const rows = []; let within = 0;
   Object.keys(spent).forEach(c => {
     const v = spent[c] || 0, lim = Number(limits[c]) || 0;
-    if (lim > 0) { within += Math.max(0, Math.min(v, lim)); if (v > lim) rows.push({ c, v: v - lim, over: true }); }
+    // v6.70: ліміт, увесь перекинутий деінде (0 у limitsFor), лишається лімітом: витрата на нього — «понад ліміт»
+    if (lim > 0 || (hasKey(limits, c) && lim === 0)) { within += Math.max(0, Math.min(v, lim)); if (v > lim) rows.push({ c, v: v - lim, over: true }); }
     else if (v > 0) rows.push({ c, v });
   });
   const sv = add(ex.filter(e => e.kind === 'savings' && !e.cats)); if (sv > 0) rows.push({ c: 'Відкладено в цілі', v: sv });

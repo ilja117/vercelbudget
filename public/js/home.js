@@ -159,12 +159,18 @@
       const tday = getTodayString(), dayPct = tday >= hm.from && tday <= hm.to ? Math.round((daysFromTo(hm.from, tday) + 1) / (daysFromTo(hm.from, hm.to) + 1) * 100) : null;
       const seg = pool > 0 ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%${dayPct != null ? `, минуло ${dayPct}% місяця` : ''}"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span>${dayPct != null ? `<i class="g-hero-tick" style="left:${dayPct}%"></i>` : ''}</div>` : '';
       const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}${dayPct != null ? ` <span class="g-hero-carry">· риска — сьогодні</span>` : ''}</p>` : '';
-      const limits = state.settings.categoryLimits || {}, spentCat = limitSpentMap(filterByPeriod(state.expenses));
+      const limits = curLimits('shared').lim, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
       // v6.68: без внесків у мінусі плашка лімітів нічого не додає — лише одне повідомлення
+      // v6.70: спершу про обов'язкове (важливі ліміти), потім про решту
+      const needLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0 && limitKindOf(state, 'shared', c) === 'need').reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0), cardP = Math.max(0, card);
       const limLine = !limLeft || (!budget && card < 0) ? '' : card >= limLeft
-        ? `<span class="g-hero-lim g-hero-lim-ok">Ліміти: вистачає</span>`
-        : `<span class="g-hero-lim g-hero-lim-bad">Ліміти: бракує ${fmtMoney(limLeft - Math.max(0, card))}</span>`;
+        ? `<span class="g-hero-lim g-hero-lim-ok">${needLeft && needLeft < limLeft ? 'На обов’язкове й бажане вистачає' : 'Ліміти: вистачає'}</span>`
+        : needLeft && card >= needLeft
+        ? `<span class="g-hero-lim g-hero-lim-ok">На обов’язкове вистачає · на бажане бракує ${fmtMoney(limLeft - cardP)}</span>`
+        : needLeft
+        ? `<span class="g-hero-lim g-hero-lim-bad">На обов’язкове бракує ${fmtMoney(needLeft - cardP)}</span>`
+        : `<span class="g-hero-lim g-hero-lim-bad">Ліміти: бракує ${fmtMoney(limLeft - cardP)}</span>`;
       // v6.32: гроші на день, прогноз, серія — лише коли на екрані поточний місяць і є гроші
       const today2 = getTodayString(), dp = has && card > 0 && today2 >= hm.from && today2 <= hm.to ? dailyPlan(state, today2) : null;
       const dayHtml = !dp ? '' : `<p class="g-hero-day"><b>≈ ${fmtMoney(dp.perDay)} на день</b> · ще ${dp.left} ${dayWord(dp.left)}</p>`
@@ -211,29 +217,41 @@
 
     // v5: ліміти категорій як кольорові цінники — зелений є запас, жовтий мало, червоний вичерпано
     function limitTagsHtml() {
-      const limits = state.settings.categoryLimits || {}, spent = limitSpentMap(filterByPeriod(state.expenses));
-      const rows = Object.keys(limits).filter(c => Number(limits[c]) > 0).map(c => {
-        const lim = Number(limits[c]), left = Math.round((lim - (spent[c] || 0)) * 100) / 100;
-        return { c, lim, left, ratio: left / lim };
-      }).sort((a, b) => a.ratio - b.ratio).slice(0, 6);
+      const limits = curLimits('shared').lim, spent = limitSpentMap(filterByPeriod(state.expenses));
+      // v6.70: ліміт, увесь перекинутий деінде (0), теж показуємо — витрата на нього буде «понад ліміт»
+      const rows = Object.keys(limits).map(c => {
+        const lim = Number(limits[c]) || 0, left = Math.round((lim - (spent[c] || 0)) * 100) / 100;
+        return { c, lim, left, ratio: lim > 0 ? left / lim : left < 0 ? -1 : 0, kind: limitKindOf(state, 'shared', c) };
+      }).sort((a, b) => a.ratio - b.ratio);
       const buf = bufferInfo();
       if (!rows.length && !buf) return '';
       // v6.30: цінник «Поза лімітами»; червоний, якщо на ліміти вже бракує грошей на картці
       const out = outsideLimits(), limLeft = rows.reduce((t, r) => t + Math.max(0, r.left), 0) + (buf ? Math.max(0, buf.left) : 0), short = limLeft > Math.max(0, heroMoney().card);
       const outTag = out.total > 0 ? `<div class="g-ltag g-ltag-${short ? 'bad' : 'warn'}"><span class="g-ltag-fill" style="--fill:0%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">Без ліміту</span><span class="g-num g-ltag-sum">${fmtMoney(out.total)}</span><span class="g-ltag-note">${esc(out.rows.slice(0, 2).map(r => r.over ? r.c + ': понад ліміт' : r.c).join(' · ') + (out.rows.length > 2 ? ' · …' : ''))}</span></div>` : '';
-      const tag = r => {
+      const tag = (r, plain) => {
         // v6.68: рівно в ліміт (напр. оренда сплачена повністю) — не тривога
         const st = r.left < 0 ? 'bad' : r.left === 0 ? 'ok' : r.ratio <= 0.2 ? 'warn' : 'ok';
         // v6.29: стан словами, не лише кольором
         const note = r.left < 0 ? 'понад ліміт на ' + fmtMoney(-r.left) : r.left === 0 ? 'рівно в ліміт' : (st === 'warn' ? 'мало: лишилось з ' : 'лишилось з ') + fmtMoney(r.lim);
-        const used = Math.round(Math.min(1, Math.max(0, 1 - r.left / r.lim)) * 100);
-        return `<div class="g-ltag g-ltag-${st}"><span class="g-ltag-fill" style="--fill:${used}%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">${esc(r.c)}</span><span class="g-num g-ltag-sum">${fmtMoney(Math.max(0, r.left))}</span><span class="g-ltag-note">${note}</span></div>`;
+        const used = r.lim > 0 ? Math.round(Math.min(1, Math.max(0, 1 - r.left / r.lim)) * 100) : 100;
+        const inner = `<span class="g-ltag-fill" style="--fill:${used}%" aria-hidden="true"><i></i><i></i><i></i></span><span class="g-ltag-cat">${esc(r.c)}</span><span class="g-num g-ltag-sum">${fmtMoney(Math.max(0, r.left))}</span><span class="g-ltag-note">${note}</span>`;
+        // v6.70: дотик до цінника — віконце ліміту з «Перекинути» (js/addons/limits.js)
+        return plain ? `<div class="g-ltag g-ltag-${st}">${inner}</div>` : `<button type="button" class="g-ltag g-ltag-${st}" data-lim="${esc(r.c)}">${inner}</button>`;
       };
       // v6.33: є буфер — замість «Без ліміту» цінник «Непередбачене»; вичерпаний — першим
-      const bufTag = buf ? tag({ c: 'Непередбачене', lim: buf.lim, left: buf.left, ratio: buf.left / buf.lim }) : '', bufFirst = buf && buf.left <= 0;
+      const bufTag = buf ? tag({ c: 'Непередбачене', lim: buf.lim, left: buf.left, ratio: buf.left / buf.lim }, true) : '', bufFirst = buf && buf.left <= 0;
+      // v6.70: два ряди — обов'язкове (важливі ліміти) і бажане; «Непередбачене» / «Без ліміту» — окремим рядом
+      const grp = (kind, title) => {
+        const list = rows.filter(r => r.kind === kind);
+        if (!list.length) return '';
+        const left = list.reduce((t, r) => t + Math.max(0, r.left), 0);
+        return `<div class="g-lgroup"><p class="g-lgroup-h"><span>${title}</span> <span class="g-lgroup-left">лишилось ${fmtMoney(left)}</span></p><div class="g-ltags">${list.slice(0, 6).map(r => tag(r)).join('')}</div></div>`;
+      };
+      const extra = (short && !buf ? outTag : '') + (buf ? bufTag : '') + (short || buf ? '' : outTag);
+      const extraRow = extra ? `<div class="g-ltags">${extra}</div>` : '';
       return `<section aria-labelledby="g-limits-h">
         <div class="g-sec-head"><h2 id="g-limits-h">Ліміти</h2><button type="button" class="g-link" onclick="switchTab('expenses'); setTimeout(() => { const c = document.getElementById('g-limits-edit'); if (c) c.scrollIntoView({ block: 'start' }); }, 120)">Змінити</button></div>
-        <div class="g-ltags">${bufFirst ? bufTag : ''}${short && !buf ? outTag : ''}${rows.map(tag).join('')}${buf && !bufFirst ? bufTag : ''}${short || buf ? '' : outTag}</div></section>`;
+        ${bufFirst || short ? extraRow : ''}${grp('need', 'Обов’язкове')}${grp('want', 'Бажане')}${bufFirst || short ? '' : extraRow}</section>`;
     }
 
     // Налаштування: ініціали чи емодзі

@@ -1,5 +1,5 @@
 /* UsBudget — регулярні операції (v6.45.4, крок 5d розділення; раніше в головному скрипті index.html): форма, «Оплачено»/скасування, список,
-   редагування (EDIT_KINDS.fixed), перенесення залишків лімітів у ціль (renderSweep). Звичайний скрипт між частинами головного: порядок виконання той самий.
+   редагування (EDIT_KINDS.fixed), залишок лімітів за місяцем (limitRemainderByCat; перекидання — js/addons/limits.js). Звичайний скрипт між частинами головного: порядок виконання той самий.
    Відступи як в index.html — шаблони HTML дають ту саму сторінку. */
 // ===== v4.3: регулярні операції, плани цілей, залишки лімітів =====
     const migrateV41 = () => migrateV41In(state);
@@ -262,52 +262,10 @@
 
     // --- залишки лімітів у ціль ---
     function limitRemainderByCat(scope) {
-      const limits = scope === 'shared' ? (state.settings.categoryLimits || {}) : ((state.personalCategoryLimits || {})[scope] || {});
+      const limits = curLimits(scope).lim; // v6.70: з перекиданнями
       const spent = limitSpentMap(scope === 'shared' ? filterByPeriod(state.expenses) : personalOf(scope).pe), out = {};
       Object.keys(limits).forEach(c => { const v = Math.max(0, (Number(limits[c]) || 0) - (spent[c] || 0)); if (v > 0) out[c] = v; });
       return out;
-    }
-    const limitRemainder = scope => { const r = limitRemainderByCat(scope); return Object.keys(r).reduce((s, c) => s + r[c], 0); };
-    const sweepId = scope => 'sw_' + scope + '_' + monthRange().key;
-
-    function renderSweep(scope, anchorId) {
-      const anchor = document.getElementById(anchorId);
-      if (!anchor) return;
-      if (scope !== 'shared' && isLocked(scope)) { const h = document.getElementById('sweep-' + scope); if (h) h.innerHTML = ''; return; }
-      let host = document.getElementById('sweep-' + scope);
-      if (!host) { host = document.createElement('div'); host.id = 'sweep-' + scope; anchor.insertAdjacentElement('afterend', host); }
-      const rem = Math.floor(limitRemainder(scope)), goals = goalsFor(scope).filter(g => !(g.current >= g.target));
-      const done = scope === 'shared' ? state.expenses.some(e => e.id === sweepId(scope)) : (state.personalExpenses || []).some(e => e.id === sweepId(scope));
-      if (done) { host.innerHTML = '<p class="text-xs text-emerald-600 mt-3">✓ Залишок лімітів за цей місяць уже перенесено в ціль</p>'; return; }
-      if (rem < 1 || !goals.length) { host.innerHTML = ''; return; }
-      // v6.50: у поточному місяці — лише за останній тиждень (раніше залишок ще знадобиться)
-      const pr = getPeriodRange(), td = getTodayString(), endIso = toLocalISO(pr.end);
-      if (td >= toLocalISO(pr.start) && td <= endIso && daysFromTo(td, endIso) > 7) { host.innerHTML = ''; return; }
-      const sel = document.getElementById('sweep-goal-' + scope), cur = sel ? sel.value : '';
-      host.innerHTML = `
-        <div class="mt-3 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-          <span class="flex-1">Невитрачений залишок лімітів за місяць: <b>${fmtMoney(rem)}</b></span>
-          <select id="sweep-goal-${scope}" aria-label="Ціль для залишку" class="p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">${goals.map(g => `<option value="${g.id}"${g.id === cur ? ' selected' : ''}>${esc(g.title)}</option>`).join('')}</select>
-          <button onclick="sweepLimits('${scope}')" class="px-3 py-2 rounded-lg bg-pink-500 text-white font-semibold">Перенести в ціль</button>
-        </div>`;
-    }
-
-    function sweepLimits(scope) {
-      const amount = Math.floor(limitRemainder(scope)), gid = (document.getElementById('sweep-goal-' + scope) || {}).value;
-      const g = (state.goals || []).find(x => x.id === gid);
-      if (!g || amount < 1) return;
-      const src = scope === 'shared' ? 'зі спільної картки' : 'з вашого особистого бюджету';
-      showConfirmModal('Перенести залишок?', `${fmtMoney(amount)} буде відкладено ${src} у ціль «${g.title}».`, () => {
-        const id = sweepId(scope), today = getTodayString();
-        // cats — залишок кожного ліміту, який цей перенос закриває (для підрахунку лімітів; гроші — amount)
-        const cats = limitRemainderByCat(scope);
-        const rec = { id, date: dateInPeriod(), paidOn: today, title: 'Залишок лімітів → ' + g.title, amount, category: 'Скарбничка', kind: 'savings', cats };
-        if (scope === 'shared') state.expenses.push(Object.assign(rec, { payer: 'card' }));
-        else (state.personalExpenses = state.personalExpenses || []).push(Object.assign(rec, { owner: scope }));
-        g.current += amount;
-        (g.history = g.history || []).push({ date: today, partner: scope === 'shared' ? 'card' : scope, amount, src: id });
-        saveToCloud(); renderAll();
-      }, 'Перенести');
     }
 
     // v6.33: залишок лімітів завершеного місяця — у ціль (з «Підсумку місяця»); запис датований останнім днем того місяця
@@ -346,11 +304,10 @@
     // Особиста вкладка перемальовується й окремо (при відкритті), тож регулярні та залишки малюються разом із нею
     onPersonal(function () {
       renderPersonalRecurring();
-      ['p1', 'p2'].forEach(k => renderSweep(k, `pp-${k}-categories-limits`));
+      // v6.70: «Перенести залишок у ціль» замінило «Перекинути» на кожному ліміті (js/addons/limits.js)
     });
 
     onRender(function () {
-      renderSweep('shared', 'dashboard-limits-container');
       // v6.39: смужки лімітів — на головній (плитки); тут лишається тільки «Перенести залишок у ціль», коли є що переносити
       const lc = document.getElementById('g-limits-card'), sw = document.getElementById('sweep-shared');
       if (lc) { [...lc.children].forEach(c => { if (c !== sw) c.style.display = 'none'; }); lc.style.display = sw && sw.innerHTML.trim() ? '' : 'none'; }

@@ -303,6 +303,7 @@
 
         const pCats = (state.personalCategories && state.personalCategories[k]) || ['Хобі', 'Догляд'];
         const pLimits = (state.personalCategoryLimits && state.personalCategoryLimits[k]) || {};
+        const pEff = curLimits(k).lim; // v6.70: ліміт цього періоду з перекиданнями
         const pExpByCat = limitSpentMap(d.pe);
 
         // Ліміти місячні: для свого періоду множимо на кількість повних місяців у ньому (щонайменше 1)
@@ -317,7 +318,7 @@
         })();
         if (pCatLimitsBox) {
           pCatLimitsBox.innerHTML = pCats.map(cat => {
-            const lim = pLimits[cat] || 0, limP = Math.round(lim * limMul);
+            const lim = pLimits[cat] || 0, limP = lim > 0 ? (pEff[cat] != null ? pEff[cat] : Math.round(lim * limMul)) : 0;
             const spent = pExpByCat[cat] || 0;
             const pct = limP > 0 ? Math.min(100, Math.round((spent / limP) * 100)) : 0;
             return `
@@ -338,6 +339,7 @@
                   </div>
                   <div class="text-xs text-slate-500 text-right">${spent > limP ? 'понад ліміт на ' + fmtMoney(spent - limP) : spent === limP ? 'рівно в ліміт' : 'лишилось ' + fmtMoney(limP - spent) + ' з ' + fmtMoney(limP)}</div>
                   ${paceOf != null && spent < limP && spent > limP * paceOf + 1 ? `<div class="text-xs text-amber-700 dark:text-amber-400 text-right">швидше за план: на сьогодні ${fmtMoney(Math.round(limP * paceOf))}</div>` : ''}
+                  <div class="flex items-center justify-between gap-2 flex-wrap">${typeof limitKindChip === 'function' ? limitKindChip(k, cat) : ''}<button type="button" class="g-chip-btn" data-lim="${esc(cat)}" data-lim-scope="${k}">Деталі й перекинути</button></div>
                 ` : ''}
               </div>
             `;

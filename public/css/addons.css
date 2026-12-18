@@ -320,3 +320,19 @@ html.dark .g-anview button[aria-pressed="true"] { background: var(--g-pop, #FFD1
 :is(.g-debt-more, .g-st-all) > summary::-webkit-details-marker { display: none; }
 :is(.g-debt-more, .g-st-all) > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: .7; }
 :is(.g-debt-more, .g-st-all)[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+
+/* v6.70: важливі й неважливі ліміти */
+.g-lgroup + .g-lgroup, .g-lgroup + .g-ltags, .g-ltags + .g-lgroup { margin-top: 12px; }
+.g-lgroup-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 2px 6px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); }
+.g-lgroup-left { font-weight: 600; opacity: .75; }
+html.dark .g-lgroup-h { color: #f1f5f9; }
+button.g-ltag { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.g-lkind { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--g-ink, #111) 8%, transparent); }
+.g-lkind button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); background: none; }
+.g-lkind button[aria-pressed="true"] { background: var(--g-ink, #111); color: var(--g-page, #fff); }
+.g-lkind button:disabled { opacity: .4; cursor: not-allowed; }
+.g-lmove-dest { display: flex; width: 100%; }
+.g-lmove-dest button { flex: 1; padding: 0 6px; }
+html.dark .g-lkind { background: rgba(255,255,255,.08); }
+html.dark .g-lkind button { color: #f1f5f9; }
+html.dark .g-lkind button[aria-pressed="true"] { background: var(--g-pop, #FFD166); color: #111; }

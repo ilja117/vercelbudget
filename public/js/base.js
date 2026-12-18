@@ -382,7 +382,7 @@
       });
     }
 
-    const PERS_KEYS = ['personalGoals', 'personalFixed', 'personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor'];
+    const PERS_KEYS = ['personalGoals', 'personalFixed', 'personalCategories', 'personalCategoryLimits', 'personalModes', 'personalAnchor', 'personalLimitKind'];
     const FREQ = { week: 'Щотижня', month: 'Щомісяця', quarter: 'Щокварталу', year: 'Щороку' };
 
     // v6.19: дата в списках як на головній — «20 лис»; інший рік — «20.11.2025»
@@ -473,7 +473,8 @@
         state.goals = (state.goals || []).filter(g => g.scope !== k);
         state.fixedExpenses = (state.fixedExpenses || []).filter(f => f.scope !== k);
         ['personalGoals', 'personalFixed'].forEach(p => { if (state[p]) state[p][k] = []; });
-        ['personalCategories', 'personalCategoryLimits'].forEach(p => { if (state[p]) delete state[p][k]; });
+        ['personalCategories', 'personalCategoryLimits', 'personalLimitKind'].forEach(p => { if (state[p]) delete state[p][k]; });
+        state.limitMoves = (state.limitMoves || []).filter(m => m.scope !== k);
         if (state.settings.pins) delete state.settings.pins[k];
         delete unlocked[k]; saveUnlocked();
         saveToCloud(); renderAll();

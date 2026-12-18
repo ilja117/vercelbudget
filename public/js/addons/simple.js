@@ -104,8 +104,8 @@
           if (!(amt > 0)) { out.innerHTML = '<p class="text-sm text-slate-500">Введіть суму — покажу, як зміняться гроші на картці, ліміти й цілі.</p>'; return; }
           const r = curBudgetMonth(today), after = Math.round((v4Card(state) - amt) * 100) / 100, left = daysFromTo(today, r.to) + 1, L = [];
           L.push(after >= 0 ? `На картці лишиться ${fmtMoney(after)} — ≈ ${fmtMoney(Math.floor(after / left))}/день до ${fmtDay(r.to)}` : `Картка піде в мінус на ${fmtMoney(-after)}`);
-          const inM = x => { const d = x.date || ''; return d >= r.from && d <= r.to; }, limits = state.settings.categoryLimits || {};
-          const ex = (state.expenses || []).filter(inM), sp = limitSpentMap(ex), bl = Number(state.settings.bufferLimit) || 0;
+          const inM = x => { const d = x.date || ''; return d >= r.from && d <= r.to; }, LF = limitsFor(state, 'shared', r.from, r.to), limits = LF.lim;
+          const ex = (state.expenses || []).filter(inM), sp = limitSpentMap(ex), bl = LF.other;
           const need = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (sp[c] || 0)), 0)
             + (bl > 0 ? Math.max(0, bl - outsideOf(limits, ex, (state.personalExpenses || []).filter(inM)).unplanned) : 0);
           if (need > 0) { const short = Math.round(need - Math.max(0, after)); L.push(short > 0 ? `На ліміти потрібно ще ${fmtMoney(need)} — бракуватиме ${fmtMoney(short)}` : `На ліміти потрібно ще ${fmtMoney(need)} — вистачить`); }

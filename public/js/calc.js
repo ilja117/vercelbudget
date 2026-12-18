@@ -728,3 +728,27 @@ function paydayPlan(st, owner, amount, date) {
   const days = Math.max(1, daysFromTo(date, to) + 1);
   return { card: Math.max(0, card), goals, rec, recs, recContrib, left: Math.round(free), perDay: Math.floor(Math.max(0, free) / days), to, lastPut, want };
 }
+
+// v6.74: «Прогноз на місяць» у «Моє» — скільки грошей людині k треба на період from..to.
+// Спільне: (спільні ліміти + «Непередбачене» + спільні регулярні, чия категорія без ліміту) × частка k (pctAt на from);
+// свої: регулярні зі scope k і personalFixed (без ліміту на їхню категорію — інакше вони вже в ліміті) + особисті ліміти.
+// shLim / myLim — результат limitsFor(...) (core.js curLimits), щоб брати ті самі ліміти, що й на екрані.
+function personalForecast(st, k, from, to, shLim, myLim) {
+  const num = v => Number(v) || 0, sum = a => a.reduce((t, x) => t + num(x.amount), 0);
+  const has = (L, c) => !!c && !!L && Object.prototype.hasOwnProperty.call(L.lim || {}, c);
+  const limSum = L => Object.values((L && L.lim) || {}).reduce((t, v) => t + num(v), 0) + num(L && L.other);
+  const fxs = st.fixedExpenses || [], isOut = f => f.kind !== 'income' && f.kind !== 'contribution';
+  const pct = pctAt(st.settings || {}, from), share = k === 'p1' ? pct : 1 - pct;
+  const occ = f => fxOccurrences(f, from, to).length;
+  const shBills = [];
+  fxs.filter(f => (!f.scope || f.scope === 'shared') && isOut(f) && !has(shLim, f.category)).forEach(f => { const n = occ(f); if (n) shBills.push({ title: f.title, amount: n * num(f.amount) }); });
+  const shLimits = limSum(shLim), sharedNeed = shLimits + sum(shBills);
+  const myShare = Math.round(sharedNeed * share);
+  const put = sum((st.contributions || []).filter(c => c.from === k && String(c.date || '') >= from && String(c.date || '') <= to));
+  const bills = [];
+  fxs.filter(f => f.scope === k && isOut(f) && !has(myLim, f.category)).forEach(f => { const n = occ(f); if (n) bills.push({ title: f.title, amount: n * num(f.amount) }); });
+  (((st.personalFixed || {})[k]) || []).filter(f => !has(myLim, f.category)).forEach(f => { if (num(f.amount) > 0) bills.push({ title: f.title, amount: num(f.amount) }); });
+  const billsSum = sum(bills), ownLimits = limSum(myLim);
+  const incomePlan = fxs.filter(f => f.scope === k && f.kind === 'income').reduce((t, f) => t + occ(f) * num(f.amount), 0);
+  return { share, shLimits, shBills, sharedNeed, myShare, put, toPut: Math.max(0, myShare - put), bills, billsSum, ownLimits, need: myShare + billsSum + ownLimits, incomePlan };
+}

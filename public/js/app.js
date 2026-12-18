@@ -378,7 +378,7 @@
       try {
         const reg = await navigator.serviceWorker.ready;
         await reg.showNotification(due.length === 1 ? 'Сьогодні: ' + due[0].title : 'Сьогодні платежів: ' + due.length, {
-          body: due.slice(0, 4).map(fx => `${fx.title} — ${fmtMoney(fx.amount)}`).join('\n'), icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'usbudget-today', data: { url: './#fixed' } });
+          body: due.slice(0, 4).map(fx => `${fx.title} — ${fmtMoney(fx.amount)}`).join('\n'), icon: 'icons/coin-icon-192.png', badge: 'icons/coin-badge-96.png', tag: 'usbudget-today', data: { url: './#fixed' } });
         localStorage.setItem('usbudget_local_remind', today);
       } catch (e) {}
     }

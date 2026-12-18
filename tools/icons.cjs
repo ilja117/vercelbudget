@@ -40,11 +40,11 @@ const out = {
     await p.setContent(`<html><body style="margin:0;background:transparent">${svg.replace(/width="\d+" height="\d+"/, `width="${w}" height="${w}"`)}</body></html>`);
     await p.screenshot({ path: file, omitBackground: !!transparent, clip: { x: 0, y: 0, width: w, height: w } });
   };
-  await shot(out['icon-512.svg'], 512, 'icon-512.png');
-  await shot(out['icon-512.svg'], 192, 'icon-192.png');
-  await shot(out['icon-512.svg'], 180, 'apple-touch-icon.png');
-  await shot(out['icon-maskable-512.svg'], 512, 'icon-maskable-512.png');
-  await shot(out['favicon.svg'], 32, 'favicon-32.png', true);
-  await shot(badge, 96, 'badge-96.png', true);
+  await shot(out['icon-512.svg'], 512, 'coin-icon-512.png');
+  await shot(out['icon-512.svg'], 192, 'coin-icon-192.png');
+  await shot(out['icon-512.svg'], 180, 'coin-apple-touch-icon.png');
+  await shot(out['icon-maskable-512.svg'], 512, 'coin-icon-maskable-512.png');
+  await shot(out['favicon.svg'], 32, 'coin-favicon-32.png', true);
+  await shot(badge, 96, 'coin-badge-96.png', true);
   await b.close();
 })();

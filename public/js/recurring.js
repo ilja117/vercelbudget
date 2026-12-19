@@ -179,6 +179,13 @@
         od.innerHTML = past.length ? `<div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 space-y-2 mb-3"><div class="text-xs font-semibold text-rose-700">⚠️ Непроведені з минулих місяців: ${past.length}</div>${past.map(r => recRow(r.fx, r.o, today)).join('')}</div>` : '';
       }
     }
+    // v6.75: хто платить зі своїх (не картка): спільне з payer p1|p2, особисте — payer-партнер або сам власник; доходи й внески — ні
+    function ownPayer(fx) {
+      if (fx.kind === 'income' || fx.kind === 'contribution') return '';
+      const p = fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : '';
+      if (fx.scope === 'p1' || fx.scope === 'p2') return fx.payer === 'card' ? '' : (p || fx.scope);
+      return p;
+    }
     // v6.65: календар платежів — сітка періоду і скільки лишиться на картці після кожного непроведеного платежу
     function renderPayCal() {
       const box = document.getElementById('rec-cal');
@@ -205,11 +212,17 @@
       const sign = r => r.eff > 0 ? '+' : r.eff < 0 ? '−' : '';
       const line = r => {
         const t = seen(r) ? esc(r.fx.title) + (r.fx.scope && r.fx.scope !== 'shared' ? ' · ' + esc(nameOf(r.fx.scope)) : '') : 'Особисте з картки · ' + esc(nameOf(r.fx.scope));
-        const late = !r.paid && r.date < today, after = r.card == null ? '' : r.eff ? (r.card < 0 ? `<span class="text-rose-600">бракуватиме ${fmtMoney(-r.card)}</span>` : `на картці лишиться ${fmtMoney(r.card)}`) : 'не з картки';
+        const pw = ownPayer(r.fx), own = pw ? (r.fx.scope === pw ? 'зі своїх' : 'зі своїх · платить ' + esc(nameOf(pw))) : 'не з картки';
+        const late = !r.paid && r.date < today, after = r.card == null ? '' : r.eff ? (r.card < 0 ? `<span class="text-rose-600">бракуватиме ${fmtMoney(-r.card)}</span>` : `на картці лишиться ${fmtMoney(r.card)}`) : own;
         const sub = r.paid ? (REC_KIND[recKindOf(r.fx)] || REC_KIND.expense).done : (late ? 'прострочено · ' : '') + after;
         return `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm${r.paid ? ' opacity-60' : ''}" data-paycal-row="${r.date}"><span class="min-w-0"><span class="block truncate">${fmtDay(r.date)} · ${t}</span><span class="block text-xs text-slate-500">${sub}</span></span><b class="g-num whitespace-nowrap">${sign(r)}${fmtMoney(r.fx.amount)}</b></div>`;
       };
-      const head = pc.live ? `<p class="text-sm">Зараз на картці <b class="g-num">${fmtMoney(pc.start)}</b> · ${pc.end < 0 ? `Після всіх платежів забракне <b class="g-num text-rose-600">${fmtMoney(-pc.end)}</b>` : `Після всіх платежів лишиться <b class="g-num">${fmtMoney(pc.end)}</b>`}</p>`
+      // v6.75: якщо з картки нічого не піде — не повторюємо те саме число; окремо — скільки ще платити зі своїх
+      const cardAhead = rows.some(r => !r.paid && r.eff), ownLeft = { p1: 0, p2: 0 };
+      rows.forEach(r => { const pw = ownPayer(r.fx); if (!r.paid && !r.eff && pw) ownLeft[pw] += Number(r.fx.amount) || 0; });
+      const ownTxt = ['p1', 'p2'].filter(k => ownLeft[k] >= 1).map(k => `<span>${esc(nameOf(k))}</span> <b class="g-num">${fmtMoney(ownLeft[k])}</b>`).join(' · ');
+      const cardTxt = !cardAhead ? 'з картки платежів до кінця місяця немає' : pc.end < 0 ? `після платежів з картки забракне <b class="g-num text-rose-600">${fmtMoney(-pc.end)}</b>` : `після платежів з картки лишиться <b class="g-num">${fmtMoney(pc.end)}</b>`;
+      const head = pc.live ? `<p class="text-sm">Зараз на картці <b class="g-num">${fmtMoney(pc.start)}</b> · ${cardTxt}</p>` + (ownTxt ? `<p class="text-sm"><span>Ще зі своїх:</span> ${ownTxt}</p>` : '')
         + (pc.min != null && pc.min < 0 ? `<p class="text-xs text-rose-600">У якийсь день грошей на картці забракне — до нього варто скинути внески.</p>` : '') : '';
       box.innerHTML = head + `<div class="g-cal">${wd}${cells.join('')}</div><p class="text-xs text-slate-500">Крапка — день платежу; зелена — надходження на картку, сіра — уже проведено.</p><div>${rows.map(line).join('')}</div>`;
     }

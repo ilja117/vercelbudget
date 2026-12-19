@@ -166,7 +166,7 @@
       const sum = document.getElementById('rec-summary');
       if (sum) sum.textContent = `Платежі ${fmtMoney(outSum)} (проведено ${fmtMoney(outPaid)}) · доходи ${fmtMoney(inSum)} · внески ${fmtMoney(ctSum)}`;
       const nextOf = fx => fxOccurrences(fx, to, addDays(to, 800))[0];
-      list.innerHTML = (rows.length ? rows.map(r => recRow(r.fx, r.o, today)).join('') : '<p class="text-center text-slate-400 text-xs py-4">У цьому місяці регулярних операцій немає</p>')
+      list.innerHTML = (rows.length ? rows.map(r => recRow(r.fx, r.o, today)).join('') : (hiddenN && !showP ? '<p class="text-center text-slate-500 text-xs py-4">Спільних регулярних цього місяця немає. Особисті — увімкніть перемикач вище</p>' : '<p class="text-center text-slate-400 text-xs py-4">У цьому місяці регулярних операцій немає</p>'))
         + (idle.length ? `<div class="pt-2 text-xs text-slate-500 space-y-1">${idle.map(fx => {
             const n = nextOf(fx), ended = fx.endDate && fx.endDate < from;
             return `<div class="flex justify-between gap-2"><span>${emojiIcon((REC_KIND[recKindOf(fx)] || REC_KIND.expense).icon, 14)} ${esc(fx.title)}</span><span>${ended ? 'завершено' : n ? 'наступний: ' + n : 'не заплановано'} <button onclick="openEdit('fixed', '${fx.id}')" class="ml-1">✏️</button><button onclick="deleteFixedExpense('${fx.id}')" class="ml-1 text-rose-500">✕</button></span></div>`;
@@ -250,6 +250,8 @@
       const base = goalPlanBase(g), e = g.current >= g.target ? null : goalEta(g, getTodayString());
       if (!e) return base;
       const when = MONTHS_SHORT[Number(e.eta.slice(5, 7)) - 1] + ' ' + e.eta.slice(0, 4);
+      // v6.76: «Встигаєте…» і темп — одним рядком
+      if (!e.late && base.indexOf('Встигаєте') >= 0) return base.replace(/<\/div>$/, ` · зберете ~${when}</div>`);
       return base + `<div class="text-[11px] mt-1 ${e.late ? 'text-amber-600' : 'text-slate-500'}">Темп ≈ ${fmtMoney(e.pace)}/міс — зберете ~${when}${e.late ? ', пізніше за дедлайн' : ''}</div>`;
     }
     function goalPlanBase(g) {

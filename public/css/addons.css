@@ -341,3 +341,19 @@ html.dark .g-lkind button[aria-pressed="true"] { background: var(--g-pop, #FFD16
 .g-lcover { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 10px 12px; border-radius: 16px; font-size: 14px; font-weight: 600; color: var(--g-ink, #111); background: color-mix(in srgb, var(--g-bad, #FF7A66) 28%, var(--g-card, #fff)); }
 html.dark .g-lcover { color: #f8fafc; background: color-mix(in srgb, #FF7A66 22%, #1e293b); }
 .g-lcover-x { min-height: 36px; padding: 0 4px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; background: none; opacity: .8; }
+
+/* v6.76: «Найближчі платежі» — кружечок-галочка замість великої кнопки «Оплачено»; назва в два рядки */
+.g-clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.g-pay-check { flex-shrink: 0; width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--g-ink, #111) 35%, transparent); color: var(--g-ink, #111); background: transparent; }
+.g-pay-check svg { stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
+.g-pay-check:hover svg, .g-pay-check:focus-visible svg { opacity: 1; }
+.g-pay-check:active { background: #4FAE7B; border-color: #4FAE7B; color: #fff; }
+.g-pay-check:active svg { opacity: 1; }
+html.dark .g-pay-check { color: #fff; border-color: rgba(255,255,255,.35); }
+
+/* v6.76: шапка «Моє» — рядок з іменем і кнопкою, без окремої великої картки (ім'я вже є на перемикачі) */
+#pp-p1-head, #pp-p2-head { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 2px 4px !important; }
+[data-fc] > summary::-webkit-details-marker { display: none; }
+.g-fc-chev { width: 9px; height: 9px; flex-shrink: 0; margin-right: 4px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); }
+[data-fc][open] .g-fc-chev { transform: rotate(225deg); }

@@ -41,7 +41,7 @@
     }
     const EMOJI_ICON = { '🎯': 'target', '🍰': 'pie', '👥': 'users', '💳': 'card', '⚖': 'scale', '🧾': 'receipt', '🔄': 'repeat', '💎': 'gem', '🔒': 'lock', '🔓': 'unlock',
       '🎨': 'palette', '🛟': 'shield', '🏷': 'tag', '📊': 'chart', '📈': 'trendUp', '📉': 'trendDown', '🗓': 'calendar', '📅': 'calendar', '👤': 'user', '📤': 'export', '🖨': 'printer',
-      '💰': 'coins', '💸': 'coins', '🏦': 'bank', '⚙': 'settings', '🎉': 'sparkle', '✅': 'check', '⚠': 'alert', '⏰': 'clock', '⌛': 'clock', '✏': 'pencil', '🏠': 'home', '🎁': 'gift', '🔐': 'lock' };
+      '💰': 'coins', '💸': 'coins', '🏦': 'bank', '⚙': 'settings', '🎉': 'sparkle', '✅': 'check', '⚠': 'alert', '⏰': 'clock', '⌛': 'clock', '✏': 'pencil', '🏠': 'home', '🎁': 'gift', '🔐': 'lock', '💵': 'coins', '💾': 'export' };
     const EMOJI_RE = /\p{Extended_Pictographic}\uFE0F?/gu, EMOJI_TEST = /\p{Extended_Pictographic}/u;
     function emojiIcon(e, size) { return ICON(EMOJI_ICON[String(e || '').replace('\uFE0F', '')], size || 16); }
 
@@ -139,9 +139,9 @@
             const late = r.o < today, soon = !late && r.o <= addDays(today, 3), K = REC_KIND[recKindOf(r.fx)] || REC_KIND.expense;
             return `<div class="flex items-center gap-3 py-2.5 border-t">
               <span class="g-chip-ic">${ICON(KI[recKindOf(r.fx)] || 'receipt', 18)}</span>
-              <div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(r.fx.title)}</div><div class="text-xs ${late ? 'text-rose-600 font-semibold' : soon ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${fmtDay(r.o)}${late ? ' · прострочено' : soon ? ' · скоро' : ''} · ${esc(upOwner(r.fx))}</div></div>
-              <span class="g-num" style="font-size:14px">${K.sign}${r.fx.amount.toLocaleString(APP_LOCALE)}</span>
-              <button type="button" class="g-btn-sm" style="padding:0 14px;font-size:13px" onclick="payOccurrence('${r.fx.id}', '${r.o}')">${K.pay}</button>
+              <div class="flex-1 min-w-0"><div class="font-semibold g-clamp2">${esc(r.fx.title)}</div><div class="text-xs ${late ? 'text-rose-600 font-semibold' : soon ? 'text-amber-700 font-semibold' : 'text-slate-500'}">${fmtDay(r.o)}${late ? ' · прострочено' : soon ? ' · скоро' : ''} · ${esc(upOwner(r.fx))}</div></div>
+              <span class="g-num whitespace-nowrap" style="font-size:14px">${K.sign}${fmtMoney(r.fx.amount)}</span>
+              <button type="button" class="g-pay-check" aria-label="${esc(K.pay + ': ' + r.fx.title)}" title="${esc(K.pay)}" onclick="payOccurrence('${r.fx.id}', '${r.o}')">${ICON('check', 20)}</button>
             </div>`;
           }).join('')}
         </div>` : '';
@@ -158,7 +158,7 @@
       // v6.61: поділка «сьогодні» — яка частка місяця минула (лише в поточному місяці)
       const tday = getTodayString(), dayPct = tday >= hm.from && tday <= hm.to ? Math.round((daysFromTo(hm.from, tday) + 1) / (daysFromTo(hm.from, hm.to) + 1) * 100) : null;
       const seg = pool > 0 ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%${dayPct != null ? `, минуло ${dayPct}% місяця` : ''}"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span>${dayPct != null ? `<i class="g-hero-tick" style="left:${dayPct}%"></i>` : ''}</div>` : '';
-      const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}${dayPct != null ? ` <span class="g-hero-carry">· риска — сьогодні</span>` : ''}</p>` : '';
+      const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}</p>` : '';
       const limits = curLimits('shared').lim, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
       // v6.68: без внесків у мінусі плашка лімітів нічого не додає — лише одне повідомлення

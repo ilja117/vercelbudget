@@ -47,14 +47,11 @@
           card.addEventListener('click', e => { if (!e.target.closest('[data-use-hide]')) return; setHidden(Array.from(new Set(hidden().concat(unused())))); render(); });
           tab.appendChild(card);
         }
-        const { c, start, days } = counts(), h = hidden(), un = days >= 30 ? unused().filter(k => !h.includes(k)) : [];
+        const { days } = counts(), h = hidden(), un = days >= 30 ? unused().filter(k => !h.includes(k)) : [];
         const name = k => { const it = ITEMS.find(x => x[0] === k); return L(it[1][0], it[1][1]); };
         card.innerHTML = `<h3 class="text-base font-bold">${L('Розділи: що показувати', 'Sections: what to show')}</h3>
-          <p class="text-xs text-slate-500">${L('Число — скільки разів ви відкривали розділ на цьому телефоні. Перемикач — показувати розділ чи сховати.', 'The number is how many times you opened the section on this phone. The switch shows or hides the section.')}</p>
-          <p class="text-xs text-slate-500 mb-2">${days >= 30 ? L('за 30 днів, цей телефон', 'last 30 days, this phone') : L('рахую з ', 'counting since ') + esc(parseLocalDate(start).toLocaleDateString(window.USB_LANG === 'en' ? 'en-GB' : 'uk-UA', { day: 'numeric', month: 'short' })) + L(' · цей телефон, нікуди не надсилається', ' · this phone only, nothing is sent')}</p>
-          ${ITEMS.map(([k, , opt]) => `<div class="flex items-center gap-3 py-2 border-t text-sm"><span class="flex-1 min-w-0">${esc(name(k))}</span><b class="g-num" style="font-size:14px">${c[k] || 0}</b>${opt
-            ? `<label class="g-switch"><input type="checkbox" data-use="${k}" aria-label="${esc(L('Показувати: ', 'Show: ') + name(k))}" ${h.includes(k) ? '' : 'checked'}><span></span></label>`
-            : '<span style="width:44px" aria-hidden="true"></span>'}</div>`).join('')}
+          <p class="text-xs text-slate-500 mb-2">${L('Сховайте те, чим не користуєтесь, — меню стане коротшим.', 'Hide what you do not use to make the menu shorter.')}</p>
+          ${ITEMS.filter(([, , opt]) => opt).map(([k]) => `<div class="flex items-center gap-3 py-2 border-t text-sm"><span class="flex-1 min-w-0">${esc(name(k))}</span><label class="g-switch"><input type="checkbox" data-use="${k}" aria-label="${esc(L('Показувати: ', 'Show: ') + name(k))}" ${h.includes(k) ? '' : 'checked'}><span></span></label></div>`).join('')}
           ${un.length ? `<div class="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 text-sm">${L('За місяць не відкривали: ', 'Not opened in a month: ')}<b>${esc(un.map(name).join(', '))}</b>
             <div class="mt-2"><button type="button" class="g-btn-sm" style="padding:0 14px;font-size:13px" data-use-hide>${L('Сховати їх', 'Hide them')}</button></div></div>` : ''}
           <p class="text-xs text-slate-500 mt-2">${L('Сховане не видаляється: дані лишаються, увімкнути можна тут же.', 'Hidden parts are not deleted: data stays, and you can turn them back on here.')}</p>`;

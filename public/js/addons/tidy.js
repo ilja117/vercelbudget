@@ -49,9 +49,9 @@
       onPersonal(function () { try { clipLists(); } catch (e) {} });
       document.addEventListener('DOMContentLoaded', () => setTimeout(clipLists, 0));
 
-      // Вибір місяця нічого не змінює в налаштуваннях — ховаємо його там
+      // Вибір місяця нічого не змінює в налаштуваннях — ховаємо його там; v6.76: і в «Боргах» та «Цілях» (борг і цілі — за весь час)
       onTab(function (t) {
         const bar = document.getElementById('period-btn-month'), box = bar && bar.closest('.rounded-2xl');
-        if (box) box.style.display = t === 'settings' ? 'none' : '';
+        if (box) box.style.display = t === 'settings' || t === 'settlement' || t === 'goals' ? 'none' : '';
       });
     })();

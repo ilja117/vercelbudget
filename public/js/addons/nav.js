@@ -34,7 +34,8 @@
     // Частина блоків малюється після заміни емодзі, тож проходимо ще раз наприкінці
     onRender(function () { try { renderInsights(); } catch (e) {} try { iconify(); } catch (e) {} try { animateMoney(); } catch (e) {} });
 
-    const INS_COL = ['var(--g-ink)', 'var(--g-month, #3B5BDB)', '#8FD3FF', '#C6F06A', '#FF7A66', '#B8B2A7'];
+    // v6.76: другий колір був кольором теми місяця — у темних темах зливався з першим; тепер сталі, помітно різні
+    const INS_COL = ['var(--g-ink)', '#8FD3FF', '#C6F06A', '#FF7A66', '#E9A23B', '#B8B2A7'];
     function renderInsights() {
       const host = document.getElementById('g-insights'); if (!host) return;
       const exp = filterByPeriod(state.expenses || []).filter(e => e.kind !== 'savings');

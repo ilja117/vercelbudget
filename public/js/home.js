@@ -133,7 +133,7 @@
       // Чий платіж: особистий — власника; спільний зі своїх — того, хто платить; спільний з картки — спільний
       const upOwner = fx => fx.scope === 'p1' || fx.scope === 'p2' ? nameOf(fx.scope) : (fx.payer === 'p1' || fx.payer === 'p2') ? 'спільний, платить ' + nameOf(fx.payer) : 'спільний';
       const upHtml = up.length ? `
-        <div class="bg-white dark:bg-slate-800/80 rounded-2xl p-4">
+        <div id="g-up" class="bg-white dark:bg-slate-800/80 rounded-2xl p-4">
           <div class="flex items-center justify-between mb-1"><h3 class="text-sm">Найближчі платежі</h3><button type="button" onclick="switchTab('fixed')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усі</button></div>
           ${up.slice(0, 4).map(r => {
             const late = r.o < today, soon = !late && r.o <= addDays(today, 3), K = REC_KIND[recKindOf(r.fx)] || REC_KIND.expense;
@@ -210,7 +210,7 @@
       const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtMoney(Math.abs(v)), pct = Math.round((cur - was) / was * 100);
       const pick = g.filter(r => r.delta > 0).slice(0, 2).concat(g.filter(r => r.delta < 0).slice(-1));
       const row = (l, v, b) => `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm"><span class="min-w-0 truncate${b ? ' font-semibold' : ''}">${esc(l)}</span><b class="g-num whitespace-nowrap ${v > 0 ? 'text-rose-600' : v < 0 ? 'text-emerald-600' : ''}">${sign(v)}</b></div>`;
-      return `<div class="bg-white dark:bg-slate-800/80 rounded-2xl p-4" data-fold="0">
+      return `<div id="g-compare" class="bg-white dark:bg-slate-800/80 rounded-2xl p-4" data-fold="0">
         <div class="flex items-center justify-between mb-1"><h3 class="text-sm">${days ? `Проти минулого місяця, за перші ${days} ${dayWord(days)}` : 'Проти минулого місяця'}</h3><button type="button" onclick="switchTab('analytics')" class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">Усе</button></div>
         ${pick.map(r => row(r.cat, Math.round(r.delta))).join('')}${row('Разом' + (pct ? ` (${pct > 0 ? '+' : '−'}${Math.abs(pct)}%)` : ''), Math.round(cur - was), true)}</div>`;
     }

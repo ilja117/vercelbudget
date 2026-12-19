@@ -357,3 +357,22 @@ html.dark .g-pay-check { color: #fff; border-color: rgba(255,255,255,.35); }
 [data-fc] > summary::-webkit-details-marker { display: none; }
 .g-fc-chev { width: 9px; height: 9px; flex-shrink: 0; margin-right: 4px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); }
 [data-fc][open] .g-fc-chev { transform: rotate(225deg); }
+
+/* v6.77: свій порядок блоків (layout.js) */
+.g-lay-off { display: none !important; }
+.g-lay-dim { opacity: .4; }
+.g-lay-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 16px; border: 2px dashed color-mix(in srgb, var(--g-ink, #111) 35%, transparent); background: color-mix(in srgb, var(--g-card, #fff) 70%, transparent); margin-bottom: -6px; }
+.g-lay-bar > button[data-lay-mv] { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; font-size: 20px; font-weight: 800; color: var(--g-ink, #111); background: var(--g-card, #fff); border: 1.5px solid color-mix(in srgb, var(--g-ink, #111) 25%, transparent); }
+.g-lay-bar > button[data-lay-mv]:disabled { opacity: .3; }
+.g-lay-name { flex: 1; min-width: 0; font-size: 14px; color: var(--g-ink, #111); overflow-wrap: anywhere; }
+.g-lay-st { flex-shrink: 0; min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #111; border: 1.5px solid transparent; }
+.g-lay-st-page { background: #C6F06A; }
+.g-lay-st-more { background: #8FD3FF; }
+.g-lay-st-off { background: transparent; color: var(--g-ink, #111); border-color: color-mix(in srgb, var(--g-ink, #111) 35%, transparent); }
+.g-lay-tool { display: grid; gap: 8px; }
+.g-lay-tool.is-on { position: sticky; top: 72px; z-index: 30; padding: 12px; border-radius: 20px; background: var(--g-card, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.g-lay-open { justify-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); border: 1.5px dashed color-mix(in srgb, var(--g-ink, #111) 40%, transparent); background: transparent; }
+.g-lay-reset { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--g-ink, #111); border: 1.5px solid color-mix(in srgb, var(--g-ink, #111) 25%, transparent); background: transparent; }
+html.dark .g-lay-bar > button[data-lay-mv], html.dark .g-lay-name, html.dark .g-lay-st-off, html.dark .g-lay-open, html.dark .g-lay-reset { color: #fff; }
+html.dark .g-lay-bar > button[data-lay-mv] { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.25); }
+html.dark .g-lay-bar { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.04); }

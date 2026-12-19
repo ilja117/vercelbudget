@@ -317,9 +317,11 @@
           const ins = document.getElementById('g-insights'); if (ins) more.querySelector('#g-home-more-body').appendChild(ins);
         }
         const body = more.querySelector('#g-home-more-body'), ins = document.getElementById('g-insights');
-        [...body.children].forEach(c => { if (c !== ins) c.remove(); });
+        // v6.77: блоки, які переставляє layout.js (той самий вузол між перемальовуваннями), не видаляємо
+        const KEEP = /^g-(recent|shop|motiv|box-card|insights)$/;
+        [...body.children].forEach(c => { if (c !== ins && !KEEP.test(c.id || '')) c.remove(); });
         // v6.76: ліміти — одразу на головній (під боргом), а не в «Детальніше»
-        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-debt-line') && !c.querySelector('#g-limits-h')) body.insertBefore(c, ins); });
+        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-debt-line') && !c.querySelector('#g-limits-h')) body.insertBefore(c, ins && ins.parentElement === body ? ins : null); });
         const lim = [...host.children].find(c => c.querySelector('#g-limits-h')); if (lim) host.appendChild(lim);
         renderShop(recent);
         renderMotiv(recent);

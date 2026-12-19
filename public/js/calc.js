@@ -683,7 +683,9 @@ function personalUpcoming(st, owner, from, to) {
   (st.fixedExpenses || []).forEach(fx => {
     const kind = fx.kind === 'income' ? 'income' : fx.kind === 'contribution' ? 'contribution' : 'out';
     if (kind === 'income') return;
-    const mine = fx.scope === owner || (fx.scope !== 'p1' && fx.scope !== 'p2' && (fx.payer === owner || (kind === 'contribution' && fx.from === owner)));
+    // v6.75: особисте, яке оплачує партнер, — платіж того, хто платить (власнику він повертає через борг)
+    const other = fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : '', personal = fx.scope === 'p1' || fx.scope === 'p2';
+    const mine = personal ? (kind === 'out' && other && other !== fx.scope ? other === owner : fx.scope === owner) : (fx.payer === owner || (kind === 'contribution' && fx.from === owner));
     if (!mine) return;
     fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
   });
@@ -746,7 +748,9 @@ function personalForecast(st, k, from, to, shLim, myLim) {
   const myShare = Math.round(sharedNeed * share);
   const put = sum((st.contributions || []).filter(c => c.from === k && String(c.date || '') >= from && String(c.date || '') <= to));
   const bills = [];
-  fxs.filter(f => f.scope === k && isOut(f) && !has(myLim, f.category)).forEach(f => { const n = occ(f); if (n) bills.push({ title: f.title, amount: n * num(f.amount) }); });
+  // v6.75: свої платежі, крім тих, що оплачує партнер, + особисті партнера, які платить k
+  const payerOf = f => (f.payer === 'p1' || f.payer === 'p2') ? f.payer : f.scope;
+  fxs.filter(f => (f.scope === 'p1' || f.scope === 'p2') && payerOf(f) === k && isOut(f) && !(f.scope === k && has(myLim, f.category))).forEach(f => { const n = occ(f); if (n) bills.push({ title: f.title, amount: n * num(f.amount) }); });
   (((st.personalFixed || {})[k]) || []).filter(f => !has(myLim, f.category)).forEach(f => { if (num(f.amount) > 0) bills.push({ title: f.title, amount: num(f.amount) }); });
   const billsSum = sum(bills), ownLimits = limSum(myLim);
   const incomePlan = fxs.filter(f => f.scope === k && f.kind === 'income').reduce((t, f) => t + occ(f) * num(f.amount), 0);

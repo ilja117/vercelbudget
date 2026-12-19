@@ -17,6 +17,11 @@
     const monthRange = () => { const r = getPeriodRange(); return { from: toLocalISO(r.start), to: toLocalISO(r.end), key: r.periodKey }; };
 
     // --- форма ---
+    // v6.75: особистий регулярний платіж може оплачувати й партнер (запис отримає paidBy — повернеться через борг)
+    function persPayerOpts(scope) {
+      const o = scope === 'p1' ? 'p2' : 'p1';
+      return [['card', 'Спільна картка'], [scope, avatarOf(scope) + ' Зі своїх'], [o, avatarOf(o) + ' ' + nameOf(o) + ' (зі своїх)']];
+    }
     function onRecKindChange() {
       const kind = (document.getElementById('rec-kind') || {}).value || 'expense';
       const isExp = ['expense', 'savings', 'debt'].indexOf(kind) >= 0;
@@ -26,7 +31,7 @@
       const lbl = document.getElementById('rec-scope-label');
       if (lbl) lbl.textContent = kind === 'income' ? 'Чий дохід' : kind === 'contribution' ? 'Хто вносить' : 'Для кого';
       const scope = document.getElementById('rec-scope').value;
-      fillSelect('rec-payer', scope === 'shared' ? payerOpts() : [['card', 'Спільна картка'], [scope, (scope === 'p1' ? getPartner1Avatar() : getPartner2Avatar()) + ' Зі своїх']], scope === 'shared' ? 'card' : scope);
+      fillSelect('rec-payer', scope === 'shared' ? payerOpts() : persPayerOpts(scope), scope === 'shared' ? 'card' : scope);
       fillSelect('rec-category', (state.settings.categories || []).concat(['Передплати', 'Скарбничка']).map(c => [c, c]), (state.settings.categories || [])[0] || 'Передплати');
       fillSelect('rec-goal', [['', '— без цілі —']].concat(goalsFor(scope).map(g => [g.id, g.title])), '');
       show('payer', isExp); show('category', isExp); show('goal', kind === 'savings');
@@ -38,7 +43,7 @@
       e.preventDefault();
       const v = id => (document.getElementById(id) || {}).value || '';
       const kind = v('rec-kind'), isExp = ['expense', 'savings', 'debt'].indexOf(kind) >= 0, scope = v('rec-scope'), payer = isExp ? v('rec-payer') : '';
-      if (isExp && scope !== 'shared' && payer !== 'card' && payer !== scope) { showModal('Увага', 'Особистий платіж оплачує картка або сам власник.'); return; }
+      if (isExp && scope !== 'shared' && ['card', 'p1', 'p2'].indexOf(payer) < 0) { showModal('Увага', 'Особистий платіж оплачує картка або хтось із партнерів.'); return; }
       if (v('rec-end') && v('rec-end') < v('rec-start')) { showModal('Увага', 'Дата «до» раніша за перший платіж.'); return; }
       const fx = { id: 'fx_' + Date.now(), title: v('rec-title').trim(), amount: formAmount(v('rec-amount')), frequency: v('rec-frequency') || 'month',
         startDate: v('rec-start') || getTodayString(), endDate: v('rec-end'), paidPeriods: [], kind: isExp ? 'expense' : kind, scope };
@@ -73,7 +78,7 @@
         const rec = { id: eid, date: occ, paidOn: today, title: fx.title + ' (регулярний)', amount: fx.amount, category: fx.category || 'Інше' };
         if (fx.type === 'savings') rec.kind = 'savings';
         if (fx.scope === 'shared') state.expenses.push(Object.assign(rec, { payer: fx.payer || 'card' }));
-        else { rec.owner = fx.scope; if (fx.payer === 'card') rec.fromCard = true; (state.personalExpenses = state.personalExpenses || []).push(rec); }
+        else { rec.owner = fx.scope; if (fx.payer === 'card') rec.fromCard = true; else if ((fx.payer === 'p1' || fx.payer === 'p2') && fx.payer !== fx.scope) { rec.paidBy = fx.payer; rec.title += ' (оплата: ' + nameOf(fx.payer) + ')'; } (state.personalExpenses = state.personalExpenses || []).push(rec); }
         const g = fx.type === 'savings' && fx.goalId && (state.goals || []).find(x => x.id === fx.goalId);
         if (g) { g.current += fx.amount; (g.history = g.history || []).push({ date: today, partner: fx.scope === 'shared' ? (fx.payer || 'card') : fx.scope, amount: fx.amount, src: eid }); }
       }
@@ -95,7 +100,7 @@
     function recRow(fx, occ, today, compact) {
       const curr = getCurrency(), key = paidKeyFor(fx, occ), st = occStatus(!!key, occ, today), K = REC_KIND[recKindOf(fx)] || REC_KIND.expense;
       const badge = { paid: ['bg-emerald-100 text-emerald-800', emojiIcon('✅', 12) + ' ' + K.done], overdue: ['bg-rose-100 text-rose-800', emojiIcon('⚠️', 12) + ' Прострочено'], soon: ['bg-amber-100 text-amber-800', emojiIcon('⏰', 12) + ' Скоро'], upcoming: ['bg-slate-100 text-slate-600', 'Заплановано'] }[st];
-      const who = fx.scope === 'shared' ? 'спільний' + (fx.payer && fx.payer !== 'card' ? ' · зі своїх ' + esc(nameOf(fx.payer)) : ' · з картки') : avatarOf(fx.scope) + ' ' + esc(nameOf(fx.scope));
+      const who = fx.scope === 'shared' ? 'спільний' + (fx.payer && fx.payer !== 'card' ? ' · зі своїх ' + esc(nameOf(fx.payer)) : ' · з картки') : avatarOf(fx.scope) + ' ' + esc(nameOf(fx.scope)) + ((fx.payer === 'p1' || fx.payer === 'p2') && fx.payer !== fx.scope ? ' · платить ' + esc(nameOf(fx.payer)) : '');
       const rem = recKindOf(fx) === 'debt' ? fxRemaining(fx) : null;
       const goal = fx.goalId && (state.goals || []).find(g => g.id === fx.goalId);
       return `
@@ -294,7 +299,7 @@
         { k: 'endDate', l: 'Діє до (необов’язково)', t: 'date', opt: true }];
       if (isExp) {
         f.push({ k: 'category', l: 'Категорія', t: 'select', o: optList((state.settings.categories || []).concat(['Передплати', 'Скарбничка']), r.category) });
-        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : [['card', 'Спільна картка'], [r.scope, avatarOf(r.scope) + ' Зі своїх']] });
+        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : persPayerOpts(r.scope) });
         if (r.type === 'savings') f.push({ k: 'goalId', l: 'Ціль', t: 'select', o: [['', '— без цілі —']].concat(goalsFor(r.scope).map(g => [g.id, g.title])) });
       }
       return f;

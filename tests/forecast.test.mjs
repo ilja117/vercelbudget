@@ -36,3 +36,11 @@ test('свої: кредит і передплата, платіж у катег
   assert.equal(f.need, 15000 + 3300 + 2000);
   assert.equal(f.incomePlan, 40000);
 });
+test('v6.75: особисте, яке оплачує партнер, — у прогнозі того, хто платить', () => {
+  const s = st();
+  s.fixedExpenses.push({ id: 'b', title: 'Чоботи', amount: 1350, frequency: 'month', startDate: '2026-01-22', scope: 'p2', payer: 'p1', category: 'Одяг' });
+  assert.ok(run(s, 'p1').bills.some(b => b.title === 'Чоботи'));
+  assert.ok(!run(s, 'p2').bills.some(b => b.title === 'Чоботи'));
+  const up = calc.personalUpcoming(s, 'p1', F, T).map(r => r.title), up2 = calc.personalUpcoming(s, 'p2', F, T).map(r => r.title);
+  assert.ok(up.includes('Чоботи') && !up2.includes('Чоботи'));
+});

@@ -262,7 +262,7 @@
         c.innerHTML = `<h3 class="text-base font-bold mb-1">Челендж</h3>` + (active && active.status === 'active'
           ? `<p class="text-sm">Зараз: ${esc(chTitle(active.ch))}, день ${active.day} з ${active.ch.days}.</p>`
           : `<p class="text-xs text-slate-500 mb-3">Кілька днів без однієї категорії. Покажу, скільки це заощадить.</p>
-            <div class="flex flex-wrap gap-2"><select id="ch-cat" aria-label="Категорія" class="flex-1 min-w-0 p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm">${cats.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
+            <div class="flex flex-wrap gap-2"><select id="ch-cat" aria-label="Категорія" class="flex-1 min-w-0 p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm">${(() => { const w = cats.find(x => typeof limitKindOf === 'function' && limitKindOf(state, 'shared', x) === 'want') || cats.find(x => !/оренд|комунал|кредит|здоров/i.test(x)); return cats.map(x => `<option value="${esc(x)}"${x === w ? ' selected' : ''}>${esc(x)}</option>`).join(''); })()}</select>
             <select id="ch-days" aria-label="Скільки днів" class="p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-sm"><option value="7">7 днів</option><option value="14">14 днів</option><option value="30">30 днів</option></select>
             <button type="button" id="ch-start" class="g-btn-sm" style="padding:0 16px;font-size:13px">Почати</button></div>`)
           + `<div class="pt-4 mt-4 border-t flex flex-wrap gap-2">${[y - 1, y].filter(Y => yearReview(state, Y).count > 0).map(Y => `<button type="button" class="px-3 rounded-lg border text-sm min-h-[40px]" data-year="${Y}">Підсумок ${Y} року</button>`).join('')}</div>`;
@@ -310,7 +310,7 @@
         if (!more) {
           recent = document.createElement('div'); recent.id = 'g-recent'; recent.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4';
           more = document.createElement('details'); more.id = 'g-home-more'; more.className = 'g-more';
-          more.innerHTML = '<summary>Детальніше <span class="text-slate-500">· ліміти і платежі</span></summary><div id="g-home-more-body" class="space-y-4 pt-3"></div>';
+          more.innerHTML = '<summary>Детальніше <span class="text-slate-500">· платежі й порівняння</span></summary><div id="g-home-more-body" class="space-y-4 pt-3"></div>';
           try { more.open = localStorage.getItem('usbudget_home_more') === '1'; } catch (e) {}
           more.addEventListener('toggle', () => { try { localStorage.setItem('usbudget_home_more', more.open ? '1' : '0'); } catch (e) {} });
           host.after(recent); recent.after(more);
@@ -318,7 +318,9 @@
         }
         const body = more.querySelector('#g-home-more-body'), ins = document.getElementById('g-insights');
         [...body.children].forEach(c => { if (c !== ins) c.remove(); });
-        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-debt-line')) body.insertBefore(c, ins); });
+        // v6.76: ліміти — одразу на головній (під боргом), а не в «Детальніше»
+        [...host.children].forEach(c => { if (!c.classList.contains('g-hero') && !c.classList.contains('g-debt-line') && !c.querySelector('#g-limits-h')) body.insertBefore(c, ins); });
+        const lim = [...host.children].find(c => c.querySelector('#g-limits-h')); if (lim) host.appendChild(lim);
         renderShop(recent);
         renderMotiv(recent);
         const rows = recentRows();
@@ -363,7 +365,7 @@
         const hero = document.querySelector('#g-hero .g-hero');
         // v6.62.1: без числа (внесків ще немає) — «Звідки це число?» і «Що якщо купити?» не показуємо
         if (hero && hero.querySelector('.g-num') && !hero.querySelector('.g-hero-acts')) hero.insertAdjacentHTML('beforeend', '<div class="g-hero-acts"><button type="button" class="g-why g-chip-btn" data-why="left">Звідки це число?</button><button type="button" class="g-why g-chip-btn" data-whatif>Що якщо купити?</button></div>');
-        const link = (host, k) => { if (host && !host.querySelector('.g-why')) host.insertAdjacentHTML('beforeend', `<button type="button" class="g-why" data-why="${k}">Звідки це число?</button>`); };
+        const link = (host, k) => { if (host && !host.querySelector('.g-why')) host.insertAdjacentHTML('beforeend', ` <button type="button" class="g-why" data-why="${k}">Звідки це число?</button>`); };
         link(document.querySelector('#balance-box > div'), 'debt');
         const cb = document.getElementById('card-balance'); link(cb && cb.parentElement.nextElementSibling, 'card');
       }

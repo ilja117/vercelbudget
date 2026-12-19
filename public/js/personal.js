@@ -192,7 +192,7 @@
 
         head.innerHTML = `
           <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shrink-0" style="background:${color};color:${onColor(color)};font-family:Rubik,sans-serif;font-weight:800">${avatarInner(isP1 ? 'p1' : 'p2', 28)}</div>
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:${color};color:${onColor(color)};font-family:Rubik,sans-serif;font-weight:800">${avatarInner(isP1 ? 'p1' : 'p2', 20)}</div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white">${name}</h2>
@@ -359,7 +359,7 @@
         const allInc = sharedRows.concat(ownRows);
 
         document.getElementById(`pp-${k}-inc-body`).innerHTML = allInc.length ? allInc.join('') : emptyInc;
-        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 block">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span><button onclick="openEdit('pincome', '${i.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button></div></div>`).join('') : emptyInc;
+        document.getElementById(`pp-${k}-inc-mob`).innerHTML = allInc.length ? (d.mode === 'integrated' ? d.shared.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)} (спільний)</span></div><span class="font-bold text-emerald-600">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('') : '') + d.pi.map(i => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs cursor-pointer" role="button" tabindex="0" aria-label="Редагувати" onclick="openEdit('pincome', '${i.id}', '${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><div><span class="font-bold block">${esc(i.source)}</span><span class="text-xs text-slate-400">${dayLabel(i.date)}</span></div><div class="text-right"><span class="font-bold text-emerald-600 whitespace-nowrap">+${i.amount.toLocaleString(APP_LOCALE)}\u00a0${curr} ›</span></div></div>`).join('') : emptyInc;
 
         const pe = applyListFilter(listFilters.pexp[k], d.pe);
         toolbarSummary('pexp:' + k, pe, d.pe, curr);
@@ -374,15 +374,14 @@
         document.getElementById(`pp-${k}-exp-body`).innerHTML = allExp.length ? allExp.join('') : emptyExp;
 
         document.getElementById(`pp-${k}-exp-mob`).innerHTML = pe.length ? pe.map(x => `
-          <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs">
+          <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 flex justify-between items-center text-xs cursor-pointer" role="button" tabindex="0" aria-label="Редагувати" onclick="openEdit('pexpense', '${x.id}', '${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
             <div>
               <span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-700 font-semibold">${esc(x.category)}</span>
               <span class="font-bold block mt-1">${esc(x.title)}</span>
               <span class="text-xs text-slate-400">${dayLabel(x.date)}</span>
             </div>
             <div class="text-right">
-              <span class="font-bold text-rose-600 block">-${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span>
-              <button onclick="openEdit('pexpense', '${x.id}', '${k}')" class="text-pink-600 text-xs font-medium inline-block py-2 px-2 -mr-2">Редагувати</button>
+              <span class="font-bold text-rose-600 whitespace-nowrap">-${x.amount.toLocaleString(APP_LOCALE)}\u00a0${curr} ›</span>
             </div>
           </div>
         `).join('') : emptyExp;

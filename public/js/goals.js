@@ -64,7 +64,7 @@
                   ${goalJar(percent, 40)}<h4 class="font-bold text-sm sm:text-base">${esc(g.title)}</h4>
                   ${scopeBadge}
                 </div>
-                <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} ${g.deadline ? `· До: ${esc(fmtDateLong(g.deadline))}` : ''}</p>
+                <p class="text-xs text-slate-500">${g.current.toLocaleString(APP_LOCALE)} з ${g.target.toLocaleString(APP_LOCALE)}\u00a0${curr} · ${percent}% ${g.deadline ? `· До: ${esc(fmtDateLong(g.deadline))}` : ''}</p>
               </div>
               <span class="flex items-center"><button onclick="openEdit('goal', '${g.id}')" class="g-goal-edit" aria-label="Редагувати ціль">${ICON('pencil', 18)}</button></span>
             </div>
@@ -72,7 +72,7 @@
               <div class="bg-pink-500 h-full rounded-full transition-all duration-500" style="width: ${percent}%"></div>
             </div>
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
-              <span class="text-xs font-semibold text-pink-600">Прогрес: ${percent}%</span>
+              <label for="gc-amt-${g.id}" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Додати в ціль: сума і хто вносить</label>
               <div class="flex flex-wrap items-center gap-1.5">
                 <input type="number" min="1" id="gc-amt-${g.id}" placeholder="Сума" class="w-24 p-2.5 rounded-xl border bg-white dark:bg-slate-900 text-xs">
                 <button onclick="contributeGoal('${g.id}', 'p1')" class="bg-pink-500 hover:bg-pink-600 text-white px-3 py-2.5 rounded-xl text-xs font-semibold transition shadow-sm inline-flex items-center gap-1.5">${mono('p1')}<span>${esc(getPartner1Name())}</span></button>

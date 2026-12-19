@@ -199,7 +199,7 @@
         const sig = JSON.stringify(keys) + nameOf('p1') + nameOf('p2') + JSON.stringify(monoSt);
         if (card.dataset.sig === sig) return;
         card.dataset.sig = sig;
-        card.innerHTML = `<h3 class="text-base sm:text-lg font-bold">Автоплатежі з телефона</h3>
+        card.innerHTML = `<h3 class="text-base sm:text-lg font-bold">💳 Автоплатежі з телефона</h3>
           <p class="text-xs text-slate-500 mt-1 mb-3">Оплата Apple Pay чи Google Pay сама з'являється на головній у «Нові з картки». Кожен налаштовує свій телефон своїм посиланням.</p>
           ${['p1', 'p2'].map(k => `<div class="py-3 border-t flex flex-wrap items-center gap-2" data-ibk="${k}"><span class="font-semibold flex-1 min-w-[120px]">${e(nameOf(k))}</span>
             ${keys[k] ? `<button type="button" data-ibk-copy class="g-btn-sm" style="padding:0 14px;font-size:13px">Скопіювати посилання</button><button type="button" data-ibk-test class="px-3 rounded-lg border text-sm min-h-[40px]">Перевірити</button><button type="button" data-ibk-new class="px-3 rounded-lg border text-sm min-h-[40px]">Новий ключ</button><span data-ibk-msg class="basis-full text-xs text-slate-500"></span>`

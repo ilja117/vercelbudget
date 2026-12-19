@@ -26,7 +26,10 @@
           + (income > 0
             ? `<p class="text-sm mt-1">${L('Дохід', 'Income')} ${money(income)}${f.incomePlan > (personalOf(k).income || 0) ? ` <span class="text-xs text-slate-500">(${L('очікуваний', 'expected')})</span>` : ''} → ${left >= 0 ? `<b class="${ok}">${L('лишиться', 'left over')} ${money(left)}</b>` : `<b class="${bad}">${L('бракує', 'short by')} ${money(-left)}</b>`}</p>`
             : `<p class="text-sm mt-1 text-slate-600 dark:text-slate-300">${L('Додайте дохід — покажу, скільки лишиться.', 'Add income to see what is left over.')}</p>`);
-        return `<h3 class="text-base font-bold">${L('Прогноз на ', 'Forecast for ')}${esc(month)}</h3>${sub(L('Скільки грошей треба на цей місяць за лімітами й платежами', 'How much you need this month by limits and bills'))}<div class="mt-2">${rows}</div>${total}`;
+        // v6.76: згорнуто — заголовок і один рядок «потрібно · лишиться/бракує»; розгорнуто — розкладка
+        const short = `${L('потрібно', 'need')} ${money(f.need)}` + (income > 0 ? ` · ${left >= 0 ? `<span class="${ok}">${L('лишиться', 'left over')} ${money(left)}</span>` : `<span class="${bad}">${L('бракує', 'short by')} ${money(-left)}</span>`}` : '');
+        const open = !!(window.__fcOpen || {})[k];
+        return `<details data-fc="${k}"${open ? ' open' : ''}><summary class="cursor-pointer list-none flex items-center justify-between gap-3 min-h-[44px]"><span class="min-w-0"><b class="block text-base">${L('Прогноз на ', 'Forecast for ')}${esc(month)}</b><span class="block text-sm">${short}</span></span><span class="g-fc-chev" aria-hidden="true"></span></summary>${sub(L('Скільки грошей треба на цей місяць за лімітами й платежами', 'How much you need this month by limits and bills'))}<div class="mt-2">${rows}</div>${total}</details>`;
       }
 
       function render() {
@@ -44,4 +47,5 @@
         });
       }
       onPersonal(function () { try { render(); } catch (e) { console.error(e); } });
+      document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.fc) (window.__fcOpen = window.__fcOpen || {})[d.dataset.fc] = d.open; }, true);
     })();

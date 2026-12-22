@@ -523,9 +523,25 @@
     // Посилання з іконки застосунку: #quick відкриває «Що сталося?», #fixed тощо — вкладку
     function openFromHash() {
       const h = (location.hash || '').replace('#', '');
-      if (h === 'quick') openQuickAdd();
-      else if (h && document.getElementById('tab-' + h)) switchTab(h);
+      if (h === 'quick') { history.replaceState(null, '', '#' + activeTabId); openQuickAdd(); }
+      else if (h && h !== activeTabId && hashTab()) switchTab(h);
     }
+    // v6.78: розділ з адреси; '' — там не розділ (#quick, #import)
+    function hashTab() {
+      const h = (location.hash || '').slice(1);
+      return !h ? 'dashboard' : document.getElementById('tab-' + h) ? h : '';
+    }
+    // «Назад» / «Вперед». Відкрите вікно «Назад» лише закриває, розділ лишається. PIN: switchTab малює замок, як і при натисканні в меню
+    window.addEventListener('popstate', () => {
+      const t = hashTab(), bd = document.getElementById('modal-backdrop'), fx = document.getElementById('fx-ov');
+      const ask = bd && !bd.classList.contains('hidden'), conv = fx && !fx.classList.contains('hidden');
+      if (t && t !== activeTabId && (ask || conv || document.getElementById('edit-modal'))) {
+        if (ask) closeModal(); else if (document.getElementById('edit-modal')) closeEdit(); else { fx.classList.add('hidden'); fx.classList.remove('flex'); }
+        history.pushState(null, '', '#' + activeTabId);
+        return;
+      }
+      if (!t) openFromHash(); else if (t !== activeTabId) switchTab(t);
+    });
 
     onRender(function () { renderAppCard(); });
     // v6.58: заготовки знімаються, щойно з'явились дані (база або демо); інакше — з першим знімком бази (sync.js) чи за 12 с
@@ -565,7 +581,8 @@
       setupMotion();
       setupAppCard();
       setupFab();
-      setTimeout(openFromHash, 300);
+      const ver = document.getElementById('app-version'); if (ver) ver.textContent = window.USB_VERSION; // v6.78: версія — лише в <title>
+      setTimeout(openFromHash, hashTab() ? 0 : 300); // розділ після оновлення — одразу, без миготіння головної
       setTimeout(localDailyReminder, 4000);
       setupGraphicDashboard();
       initPrivacy();

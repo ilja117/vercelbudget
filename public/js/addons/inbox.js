@@ -84,9 +84,9 @@
         const amount = Math.round(Number(String(d.amount).replace(',', '.')) * 100) / 100;
         if (!(amount > 0)) { showModal('Сума', 'Вкажіть суму більше нуля.'); return; }
         const before = clone(flattenState(state));
-        if (it.kind === 'in') (state.personalIncomes = state.personalIncomes || []).push({ id: 'ib_' + id, owner: d.owner, date: isoOf(it.ts), source: it.merchant, amount, bank: 'inbox:' + id });
+        if (it.kind === 'in') (state.personalIncomes = state.personalIncomes || []).push({ id: 'ib_' + id, owner: d.owner, date: isoOf(it.ts), source: it.merchant, amount, bank: 'inbox:' + id, ts: it.ts });
         else {
-          const rec = { id: 'ib_' + id, date: isoOf(it.ts), title: it.merchant, amount, category: d.cat, bank: 'inbox:' + id };
+          const rec = { id: 'ib_' + id, date: isoOf(it.ts), title: it.merchant, amount, category: d.cat, bank: 'inbox:' + id, ts: it.ts };
           if (d.for === 'own' || d.for === 'partner') (state.personalExpenses = state.personalExpenses || []).push(persRec(rec, ownerOf(it, d.for), it.who));
           else state.expenses.push(Object.assign(rec, { payer: d.for === 'shared:card' ? 'card' : it.who }, it.who === 'p1' || it.who === 'p2' ? { by: it.who } : {}));
           // Запам'ятати вибір для цього магазину

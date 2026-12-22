@@ -206,7 +206,7 @@
             <button type="button" onclick="togglePersonalSetup('${k}')" aria-expanded="${!!ppSetupOpen[k]}" aria-controls="pp-${k}-setup" class="px-3 py-2 rounded-xl text-xs font-semibold border min-h-[40px]">${ppSetupOpen[k] ? 'Готово' : 'Налаштування'}</button>
           </div>
         `;
-        const pinBox = document.getElementById(`pp-${k}-pin`);
+        const pinBox = document.getElementById(`pp-${k}-pinbox`);
         if (pinBox) pinBox.innerHTML = `<div><div class="text-sm font-semibold">PIN-захист</div><div class="text-xs text-slate-500">${pinOf(k) ? 'Увімкнено: вкладку можна заблокувати кнопкою вгорі.' : 'Не встановлено: вкладку бачить кожен, хто відкрив застосунок.'}</div></div>
           <button type="button" onclick="switchTab('settings')" class="px-3 py-2 rounded-xl text-xs font-semibold border min-h-[40px] shrink-0">${pinOf(k) ? 'Змінити' : 'Встановити'}</button>`;
 

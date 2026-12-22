@@ -130,13 +130,22 @@
       return changed;
     }
 
+    // v6.78: пошук за сумою. «454» → 454,00–454,99; «79,89», «79.89», «1 250 ₴» — як написано. Не число → ''
+    function amountQuery(q, cur) {
+      let s = q.replace(/\s/g, '').replace(/^[-−+]/, '');
+      if (cur && s.endsWith(cur.toLowerCase())) s = s.slice(0, -cur.length);
+      s = s.replace(/^(\d{1,3})((?:,\d{3})+)(?=\.|$)/, (m, a, b) => a + b.replace(/,/g, '')).replace(',', '.'); // 1,250 — тисячі в англійському записі
+      return /^\d+$/.test(s) ? s + '.' : /^\d+\.\d{0,2}$/.test(s) ? s : '';
+    }
     function filterList(f, arr, slotOf) {
-      const q = (f.q || '').trim().toLowerCase();
-      const r = arr.filter(x => (!q || [x.title, x.source, x.category, x.note, nameOfAny(x.from || x.partner || x.payer)].join(' ').toLowerCase().indexOf(q) >= 0)
+      const q = (f.q || '').trim().toLowerCase(), sum = amountQuery(q, getCurrency());
+      const r = arr.filter(x => (!q || (sum && Math.abs(Number(x.amount) || 0).toFixed(2).startsWith(sum)) || [x.title, x.source, x.category, x.note, nameOfAny(x.from || x.partner || x.payer)].join(' ').toLowerCase().indexOf(q) >= 0)
         && (!f.cat || x.category === f.cat) && (!f.who || slotOf(x.from || x.partner || x.payer || '') === f.who));
+      const pos = new Map(arr.map((x, i) => [x, i])), key = x => ({ id: x.id, ts: x.ts, date: x.date || '', i: pos.get(x) });
+      const byNew = (a, b) => newerFirst(key(a), key(b)); // v6.78: той самий порядок, що в «Останніх записах»
       const cmp = {
-        'new': (a, b) => (b.date || '').localeCompare(a.date || ''),
-        old: (a, b) => (a.date || '').localeCompare(b.date || ''),
+        'new': byNew,
+        old: (a, b) => byNew(b, a),
         big: (a, b) => b.amount - a.amount,
         small: (a, b) => a.amount - b.amount
       }[f.sort];
@@ -539,6 +548,11 @@
       if (tabId === 'fixed') renderFixedExpenses();
       if (tabId === 'expenses') renderCategoryLimitsEditor();
     }
+
+    // v6.78: розділ — в адресі (#expenses) й історії браузера. «Назад»/«Вперед» — popstate в app.js: там адреса вже нова, тож тут не дублюється
+    onTab(function (t) {
+      if (((location.hash || '').slice(1) || 'dashboard') !== t) try { history.pushState(null, '', '#' + t); } catch (e) {}
+    });
 
     function openModalBackdrop() {
       const backdrop = document.getElementById('modal-backdrop');

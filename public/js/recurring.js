@@ -72,10 +72,10 @@
       }
       const today = getTodayString(), eid = eidFor(fx, occ), before = clone(flattenState(state));
       fx.paidPeriods.push(occ);
-      if (fx.kind === 'income') (state.personalIncomes = state.personalIncomes || []).push({ id: eid, owner: fx.scope, date: occ, paidOn: today, source: fx.title, amount: fx.amount });
-      else if (fx.kind === 'contribution') (state.contributions = state.contributions || []).push({ id: eid, from: fx.scope, date: occ, paidOn: today, amount: fx.amount, note: fx.title });
+      if (fx.kind === 'income') (state.personalIncomes = state.personalIncomes || []).push({ id: eid, owner: fx.scope, date: occ, paidOn: today, ts: Date.now(), source: fx.title, amount: fx.amount });
+      else if (fx.kind === 'contribution') (state.contributions = state.contributions || []).push({ id: eid, from: fx.scope, date: occ, paidOn: today, ts: Date.now(), amount: fx.amount, note: fx.title });
       else {
-        const rec = { id: eid, date: occ, paidOn: today, title: fx.title + ' (регулярний)', amount: fx.amount, category: fx.category || 'Інше' };
+        const rec = { id: eid, date: occ, paidOn: today, ts: Date.now(), title: fx.title + ' (регулярний)', amount: fx.amount, category: fx.category || 'Інше' };
         if (fx.type === 'savings') rec.kind = 'savings';
         if (fx.scope === 'shared') state.expenses.push(Object.assign(rec, { payer: fx.payer || 'card' }));
         else { rec.owner = fx.scope; if (fx.payer === 'card') rec.fromCard = true; else if ((fx.payer === 'p1' || fx.payer === 'p2') && fx.payer !== fx.scope) { rec.paidBy = fx.payer; rec.title += ' (оплата: ' + nameOf(fx.payer) + ')'; } (state.personalExpenses = state.personalExpenses || []).push(rec); }
@@ -131,14 +131,17 @@
         .map(fx => ({ fx, month: Math.round(monthlyOf(fx)), next: fxOccurrences(fx, today, addDays(today, 400))[0] || '' }))
         .sort((a, b) => b.month - a.month);
       const month = list.reduce((t, x) => t + x.month, 0);
-      return { list, month, year: Math.round(month * 12) };
+      // v6.78: справжні платежі за наступні 12 місяців — з датою завершення й без уже проведених (раніше month * 12)
+      const d = parseLocalDate(today), to = addDays(toLocalISO(new Date(d.getFullYear() + 1, d.getMonth(), d.getDate())), -1);
+      const year = list.reduce((t, x) => t + fxOccurrences(x.fx, today, to).filter(o => !paidKeyFor(x.fx, o)).length * (Number(x.fx.amount) || 0), 0);
+      return { list, month, year: Math.round(year * 100) / 100 };
     }
     function renderSubs() {
       const box = document.getElementById('rec-subs');
       if (!box) return;
       const today = getTodayString(), all = (state.fixedExpenses || []).filter(visibleRec), showP = showPersonalRec();
       const s = subsOf({ fixedExpenses: showP ? all : all.filter(fx => !isPersonalRec(fx)) }, today);
-      box.innerHTML = s.list.length ? `<div class="p-3 rounded-xl border mb-2.5" data-fold="0"><div class="flex items-baseline justify-between gap-3"><b class="text-sm">Підписки</b><span class="text-sm g-num whitespace-nowrap">${fmtMoney(s.month)}/міс · ${fmtMoney(s.year)}/рік</span></div>
+      box.innerHTML = s.list.length ? `<div class="p-3 rounded-xl border mb-2.5" data-fold="0"><div class="flex flex-wrap items-baseline justify-between gap-x-3"><b class="text-sm">Підписки</b><span class="text-sm g-num">${fmtMoney(s.month)}/міс · ${fmtMoney(s.year)} за наступні 12 міс</span></div>
         ${s.list.map(x => `<div class="flex items-baseline justify-between gap-3 py-1.5 border-t text-sm mt-1.5"><span class="min-w-0 truncate">${esc(x.fx.title)}${x.fx.scope && x.fx.scope !== 'shared' ? ' · ' + esc(nameOf(x.fx.scope)) : ''}</span><span class="whitespace-nowrap"><b class="g-num">${fmtMoney(x.fx.amount)}</b>${x.next ? ' · наступна ' + fmtDay(x.next) : ''}</span></div>`).join('')}</div>` : '';
     }
     function renderRecurring() {

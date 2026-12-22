@@ -28,6 +28,7 @@ test('свої файли css/ і js/ — з хешем вмісту і в SHELL
   const html = readFileSync(join(root, 'public/index.html'), 'utf8'), sw = readFileSync(join(root, 'public/sw.js'), 'utf8');
   const ver = html.match(/<title>[^<]*· v([\d.]+)<\/title>/)[1];
   assert.equal(sw.match(/const CACHE = 'usbudget-v([\d.]+)'/)[1], ver, 'CACHE у sw.js ≠ версії в <title>');
+  assert.doesNotMatch(html.slice(html.indexOf('<header'), html.indexOf('</header>')), /v\d+\.\d+/, 'версія в шапці — лише з <title> (USB_VERSION)');
   const files = [...html.matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)].map(m => m[1]);
   assert.ok(files.length >= 3);
   for (const f of files) {

@@ -171,7 +171,7 @@
       const open = !!ppSetupOpen[k], box = document.getElementById(`pp-${k}-setup`);
       if (!box) return;
       box.hidden = !open && !rangeOn;
-      ['pin', 'cats-card'].forEach(id => { const el = document.getElementById(`pp-${k}-${id}`); if (el) el.style.display = open ? '' : 'none'; }); // клас flex перебиває hidden
+      ['pinbox', 'cats-card'].forEach(id => { const el = document.getElementById(`pp-${k}-${id}`); if (el) el.style.display = open ? '' : 'none'; }); // клас flex перебиває hidden
     }
     function togglePersonalSetup(k) {
       ppSetupOpen[k] = !ppSetupOpen[k];
@@ -196,7 +196,7 @@
 
           <div id="pp-${k}-setup" class="space-y-4 sm:space-y-6" data-fold="0" hidden>
           <div id="pp-${k}-range" class="${card}" data-fold="0"></div>
-          <div id="pp-${k}-pin" class="${card} flex items-center justify-between gap-3" data-fold="0"></div>
+          <div id="pp-${k}-pinbox" class="${card} flex items-center justify-between gap-3" data-fold="0"></div>
           <div id="pp-${k}-cats-card" class="${card} space-y-4" data-fold="0">
             <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-2">
               <h3 class="text-sm sm:text-base font-bold flex items-center gap-2"><span>🏷️</span> Власні категорії та ліміти</h3>

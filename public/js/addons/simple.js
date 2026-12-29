@@ -144,6 +144,7 @@
             + (ahead ? row('Записи з пізнішою датою', (ahead < 0 ? '− ' : '+ ') + fmtMoney(Math.abs(ahead))) : '')
             + row(hm.card >= 0 ? 'Є на картці зараз' : 'Картка в мінусі', fmtMoney(Math.abs(hm.card)), 'text-base')
             + '<div class="pt-3 text-xs text-slate-500">Підсумок місяця</div>'
+            + (Math.abs(budget + adjI - sumOf(perI)) >= 0.01 ? '<p class="text-xs text-slate-500">Тут усі записи місяця за їхньою датою — і ті, що раніше за дату «Рахувати з». Вище — лише гроші, що пройшли через картку.</p>' : '')
             + row('Внески на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
             + row('Витратили разом', '− ' + fmtMoney(spent))
             + sub('Зі спільної картки', fmtMoney(by(exN, 'card', 'payer')))

@@ -319,6 +319,7 @@
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
     // v6.80
+    'Тут усі записи місяця за їхньою датою — і ті, що раніше за дату «Рахувати з». Вище — лише гроші, що пройшли через картку.': 'This counts every record of the month by its date, including those before the “Count from” date. Above is only the money that went through the card.',
     'Борг змінився': 'The debt has changed',
     'Поки вікно було відкрите, дані оновились. Перевірте суму й запишіть ще раз.': 'The data was updated while this window was open. Check the amount and record it again.',
     'Перейменувати категорію': 'Rename category', 'Нова назва': 'New name', 'Введіть назву до 40 символів.': 'Enter a name of up to 40 characters.', 'Така категорія вже є.': 'This category already exists.',

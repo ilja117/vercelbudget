@@ -837,6 +837,49 @@ function personalForecast(st, k, from, to, shLim, myLim) {
   return { share, shLimits, shBills, sharedNeed, myShare, put, toPut: Math.max(0, myShare - put), bills, billsSum, ownLimits, need: myShare + billsSum + ownLimits, incomePlan };
 }
 
+// v6.80: платіж із виписки чи телефона = регулярний платіж?
+const fxPayer = fx => fx.scope === 'p1' || fx.scope === 'p2' ? (fx.payer === 'card' || fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : fx.scope) : (fx.payer || 'card');
+// Чи міг цей платіж пройти карткою owner (p1|p2|card): 2 — так і заплановано, 1 — платить інший (тоді потрібна схожа назва), 0 — ні
+function billFits(fx, isIn, owner) {
+  if (fx.kind === 'contribution') return isIn ? (owner === 'card' ? 2 : 0) : (fx.scope === owner ? 2 : 0);
+  if (fx.kind === 'income') return isIn && fx.scope === owner ? 2 : 0;
+  if (isIn) return 0;
+  if (fxPayer(fx) === owner) return 2;
+  return owner === 'card' || !fx.scope || fx.scope === 'shared' || fx.scope === owner ? 1 : 0; // особисте партнера в чужій виписці не показуємо
+}
+const BILL_LAT = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia' };
+const BILL_STOP = /^(оплат|плат[іи]ж|плата|переказ|послуг|рахун|картк|внесо|регул|місяч|щоміс|особис|спільн|payme|monob|моноб|приват|privat)/;
+const billWords = s => String(s || '').toLowerCase().split(/[^a-zа-яіїєґ0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w) && !BILL_STOP.test(w)).map(w => w.replace(/[а-яіїєґ]/g, c => BILL_LAT[c] === undefined ? c : BILL_LAT[c]).slice(0, 5));
+const billNameHit = (a, b) => { const B = billWords(b); return billWords(a).some(w => B.indexOf(w) >= 0); };
+// Найближчий до дати термін платежу, не далі n днів → { occ, key (сплачено), days } | null
+function billNear(fx, date, n) {
+  const w = fx.frequency === 'week' ? Math.min(n, 3) : n;
+  return fxOccurrences(fx, addDays(date, -w), addDays(date, w)).map(o => ({ occ: o, key: paidKeyFor(fx, o), days: Math.abs(daysFromTo(o, date)) })).sort((a, b) => a.days - b.days || (a.occ < b.occ ? -1 : 1))[0] || null;
+}
+// items: [{ amount, date, title, isIn, cat?, rule? }] — cat: здогад категорії магазину; rule: id регулярного, який вибрали минулого разу ('' — не регулярний).
+// Повертає масив тієї ж довжини: { fx, occ, key, sure } | null; кожен термін — лише одній операції; sure = збіглася назва або минулий вибір.
+function matchBills(st, items, owner) {
+  const out = items.map(() => null), used = {}, pairs = [];
+  items.forEach((it, i) => {
+    if (it.rule === '') return;
+    (st.fixedExpenses || []).forEach(fx => {
+      const plan = Number(fx.amount) || 0, fit = billFits(fx, it.isIn, owner);
+      if (!fit || !(plan > 0)) return;
+      const name = it.rule === fx.id || billNameHit(fx.title, it.title), diff = Math.abs(plan - it.amount), exact = diff < 0.005;
+      if (it.rule && it.rule !== fx.id && (st.fixedExpenses || []).some(x => x.id === it.rule)) return;
+      if (name ? diff > plan * 0.35 + 0.005 : !exact || fit < 2 || (it.cat && it.cat !== 'Інше' && it.cat !== fx.category)) return;
+      const n = billNear(fx, it.date, name ? 14 : 5); if (!n) return;
+      pairs.push({ i, fx, n, name, id: fx.id + '|' + n.occ, score: (it.rule === fx.id ? 200 : 0) + (exact ? 50 : 40 * (1 - diff / plan)) - n.days });
+    });
+  });
+  const take = p => { out[p.i] = { fx: p.fx, occ: p.n.occ, key: p.n.key, sure: p.name }; used[p.id] = 1; }, free = p => !out[p.i] && !used[p.id];
+  pairs.filter(p => p.name).sort((a, b) => b.score - a.score).forEach(p => { if (free(p)) take(p); });
+  // без назви — лише коли варіант один: дві однакові суми поруч не вгадуємо
+  const rest = pairs.filter(p => !p.name && free(p));
+  rest.filter(p => !rest.some(q => q !== p && (q.i === p.i || q.id === p.id))).forEach(take);
+  return out;
+}
+
 // v6.79: «Нові з картки» — чи схожий платіж уже записано (або чекає з іншого сповіщення чи телефона). Лише підказка, нічого не ховає.
 // Свої записи — та сама сума й дата ±1 день; записи з телефона — до 10 хв, або той самий день під іншою назвою. → { title, date, wait, who } | null
 function inboxTwin(it, st, waiting) {

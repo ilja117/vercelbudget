@@ -55,6 +55,32 @@
     }
 
     // --- проведення та скасування ---
+    // Позначає термін occ сплаченим і створює запис. o (v6.80, з виписки чи телефона): amount, paidOn, ts, bank, payer — хто насправді платив
+    function bookOccurrence(fx, occ, o) {
+      o = o || {};
+      const today = getTodayString(), eid = eidFor(fx, occ), amount = o.amount || fx.amount, payer = o.payer || fx.payer;
+      const base = { id: eid, date: occ, paidOn: o.paidOn || today, ts: o.ts || Date.now(), amount };
+      if (o.bank) base.bank = o.bank;
+      (fx.paidPeriods = fx.paidPeriods || []).push(occ);
+      if (fx.kind === 'income') (state.personalIncomes = state.personalIncomes || []).push(Object.assign(base, { owner: fx.scope, source: fx.title }));
+      else if (fx.kind === 'contribution') (state.contributions = state.contributions || []).push(Object.assign(base, { from: fx.scope, note: fx.title }));
+      else {
+        const rec = Object.assign(base, { title: fx.title + ' (регулярний)', category: fx.category || 'Інше' });
+        if (fx.type === 'savings') rec.kind = 'savings';
+        if (fx.scope === 'shared') state.expenses.push(Object.assign(rec, { payer: payer || 'card' }));
+        else { rec.owner = fx.scope; if (payer === 'card') rec.fromCard = true; else if ((payer === 'p1' || payer === 'p2') && payer !== fx.scope) { rec.paidBy = payer; rec.title += ' (оплата: ' + nameOf(payer) + ')'; } (state.personalExpenses = state.personalExpenses || []).push(rec); }
+        const g = fx.type === 'savings' && fx.goalId && (state.goals || []).find(x => x.id === fx.goalId);
+        if (g) { g.current += amount; (g.history = g.history || []).push({ date: base.paidOn, partner: fx.scope === 'shared' ? (payer || 'card') : fx.scope, amount, src: eid }); }
+      }
+      return eid;
+    }
+    // Запис уже сплаченого терміну (і чи ділили його на частини)
+    function bookedRec(fx, key) {
+      const eid = eidFor(fx, key), all = [].concat(state.expenses || [], state.personalExpenses || [], state.personalIncomes || [], state.contributions || []);
+      const rec = all.find(x => x.id === eid);
+      return rec ? { rec, split: all.some(x => String(x.id).indexOf(eid + '_s') === 0) } : null;
+    }
+
     function payOccurrence(id, occ) {
       const fx = (state.fixedExpenses || []).find(x => x.id === id);
       if (!fx) return;
@@ -70,18 +96,8 @@
         }, 'Прибрати', true);
         return;
       }
-      const today = getTodayString(), eid = eidFor(fx, occ), before = clone(flattenState(state));
-      fx.paidPeriods.push(occ);
-      if (fx.kind === 'income') (state.personalIncomes = state.personalIncomes || []).push({ id: eid, owner: fx.scope, date: occ, paidOn: today, ts: Date.now(), source: fx.title, amount: fx.amount });
-      else if (fx.kind === 'contribution') (state.contributions = state.contributions || []).push({ id: eid, from: fx.scope, date: occ, paidOn: today, ts: Date.now(), amount: fx.amount, note: fx.title });
-      else {
-        const rec = { id: eid, date: occ, paidOn: today, ts: Date.now(), title: fx.title + ' (регулярний)', amount: fx.amount, category: fx.category || 'Інше' };
-        if (fx.type === 'savings') rec.kind = 'savings';
-        if (fx.scope === 'shared') state.expenses.push(Object.assign(rec, { payer: fx.payer || 'card' }));
-        else { rec.owner = fx.scope; if (fx.payer === 'card') rec.fromCard = true; else if ((fx.payer === 'p1' || fx.payer === 'p2') && fx.payer !== fx.scope) { rec.paidBy = fx.payer; rec.title += ' (оплата: ' + nameOf(fx.payer) + ')'; } (state.personalExpenses = state.personalExpenses || []).push(rec); }
-        const g = fx.type === 'savings' && fx.goalId && (state.goals || []).find(x => x.id === fx.goalId);
-        if (g) { g.current += fx.amount; (g.history = g.history || []).push({ date: today, partner: fx.scope === 'shared' ? (fx.payer || 'card') : fx.scope, amount: fx.amount, src: eid }); }
-      }
+      const before = clone(flattenState(state));
+      bookOccurrence(fx, occ);
       const after = flattenState(state), touched = {};
       Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
       saveToCloud(); renderAll();

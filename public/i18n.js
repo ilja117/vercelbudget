@@ -319,6 +319,10 @@
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
     // v6.80
+    'Що це за операція': 'What this is',
+    'Не регулярний': 'Not a recurring one',
+    'Звичайний дохід': 'Ordinary income',
+    'Провести': 'Record',
     'Поповнити ціль': 'Top up the goal',
     'Поповнити': 'Top up',
     'Змінити внесок': 'Edit contribution',
@@ -405,6 +409,14 @@
   };
 
   var P = [
+    [/^(\d{2}\.\d{2}) · схоже, вже записано: «(.+)»$/, '$1 · looks already recorded: “$2”'],
+    [/^Регулярний: (.+)$/, 'Recurring: $1'], [/^Дохід: (.+)$/, 'Income: $1'], [/^регулярних: (\d+)$/, 'recurring: $1'], [/^Звірити з регулярними: (\d+)$/, 'Match with recurring: $1'], [/^Звірено з регулярними: (\d+)$/, 'Matched with recurring: $1'],
+    [/^Уже позначено сплаченим за (\S+) — вдруге не додається\.$/, 'Already marked paid for $1 — not added twice.'],
+    [/^Уже позначено сплаченим за (\S+) — другого запису не буде\.$/, 'Already marked paid for $1 — no second record.'],
+    [/^Уже позначено сплаченим за (\S+) — другого запису не буде\. Суму виправимо: (.+) → (.+)\.$/, 'Already marked paid for $1 — no second record. Amount will be corrected: $2 → $3.'],
+    [/^Буде позначено сплаченим за (\S+)\. Зазвичай (.+), запишемо (.+)\.$/, 'Will be marked paid for $1. Usually $2, will record $3.'],
+    [/^Буде позначено сплаченим за (\S+)\. Збіглися сума й дата — перевірте, чи це він\.$/, 'Will be marked paid for $1. Amount and date match — check that it is the one.'],
+    [/^Буде позначено сплаченим за (\d\d\.\d\d)\.$/, 'Will be marked paid for $1.'],
     [/^Ліміт «(.+)» · заброньовано$/, '“$1” limit · reserved'], [/^Ліміт «(.+)» · (.+)$/, '“$1” limit · $2'],
     [/^Свої гроші: (.+)$/, 'Own money: $1'], [/^До цілі бракує лише (.+)\.$/, 'The goal needs only $1 more.'], [/^У ліміті «(.+)» лишилось (.+)\.$/, 'The “$1” limit has $2 left.'],
     [/^Додано в ціль: (.+)$/, 'Added to the goal: $1'], [/^Усі внески \((\d+)\)$/, 'All contributions ($1)'], [/^(.+) · ліміт «(.+)»$/, '$1 · “$2” limit'], [/^Змінити внесок: (.+)$/, 'Edit contribution: $1'],

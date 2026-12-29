@@ -154,7 +154,7 @@
       impReadFile(f).then(p => { imp.raw = p; impLoad(p); }).catch(e => { err.textContent = (e && e.message && !/load/.test(e.message)) ? e.message : 'Не вдалося прочитати файл. Потрібен інтернет для першого відкриття Excel.'; });
     }
     function impLoad(p) {
-      const seen = new Set([].concat(state.expenses || [], state.personalExpenses || [], state.personalIncomes || []).map(r => r.bank).filter(Boolean));
+      const seen = new Set([].concat(state.expenses || [], state.personalExpenses || [], state.personalIncomes || [], state.contributions || []).map(r => r.bank).filter(Boolean));
       imp.bank = p.bank;
       imp.items = p.items.filter(t => !seen.has(t.bank)).map(t => impClassify(t, imp.owner));
       // v6.8: платіж, уже доданий із телефона («Нові з картки»), не дублювати — вимкнути з приміткою
@@ -166,10 +166,50 @@
         const j = phone.findIndex(r => Math.abs(r.amount - it.amount) < 0.01 && near(r.date, it.date));
         if (j >= 0) { phone.splice(j, 1); it.on = false; it.twin = true; it.notes.push('схоже, вже додано з телефона'); }
       });
+      impBills();
       imp.dups = p.items.length - imp.items.length;
       const dates = p.items.map(t => t.date).sort();
-      document.getElementById('imp-info').textContent = `${p.bank} · операцій: ${p.items.length}` + (dates.length ? ` · ${fmtD(dates[0])}–${fmtD(dates[dates.length - 1])}` : '') + (imp.dups ? ` · уже імпортовано раніше: ${imp.dups}` : '');
+      document.getElementById('imp-info').textContent = `${p.bank} · операцій: ${p.items.length}` + (dates.length ? ` · ${fmtD(dates[0])}–${fmtD(dates[dates.length - 1])}` : '') + (imp.items.some(it => it.fx) ? ` · регулярних: ${imp.items.filter(it => it.fx).length}` : '') + (imp.dups ? ` · уже імпортовано раніше: ${imp.dups}` : '');
       impRender();
+    }
+    // v6.80: регулярні платежі впізнаємо самі; решту, схожу на вже записане вручну, вимикаємо
+    function impBills() {
+      const its = imp.items.filter(it => !it.twin);
+      matchBills(state, its.map(it => { const r = impRules().find(x => x.k === it.key); return { amount: it.amount, date: it.date, title: it.title, isIn: it.isIn, cat: impGuess(it), rule: r ? r.fx : undefined }; }), imp.owner)
+        .forEach((m, i) => { if (m) impSetFx(its[i], m.fx, m.sure); });
+      const near = (a, b) => Math.abs(new Date(a) - new Date(b)) <= 86400000, own = imp.owner;
+      const mine = {
+        out: [].concat((state.expenses || []).filter(r => (r.payer || 'card') === own), (state.personalExpenses || []).filter(r => own === 'card' ? r.fromCard : !r.fromCard && (r.paidBy || r.owner) === own), (state.contributions || []).filter(r => r.from === own)).filter(r => r.kind !== 'savings'),
+        in: own === 'card' ? (state.contributions || []).slice() : (state.personalIncomes || []).filter(r => r.owner === own) };
+      const claimed = new Set(imp.items.map(it => it.bill && it.bill.rec && it.bill.rec.id).filter(Boolean));
+      ['out', 'in'].forEach(k => { mine[k] = mine[k].filter(r => !r.bank && !claimed.has(r.id)); });
+      its.filter(it => !it.fx).forEach(it => {
+        const list = mine[it.isIn ? 'in' : 'out'], j = list.findIndex(r => Math.abs(r.amount - it.amount) < 0.005 && (near(r.date, it.date) || (r.paidOn && near(r.paidOn, it.date))));
+        if (j < 0) return;
+        const r = list.splice(j, 1)[0];
+        it.on = false; it.twin = true; it.notes = [`схоже, вже записано: «${r.title || r.source || r.note || 'Внесок на картку'}»`];
+      });
+      imp.items.forEach(it => { it.def = Object.assign({}, it.def, { fx: it.fx || '' }); });
+    }
+    // Привʼязати операцію до регулярного: вільний термін — провести; уже сплачений — лише звірити суму, без другого запису
+    function impSetFx(it, fx, sure) {
+      const n = billNear(fx, it.date, 14); if (!n) return;
+      const b = n.key ? bookedRec(fx, n.key) : null;
+      it.fx = fx.id; it.parts = []; it.on = true;
+      it.bill = { occ: n.occ, key: n.key || '', rec: b && b.rec, split: !!b && b.split, sure: sure !== false };
+      if (n.key && (!b || b.rec.bank)) { it.on = false; it.twin = true; } // уже звірено з випискою чи телефоном
+    }
+    const impFxOf = it => it.fx && (state.fixedExpenses || []).find(f => f.id === it.fx);
+    // Регулярні, які пасують до цієї операції (термін поруч і ніхто з виписки його ще не зайняв)
+    const impFxOpts = it => {
+      if (!it.cand) it.cand = (state.fixedExpenses || []).filter(f => billFits(f, it.isIn, imp.owner)).map(f => ({ f, n: billNear(f, it.date, 14) })).filter(c => c.n);
+      return it.cand.filter(c => !imp.items.some(x => x !== it && x.fx === c.f.id && x.bill.occ === c.n.occ)).map(c => ['fx:' + c.f.id, 'Регулярний: ' + c.f.title]);
+    };
+    function impBillNote(it, fx) {
+      const b = it.bill, d = fmtD(b.occ), gap = b.rec ? b.rec.amount : fx.amount, diff = Math.abs(gap - it.amount) >= 0.005;
+      if (b.key && !it.on) return `Уже позначено сплаченим за ${d} — вдруге не додається.`;
+      if (b.key) return `Уже позначено сплаченим за ${d} — другого запису не буде.` + (diff && !b.split ? ` Суму виправимо: ${fmtMoney(gap)} → ${fmtMoney(it.amount)}.` : '');
+      return `Буде позначено сплаченим за ${d}.` + (diff ? ` Зазвичай ${fmtMoney(gap)}, запишемо ${fmtMoney(it.amount)}.` : '') + (b.sure ? '' : ' Збіглися сума й дата — перевірте, чи це він.');
     }
     const fmtD = d => d.slice(8, 10) + '.' + d.slice(5, 7);
     const r2 = n => Math.round(n * 100) / 100;
@@ -183,13 +223,15 @@
       if (!imp.items.length) box.innerHTML = `<p class="py-8 text-center text-sm text-slate-500">${imp.dups ? 'Усі операції з цього файлу вже є в застосунку.' : 'У файлі не знайшлося операцій.'}</p>`;
       else box.innerHTML = imp.items.map((it, i) => {
         const cats = impCats(it.for).map(c => [c, c]);
-        const rest = impRest(it);
+        const rest = impRest(it), fx = impFxOf(it), fxOpts = impFxOpts(it);
         return `<div class="py-3 border-b border-slate-100 dark:border-slate-700/60${it.on ? '' : ' opacity-60'}" data-i="${i}">
-          <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" data-on${it.on ? ' checked' : ''} class="mt-1 w-5 h-5 shrink-0"${it.isIn && imp.owner === 'card' ? ' disabled' : ''}>
-            <span class="flex-1 min-w-0"><span class="block truncate font-medium text-sm">${esc(it.title)}</span><span class="block text-xs text-slate-500">${fmtD(it.date)}${it.notes.length ? ' · ' + esc(it.notes.join(' · ')) : ''}</span></span>
+          <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" data-on${it.on ? ' checked' : ''} class="mt-1 w-5 h-5 shrink-0"${it.isIn && imp.owner === 'card' && !fx ? ' disabled' : ''}>
+            <span class="flex-1 min-w-0"><span class="block truncate font-medium text-sm">${esc(it.title)}</span><span class="block text-xs text-slate-500">${fmtD(it.date)}${it.notes.length && !fx ? ' · ' + esc(it.notes.join(' · ')) : ''}</span></span>
             <span class="g-num font-semibold text-sm whitespace-nowrap ${it.isIn ? 'text-emerald-700 dark:text-emerald-400' : ''}">${it.isIn ? '+' : '−'}${esc(fmtMoney(it.amount))}</span></label>
-          ${!it.on ? '' : it.isIn ? `<p class="pl-8 pt-1 text-xs text-slate-500">Дохід: ${esc(nameOf(imp.owner))}</p>` : `
-          <div class="pl-8 pt-2 flex flex-wrap gap-2 items-center">${impSel('data-cat', cats, it.cat)}${impSel('data-for', impForOpts(), it.for)}
+          ${fx ? `<div class="pl-8 pt-2">${impSel('data-for aria-label="Що це за операція"', fxOpts.concat(it.isIn ? [['in', imp.owner === 'card' ? 'Не регулярний' : 'Звичайний дохід']] : impForOpts()), 'fx:' + it.fx)}<p class="pt-1 text-xs text-slate-500">${esc(impBillNote(it, fx))}</p></div>`
+            : it.isIn && fxOpts.length && (it.on || imp.owner === 'card') ? `<div class="pl-8 pt-2">${impSel('data-for aria-label="Що це за операція"', [['in', imp.owner === 'card' ? 'Не регулярний' : 'Дохід: ' + nameOf(imp.owner)]].concat(fxOpts), 'in')}</div>`
+            : !it.on ? '' : it.isIn ? `<p class="pl-8 pt-1 text-xs text-slate-500">Дохід: ${esc(nameOf(imp.owner))}</p>` : `
+          <div class="pl-8 pt-2 flex flex-wrap gap-2 items-center">${impSel('data-cat', cats, it.cat)}${impSel('data-for', impForOpts().concat(fxOpts), it.for)}
             <button type="button" data-split class="px-3 rounded-lg border text-sm min-h-[40px]">Розділити</button></div>
           ${it.parts.length ? `<div class="pl-8 pt-2 space-y-2">${it.parts.map((p, j) => `<div class="flex gap-2 items-center">
               <input type="number" step="any" inputmode="decimal" data-pa="${j}" value="${esc(p.amount)}" aria-label="Сума частини" class="w-28 p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm min-h-[40px] g-num">
@@ -200,21 +242,26 @@
       }).join('');
       impFooter();
     }
+    const impIsPut = it => (impFxOf(it) || {}).kind === 'contribution'; // внесок на картку — не витрата й не дохід
     function impFooter() {
       const go = document.getElementById('imp-go');
       if (!go) return;
-      const on = imp.items.filter(it => it.on), bad = on.some(it => impRest(it) < 0);
-      const out = on.filter(it => !it.isIn).reduce((s, it) => s + it.amount - it.parts.filter(p => p.cat === SKIP).reduce((a, p) => a + (Number(p.amount) || 0), 0), 0);
-      const inc = on.filter(it => it.isIn).reduce((s, it) => s + it.amount, 0);
-      go.disabled = !on.length || bad;
-      go.textContent = !imp.items.length ? 'Оберіть файл' : bad ? 'Частини більші за суму покупки' : on.length ? `Додати ${on.length} · витрати ${fmtMoney(r2(out))}` + (inc ? ` · доходи ${fmtMoney(inc)}` : '') : 'Нічого не вибрано';
+      const all = imp.items.filter(it => it.on), on = all.filter(it => !(it.fx && it.bill.key)), linked = all.length - on.length, bad = on.some(it => impRest(it) < 0);
+      const out = on.filter(it => !it.isIn && !impIsPut(it)).reduce((s, it) => s + it.amount - it.parts.filter(p => p.cat === SKIP).reduce((a, p) => a + (Number(p.amount) || 0), 0), 0);
+      const inc = on.filter(it => it.isIn && !impIsPut(it)).reduce((s, it) => s + it.amount, 0);
+      go.disabled = !all.length || bad;
+      go.textContent = !imp.items.length ? 'Оберіть файл' : bad ? 'Частини більші за суму покупки' : on.length ? `Додати ${on.length} · витрати ${fmtMoney(r2(out))}` + (inc ? ` · доходи ${fmtMoney(inc)}` : '') : linked ? `Звірити з регулярними: ${linked}` : 'Нічого не вибрано';
     }
     function impOnChange(e) {
       const row = e.target.closest('[data-i]'); if (!row) return;
       const it = imp.items[+row.dataset.i], d = e.target.dataset;
       if ('on' in d) it.on = e.target.checked;
       else if ('cat' in d) it.cat = e.target.value;
-      else if ('for' in d) { it.for = e.target.value; const cs = impCats(it.for); if (cs.indexOf(it.cat) < 0) it.cat = impCatName(it.cat, cs); it.parts.forEach(p => { if (p.cat !== SKIP && cs.indexOf(p.cat) < 0) p.cat = it.cat; }); }
+      else if ('for' in d && /^fx:/.test(e.target.value)) { it.twin = false; impSetFx(it, state.fixedExpenses.find(f => f.id === e.target.value.slice(3))); }
+      else if ('for' in d) {
+        if (it.fx) { it.fx = ''; it.bill = null; it.twin = false; it.on = !(it.isIn && imp.owner === 'card'); }
+        if (it.isIn) { impRender(); return; }
+        it.for = e.target.value; const cs = impCats(it.for); if (cs.indexOf(it.cat) < 0) it.cat = impCatName(it.cat, cs); it.parts.forEach(p => { if (p.cat !== SKIP && cs.indexOf(p.cat) < 0) p.cat = it.cat; }); }
       else if (d.pa !== undefined) it.parts[+d.pa].amount = e.target.value;
       else if (d.pc !== undefined) it.parts[+d.pc].cat = e.target.value;
       impRender();
@@ -232,9 +279,10 @@
       const on = imp.items.filter(it => it.on);
       if (!on.length || on.some(it => impRest(it) < 0)) return;
       const before = clone(flattenState(state)), stamp = Date.now().toString(36);
-      let n = 0;
+      let n = 0, linked = 0;
       on.forEach((it, i) => {
         const id = () => 'bk_' + stamp + '_' + i + '_' + (n++);
+        if (it.fx) { impBook(it); if (!it.bill.key) n++; else linked++; return; }
         if (it.isIn) { (state.personalIncomes = state.personalIncomes || []).push({ id: id(), owner: imp.owner, date: it.date, source: it.title, amount: it.amount, bank: it.bank }); return; }
         const pieces = [{ amount: impRest(it), cat: it.cat }].concat(it.parts.map(p => ({ amount: r2(Number(p.amount) || 0), cat: p.cat }))).filter(p => p.amount > 0 && p.cat !== SKIP);
         pieces.forEach(p => {
@@ -247,8 +295,11 @@
         const rules = impRules().slice();
         imp.items.forEach(it => {
           if (it.twin && !it.on) return; // v6.80: зняте як повтор — не правило «не додавати цей магазин»
-          if (it.on === it.def.on && it.cat === it.def.cat && it.for === it.def.for) return;
-          const r = { k: it.key, skip: !it.on, cat: it.cat, for: it.for }, j = rules.findIndex(x => x.k === it.key);
+          const j = rules.findIndex(x => x.k === it.key), fxChanged = (it.fx || '') !== it.def.fx;
+          if (it.fx && (!it.on || !fxChanged)) return;
+          if (!fxChanged && it.on === it.def.on && it.cat === it.def.cat && it.for === it.def.for) return;
+          const r = Object.assign({}, rules[j], it.fx ? { skip: false } : { skip: !it.on }, { k: it.key, cat: it.cat, for: it.for });
+          if (fxChanged) r.fx = it.fx || ''; // v6.80: памʼятати, що це саме цей регулярний (або що не регулярний)
           if (j >= 0) rules[j] = r; else rules.push(r);
         });
         state.settings.importRules = rules;
@@ -257,7 +308,16 @@
       Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
       closeEdit();
       saveToCloud(); renderAll();
-      showUndo(touched, `Імпортовано записів: ${n}`);
+      showUndo(touched, n || !linked ? `Імпортовано записів: ${n}` : `Звірено з регулярними: ${linked}`);
+    }
+    function impBook(it) {
+      const fx = impFxOf(it), b = it.bill; if (!fx) return;
+      const n = billNear(fx, it.date, 14), key = b.key || (n && n.occ === b.occ && n.key); // поки вікно було відкрите, партнер міг уже позначити
+      const plan = fxPayer(fx), payer = fx.kind === 'income' || fx.kind === 'contribution' ? undefined : imp.owner !== plan ? imp.owner : fx.payer;
+      if (!key) { bookOccurrence(fx, b.occ, { amount: it.amount, paidOn: it.date, ts: dateOf(it.date).getTime(), bank: it.bank, payer }); return; }
+      const cur = bookedRec(fx, key); if (!cur || cur.rec.bank) return;
+      Object.assign(cur.rec, { bank: it.bank, paidOn: it.date });
+      if (!cur.split && Math.abs(cur.rec.amount - it.amount) >= 0.005) { cur.rec.amount = it.amount; goalSyncIn(state, cur.rec); }
     }
     function forgetImportRules() {
       showConfirmModal('Забути правила імпорту?', `Збережених правил: ${impRules().length}. Наступний імпорт знову запропонує категорії автоматично.`, () => { state.settings.importRules = []; saveToCloud(); renderAll(); if (imp && imp.raw) impLoad(imp.raw); const b = document.getElementById('imp-forget'); if (b) b.remove(); }, 'Забути');

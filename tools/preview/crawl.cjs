@@ -22,6 +22,7 @@ const TAB = process.env.TAB || 'dashboard', DARK = !!process.env.DARK, N = 6;
   const click = (p, i, w) => p.evaluate(([i, w]) => { const e = document.querySelector(`[data-cr${w ? 'w' : ''}="${i}"]`); if (!e) return; if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event('change', { bubbles: true })); } else if (e.target !== '_blank') e.click(); }, [i, w]);
   const check = async (p, name) => {
     await p.waitForTimeout(280); done++;
+    await p.waitForFunction(() => document.body && document.readyState !== 'loading'); // вибір мови перезавантажує сторінку
     const r = await p.evaluate(() => ({ t: (document.body.innerText.match(/.{0,25}(NaN|undefined|\[object Object\]|Infinity|Invalid Date).{0,15}/) || [''])[0], w: document.documentElement.scrollWidth - innerWidth }));
     if (p.errs.length) bad.push(name + ': ' + p.errs.join(' | ')); if (r.t) bad.push(name + ': текст ' + r.t); if (r.w > 1) bad.push(name + ': за край ' + r.w); p.errs = [];
   };

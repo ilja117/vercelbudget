@@ -121,7 +121,7 @@
             </div>
             <p id="imp-info" class="text-xs text-slate-500">Монобанк, ПриватБанк та інші виписки з колонками «Дата» і «Сума». Файл читається на цьому пристрої.</p>
           </div>
-          <div id="imp-list" class="flex-1 overflow-y-auto px-5"></div>
+          <div id="imp-list" class="flex-1 overflow-y-auto px-5" style="overscroll-behavior:contain"></div>
           <div class="p-5 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2"><label class="flex items-center gap-2 text-sm min-h-[40px]"><input type="checkbox" id="imp-remember" checked> <span>Запамʼятати мої зміни як правила</span></label>
               ${impRules().length ? `<button type="button" id="imp-forget" class="text-sm underline min-h-[40px]">Забути правила (${impRules().length})</button>` : ''}</div>

@@ -81,6 +81,26 @@
       return rec ? { rec, split: all.some(x => String(x.id).indexOf(eid + '_s') === 0) } : null;
     }
 
+    // v6.84: «Запис» біля сплаченого — відкрити його витрату; якщо запису немає — відновити (термін лишається сплаченим)
+    function openBooked(id, occ) {
+      const find = () => { const fx = (state.fixedExpenses || []).find(x => x.id === id), key = fx && paidKeyFor(fx, occ); return key ? { fx, key, b: bookedRec(fx, key) } : null; };
+      const f = find(); if (!f) return;
+      if (f.b) {
+        const has = c => (state[c] || []).indexOf(f.b.rec) >= 0;
+        openEdit(has('expenses') ? 'expense' : has('personalExpenses') ? 'pexpense' : has('personalIncomes') ? 'pincome' : 'contribution', f.b.rec.id, f.b.rec.owner);
+        return;
+      }
+      showConfirmModal('Запису немає', `«${f.fx.title}» позначено сплаченим, але в обліку його немає, тож у витрати й борг він не входить. Відновити запис на ${fmtMoney(f.fx.amount)}?`, () => {
+        const n = find(); if (!n || n.b) return; // поки вікно було відкрите, запис міг прийти з бази
+        const before = clone(flattenState(state)), day = /^\d{4}-\d{2}-\d{2}$/.test(n.key) ? n.key : occ, today = getTodayString();
+        unmarkPaid(eidFor(n.fx, n.key)); // і старий внесок у ціль, щоб не було двічі
+        bookOccurrence(n.fx, day, { paidOn: day < today ? day : today, ts: parseLocalDate(day).getTime() });
+        const after = flattenState(state), touched = {};
+        Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
+        saveToCloud(); renderAll(); showUndo(touched, 'Запис відновлено');
+      }, 'Відновити');
+    }
+
     function payOccurrence(id, occ) {
       const fx = (state.fixedExpenses || []).find(x => x.id === id);
       if (!fx) return;
@@ -139,6 +159,7 @@
           <div class="text-[11px] text-slate-500 mt-0.5">${fmtDay(occ)} · ${FREQ[fx.frequency] || fx.frequency}${compact ? '' : ' · ' + who}${goal ? ' · в ціль «' + esc(goal.title) + '»' : ''}${rem ? ` · лишилось ${rem.count} ${(n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'платіж' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'платежі' : 'платежів'; })(rem.count)} (${fmtMoney(rem.sum)})` : ''}</div>
           <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
             <span class="px-2 py-1 rounded-md ${badge[0]}">${badge[1]}</span>
+            ${key ? `<button type="button" onclick="openBooked('${fx.id}', '${occ}')" class="min-h-[40px] px-2 font-semibold underline underline-offset-4 ${bookedRec(fx, key) ? '' : 'text-rose-600'}">${bookedRec(fx, key) ? 'Запис' : 'Запису немає'}</button>` : ''}
             <span class="flex-1"></span>
             ${compact ? '' : `<button onclick="openEdit('fixed', '${fx.id}')" class="g-icbtn" aria-label="Редагувати">${ICON('pencil', 18)}</button><button onclick="deleteFixedExpense('${fx.id}')" class="g-icbtn text-rose-600" aria-label="Видалити"><svg class="g-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}
             <button onclick="payOccurrence('${fx.id}', '${occ}')" class="min-h-[40px] px-4 rounded-full font-semibold ${key ? 'border text-slate-500' : 'bg-pink-500 text-white'}">${key ? 'Скасувати' : K.pay}</button>

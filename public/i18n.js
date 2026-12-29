@@ -318,6 +318,8 @@
     // v6.29
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
+    // v6.84
+    'Запис': 'Record', 'Запису немає': 'No record', 'Відновити': 'Restore', 'Запис відновлено': 'Record restored',
     // v6.83
     'Уже сплачені платежі': 'Payments already made', 'Не змінювати, лише майбутні': 'Leave as is, future ones only',
     // v6.82
@@ -421,6 +423,7 @@
   };
 
   var P = [
+    [/^«(.+)» позначено сплаченим, але в обліку його немає, тож у витрати й борг він не входить\. Відновити запис на (.+)\?$/, '“$1” is marked paid but has no record, so it is not in expenses or the debt. Restore a record of $2?'],
     [/^Виправити платіж за (.+)$/, function (_, d) { return 'Fix the payment for ' + (tr(d) || d); }], [/^Виправити всі сплачені: (\d+)$/, 'Fix all paid ones: $1'],
     [/^(\d+ \S+) записано: (.+?)\. Від цього залежить борг\.$/, function (_, d, w) { return (tr(d) || d) + ' recorded: ' + (tr(w) || w) + '. The debt depends on it.'; }],
     [/^(\d{2}\.\d{2}) · схоже, вже записано: «(.+)»$/, '$1 · looks already recorded: “$2”'],

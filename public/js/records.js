@@ -97,6 +97,7 @@
         if (JSON.stringify(cur) !== opened) fields.forEach(fl => { if (m.querySelector('#ed-' + fl.k).value === init[fl.k]) delete out[fl.k]; });
         Object.assign(cur, out);
         if (K.after) K.after(cur);
+        if (kind === 'expense' || kind === 'pexpense') goalSyncIn(state, cur); // v6.80: внесок у ціль — сума в цілі та сама
         const after = flattenState(state), touched = {};
         Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
         closeEdit();

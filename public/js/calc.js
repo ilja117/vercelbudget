@@ -484,6 +484,24 @@ function limitMoveRule(st, scope, cat, today, from, to) {
   return { ok: false };
 }
 
+// v6.80: змінили запис-внесок (сума, дата, час) — та сама зміна в цілі та в розкладці за лімітами (cats)
+function goalSyncIn(st, rec) {
+  const r2 = v => Math.round(v * 100) / 100, amt = Number(rec && rec.amount) || 0;
+  let hit = false;
+  if (!rec || !(amt > 0)) return hit;
+  (st.goals || []).forEach(g => (g.history || []).forEach(h => {
+    if (!h || h.src !== rec.id) return;
+    g.current = r2(Math.max(0, (Number(g.current) || 0) + amt - (Number(h.amount) || 0)));
+    h.amount = amt; h.date = rec.date; if (rec.time) h.time = rec.time; hit = true;
+  }));
+  const cs = rec.cats ? Object.keys(rec.cats) : [], sum = cs.reduce((t, c) => t + (Number(rec.cats[c]) || 0), 0);
+  if (hit && sum > 0 && Math.abs(sum - amt) >= 0.01) {
+    let left = amt;
+    cs.forEach((c, i) => { const v = i === cs.length - 1 ? r2(left) : r2(rec.cats[c] / sum * amt); rec.cats[c] = v; left -= v; });
+  }
+  return hit;
+}
+
 // --- v6.80: категорії — перейменування й ліміти без категорії ---
 // Ліміт категорії, якої вже немає у списку, ніде не можна змінити, а в прогноз і підсумки він входив (до v6.80). Прибирає такі ліміти й позначки; → чи щось змінилось
 function dropGhostLimits(st) {

@@ -159,17 +159,17 @@ function loadLocalCache() {
       }
       const key = x => JSON.stringify(x && x.k !== undefined ? x.k : x && x.src !== undefined ? x.src : x);
       const lists = (b, l, r) => { // додане нами — додати, прибране нами — прибрати, решта — як у базі
-        const B = new Map(toArr(b).map(x => [key(x), x])), L = new Map(toArr(l).map(x => [key(x), x])), out = new Map(toArr(r).map(x => [key(x), x])), plus = [], minus = [];
+        const B = new Map(toArr(b).map(x => [key(x), x])), L = new Map(toArr(l).map(x => [key(x), x])), out = new Map(toArr(r).map(x => [key(x), x])), plus = [], minus = [], edit = [];
         B.forEach((x, k) => { if (!L.has(k) && out.has(k)) { minus.push(out.get(k)); out.delete(k); } });
-        L.forEach((x, k) => { if (!B.has(k) ? !out.has(k) : JSON.stringify(B.get(k)) !== JSON.stringify(x)) { if (!B.has(k)) plus.push(x); out.set(k, x); } });
-        return { list: [...out.values()], plus, minus };
+        L.forEach((x, k) => { if (!B.has(k) ? !out.has(k) : JSON.stringify(B.get(k)) !== JSON.stringify(x)) { if (!B.has(k)) plus.push(x); else edit.push({ amount: (Number(x.amount) || 0) - (Number((out.get(k) || {}).amount) || 0) }); out.set(k, x); } });
+        return { list: [...out.values()], plus, minus, edit };
       };
       if (LIST_PATH.test(path)) return lists(base, local, remote).list;
       if (path.indexOf('goals/') === 0) {
         const h = lists(base.history, local.history, remote.history), sum = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0), out = Object.assign({}, remote);
         Object.keys(diffFlat(base, local)).forEach(k => { if (k !== 'history' && k !== 'current') out[k] = local[k]; });
         const same = JSON.stringify(toArr(base.history)) === JSON.stringify(toArr(local.history));
-        out.current = same ? (base.current === local.current ? remote.current : local.current) : Math.max(0, Math.round(((Number(remote.current) || 0) + sum(h.plus) - sum(h.minus)) * 100) / 100);
+        out.current = same ? (base.current === local.current ? remote.current : local.current) : Math.max(0, Math.round(((Number(remote.current) || 0) + sum(h.plus) + sum(h.edit) - sum(h.minus)) * 100) / 100);
         out.history = h.list;
         return out;
       }

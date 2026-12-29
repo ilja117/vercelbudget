@@ -83,3 +83,16 @@ test('чужа копія: знаки розмітки в id, валюті й к
   const ok = { id: 'sw_shared_2026-12_1798000000000', date: '2026-12-01', payer: 'card' };
   assert.deepEqual(S.safeState({ expenses: [{ ...ok }] }).expenses[0], ok);
 });
+test('правка внеску: ціль, історія й розкладка ліміту міняються разом', () => {
+  const rec = { id: 'a', date: '2026-12-11', time: '14:30', amount: 700, kind: 'savings', cats: { A: 600, B: 400 } };
+  const st = { goals: [{ id: 'g', current: 3000, history: [{ src: 'a', amount: 1000, date: '2026-12-10' }] }] };
+  assert.equal(calc.goalSyncIn(st, rec), true);
+  assert.equal(st.goals[0].current, 2700); assert.deepEqual(st.goals[0].history[0], { src: 'a', amount: 700, date: '2026-12-11', time: '14:30' });
+  assert.deepEqual(rec.cats, { A: 420, B: 280 });
+  assert.equal(calc.goalSyncIn(st, { id: 'zz', amount: 5 }), false);
+});
+test('правка внеску одним і новий внесок іншого — обидві зміни в сумі цілі', () => {
+  const b = { id: 'g', current: 1000, history: [{ src: 'a', amount: 1000 }] }, l = { id: 'g', current: 600, history: [{ src: 'a', amount: 600 }] };
+  const r = { id: 'g', current: 1500, history: [{ src: 'a', amount: 1000 }, { src: 'b', amount: 500 }] };
+  const m = S.mergeFlat('goals/g', b, l, r); assert.equal(m.current, 1100); assert.equal(S.mergeFlat('goals/g', b, l, m).current, 1100);
+});

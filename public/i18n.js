@@ -319,6 +319,25 @@
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
     // v6.80
+    'Поповнити ціль': 'Top up the goal',
+    'Поповнити': 'Top up',
+    'Змінити внесок': 'Edit contribution',
+    'Видалити внесок': 'Delete contribution',
+    'Внесок видалено': 'Contribution deleted',
+    'Внесок змінено': 'Contribution updated',
+    'За рахунок': 'Paid from',
+    'Час': 'Time',
+    'Останні внески': 'Recent contributions',
+    'З ліміту або іншою датою': 'From a limit or on another date',
+    'Свої гроші, без ліміту': 'Own money, no limit',
+    'Введіть суму внеску.': 'Enter the contribution amount.',
+    'Ця дата ще не настала.': 'This date is in the future.',
+    'Цей внесок щойно змінили на іншому телефоні. Відкрийте його ще раз.': 'This contribution was just changed on another phone. Open it again.',
+    'Гроші підуть з вашого особистого бюджету в ціль, ліміт того місяця зменшиться на цю суму.': 'The money goes from your personal budget into the goal, and that month’s limit drops by this amount.',
+    'Гроші підуть зі спільної картки в ціль, ліміт того місяця зменшиться на цю суму.': 'The money goes from the shared card into the goal, and that month’s limit drops by this amount.',
+    'Гроші підуть з особистого бюджету в ціль, ліміти не зміняться.': 'The money goes from the personal budget into the goal; limits stay the same.',
+    'Гроші підуть з особистого бюджету в ціль.': 'The money goes from the personal budget into the goal.',
+    'Гроші підуть з особистого бюджету. Щоб вносити за рахунок ліміту, задайте особистий ліміт категорії в цій вкладці.': 'The money comes from the personal budget. To pay from a limit, set a personal category limit on this tab.',
     'Тут усі записи місяця за їхньою датою — і ті, що раніше за дату «Рахувати з». Вище — лише гроші, що пройшли через картку.': 'This counts every record of the month by its date, including those before the “Count from” date. Above is only the money that went through the card.',
     'Борг змінився': 'The debt has changed',
     'Поки вікно було відкрите, дані оновились. Перевірте суму й запишіть ще раз.': 'The data was updated while this window was open. Check the amount and record it again.',
@@ -386,6 +405,9 @@
   };
 
   var P = [
+    [/^Ліміт «(.+)» · заброньовано$/, '“$1” limit · reserved'], [/^Ліміт «(.+)» · (.+)$/, '“$1” limit · $2'],
+    [/^Свої гроші: (.+)$/, 'Own money: $1'], [/^До цілі бракує лише (.+)\.$/, 'The goal needs only $1 more.'], [/^У ліміті «(.+)» лишилось (.+)\.$/, 'The “$1” limit has $2 left.'],
+    [/^Додано в ціль: (.+)$/, 'Added to the goal: $1'], [/^Усі внески \((\d+)\)$/, 'All contributions ($1)'], [/^(.+) · ліміт «(.+)»$/, '$1 · “$2” limit'], [/^Змінити внесок: (.+)$/, 'Edit contribution: $1'],
     [/^Схоже на повтор: «(.+)» теж чекає, телефон (.+)$/, 'Looks like a repeat: “$1” is also waiting, phone: $2'],
     [/^Схоже на повтор: уже записано «(.+)», (.+)$/, 'Looks like a repeat: “$1” is already recorded, $2'],
     [/^перекинуто сюди (.+)$/, 'moved here $1'],

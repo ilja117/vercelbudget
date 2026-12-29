@@ -275,9 +275,9 @@
                   <div class="bg-pink-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                 </div>
                 ${goalPlanHtml(g)}<div class="flex justify-end gap-2 text-[11px]">
-                  <button onclick="depositToPersonalGoal('${k}', '${g.id}', 500)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border text-slate-700 dark:text-slate-300">+500 ${curr}</button>
-                  <button onclick="transferFreeBalanceToGoal('${k}', '${g.id}')" class="px-2.5 py-1.5 rounded-lg bg-pink-500 text-white font-semibold">Відкласти залишок</button>
-                </div>
+                  <button type="button" data-gpay="${g.id}" class="px-3 py-2 min-h-[44px] rounded-xl bg-pink-500 text-white text-xs font-semibold">Поповнити</button>
+                  <button onclick="transferFreeBalanceToGoal('${k}', '${g.id}')" class="px-3 py-2 min-h-[44px] rounded-xl bg-white dark:bg-slate-800 border text-slate-700 dark:text-slate-300 text-xs font-semibold">Відкласти залишок</button>
+                </div>${goalHistoryHtml(g)}
               </div>
             `;
           }).join('') : emptyNote('Цілей ще немає. Додайте першу вище — наприклад, «Відпустка» на 30 000 ₴.');

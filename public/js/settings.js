@@ -52,10 +52,11 @@
       const container = document.getElementById('settings-categories-list');
       if (!container) return;
       const categories = getCategories();
-      container.innerHTML = categories.map((cat, idx) => `
+      container.innerHTML = categories.map(cat => `
         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-700 border">
           <span>${esc(cat)}</span>
-          <button type="button" onclick="deleteCategory(${idx})" class="text-slate-400 hover:text-rose-500 font-bold ml-1">✕</button>
+          ${catPencil('shared', cat)}
+          <button type="button" data-cat-del="${esc(cat)}" class="text-slate-400 hover:text-rose-500 font-bold min-w-[32px] min-h-[32px]" aria-label="Видалити категорію ${esc(cat)}">✕</button>
         </span>
       `).join('');
     }
@@ -63,7 +64,7 @@
     function addCategory(e) {
       e.preventDefault();
       const input = document.getElementById('new-category-input'), val = input.value.trim();
-      if (!val) return;
+      if (!val || val in {}) return;
       if (!state.settings.categories) state.settings.categories = [...defaultSettings.categories];
       if (state.settings.categories.includes(val)) { showModal('Увага', 'Категорія вже існує!'); return; }
       state.settings.categories.push(val);
@@ -71,16 +72,20 @@
       renderCategoriesList(); updateFormOptions();
     }
 
-    function deleteCategory(index) {
+    // v6.80: за назвою, а не за номером (партнер міг змінити список); разом із категорією зникає її ліміт
+    function deleteCategory(cat) {
+      if (!Array.isArray(state.settings.categories)) state.settings.categories = getCategories().slice();
       if (state.settings.categories.length <= 1) { showModal('Увага', 'Залишіть хоча б одну категорію.'); return; }
-      state.settings.categories.splice(index, 1);
-      saveToCloud(); renderCategoriesList(); updateFormOptions();
+      state.settings.categories = state.settings.categories.filter(c => c !== cat);
+      dropGhostLimits(state);
+      saveToCloud(); renderAll(); renderCategoriesList(); renderCategoryLimitsEditor(); updateFormOptions();
     }
 
     function resetCategoriesToDefault() {
-      showConfirmModal('Відновлення', 'Відновити типові категорії?', () => {
+      showConfirmModal('Відновлення', 'Відновити типові категорії? Ваші власні категорії зникнуть зі списку разом з їхніми лімітами, записи залишаться.', () => {
         state.settings.categories = [...defaultSettings.categories];
-        saveToCloud(); renderCategoriesList(); updateFormOptions();
+        dropGhostLimits(state);
+        saveToCloud(); renderAll(); renderCategoriesList(); renderCategoryLimitsEditor(); updateFormOptions();
         showModal('Готово', 'Категорії відновлено!');
       });
     }
@@ -89,7 +94,7 @@
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(stripLocked(state), null, 2));
       const dl = document.createElement('a');
       dl.setAttribute("href", dataStr);
-      dl.setAttribute("download", `usbudget_v4.3_${new Date().toISOString().slice(0, 10)}.json`);
+      dl.setAttribute("download", `usbudget_v4.3_${getTodayString()}.json`);
       document.body.appendChild(dl); dl.click(); dl.remove();
     }
 
@@ -100,10 +105,11 @@
       reader.onload = (e) => {
         try {
           const imp = JSON.parse(e.target.result);
-          if (imp && (imp.incomes || imp.expenses || imp.settings)) {
+          const listsOk = imp && typeof imp === 'object' && COLL.every(c => imp[c] === undefined || Array.isArray(imp[c])) && (imp.settings === undefined || isMap(imp.settings));
+          if (listsOk && (imp.incomes || imp.expenses || imp.settings)) {
             pushBackup('перед масовою зміною');
         const prev = JSON.parse(JSON.stringify(state)), locked = ['p1', 'p2'].filter(isLocked);
-            state = Object.assign(state, imp);
+            state = Object.assign(state, safeState(imp));
             protectLocked(prev, locked);
             saveToCloud(); renderAll();
             showModal('Успіх', 'Дані імпортовано!');

@@ -27,8 +27,9 @@ export async function runReminders({ fetchImpl = fetch, push = webpush, now = ne
 // Vercel Cron надсилає GET із заголовком Authorization: Bearer <CRON_SECRET>
 export async function GET(request) {
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) return new Response('Unauthorized', { status: 401 });
-  const reminders = await runReminders();
-  const backup = await makeBackup().catch(e => ({ ok: false, error: String(e && e.message || e) })); // нічна запасна копія
-  return Response.json({ ...reminders, backup });
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return new Response('Unauthorized', { status: 401 });
+  const fail = e => ({ ok: false, error: String(e && e.message || e) });
+  const backup = await makeBackup().catch(fail); // нічна запасна копія — першою, щоб збій нагадувань її не зупинив (v6.80)
+  const reminders = await runReminders().catch(fail);
+  return Response.json({ ...reminders, backup }, { status: reminders.error ? 500 : 200 });
 }

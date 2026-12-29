@@ -9,6 +9,7 @@ export async function POST(request) {
   try { body = await request.json(); } catch (e) { return new Response('bad json', { status: 400 }); }
   const sub = body && body.subscription;
   if (!sub || !sub.endpoint) return new Response('no subscription', { status: 400 });
+  if (!/^https:\/\/([\w-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//.test(sub.endpoint)) return new Response('unknown push service', { status: 400 }); // лише справжні служби сповіщень
   webpush.setVapidDetails('mailto:' + (process.env.VAPID_CONTACT || 'usbudget@example.com'), process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
   try {
     await webpush.sendNotification(sub, JSON.stringify({ title: 'UsBudget', body: 'Сповіщення працюють ✓', url: './' }));

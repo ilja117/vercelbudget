@@ -174,6 +174,7 @@
         ? `У банку на ${fmtMoney(-diff)} менше, ніж записано. Різницю запишемо як спільну витрату «Дрібні покупки (звірка)» зі спільної картки.`
         : `У банку на ${fmtMoney(diff)} більше, ніж записано. Різницю запишемо окремим рядком «Коригування (звірка з банком)».`;
       showConfirmModal('Звірити з банком?', msg, () => {
+        if (Math.abs(Math.round((actual - v4CardUntil(state, getTodayString())) * 100) / 100 - diff) >= 0.01) { reconcileCardAmount(actual, done); return; } // v6.80: записи змінились — питаємо з новою різницею
         if (diff < 0) state.expenses.push({ id: 'rc_' + Date.now(), date: getTodayString(), title: 'Дрібні покупки (звірка)', category: cat, payer: 'card', amount: -diff });
         else (state.contributions = state.contributions || []).push({ id: 'rc_' + Date.now(), date: getTodayString(), from: 'adj', amount: diff, note: 'Коригування балансу (звірка)' });
         if (done) done();
@@ -214,6 +215,8 @@
       if (!s.debtor) return;
       const text = `${nameOf(s.debtor)} → ${nameOf(s.creditor)}: ${fmtMoney(s.toPartner)}. Після цього боргу не буде.`;
       showConfirmModal('Записати повернення боргу?', text, () => {
+        const n = v4Settle(v4Balance(state)); // v6.80: поки вікно відкрите, партнер міг уже записати повернення
+        if (n.debtor !== s.debtor || Math.abs(n.toPartner - s.toPartner) >= 0.01) { showModal('Борг змінився', 'Поки вікно було відкрите, дані оновились. Перевірте суму й запишіть ще раз.'); renderAll(); return; }
         (state.settlements = state.settlements || []).push({ id: 'st_' + Date.now(), date: getTodayString(), from: s.debtor, to: s.creditor, amount: s.toPartner });
         saveToCloud(); renderAll();
       }, 'Записати');

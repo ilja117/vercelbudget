@@ -49,12 +49,7 @@
         if (g.scope === 'p1') scopeBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-pink-100 text-pink-800">👩 ${p1}</span>`;
         if (g.scope === 'p2') scopeBadge = `<span class="px-2 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800">👨 ${p2}</span>`;
 
-        const historyHtml = (g.history || []).length ? `
-          <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
-            <span class="font-semibold text-slate-500">Останні внески:</span>
-            ${g.history.slice(-3).reverse().map(h => `<div class="flex justify-between text-slate-600 dark:text-slate-400"><span>${esc(nameOf(h.partner))} (${esc(fmtDateLong(h.date))}):</span><span class="font-medium text-emerald-600">+${h.amount.toLocaleString(APP_LOCALE)}\u00a0${curr}</span></div>`).join('')}
-          </div>
-        ` : '';
+        const historyHtml = goalHistoryHtml(g);
 
         return `
           <div class="bg-white dark:bg-slate-800/80 p-4 sm:p-6 rounded-2xl border shadow-xs space-y-3.5">
@@ -79,6 +74,7 @@
                 <button onclick="contributeGoal('${g.id}', 'p2')" class="bg-pink-500 hover:bg-pink-600 text-white px-3 py-2.5 rounded-xl text-xs font-semibold transition shadow-sm inline-flex items-center gap-1.5">${mono('p2')}<span>${esc(getPartner2Name())}</span></button>
               </div>
             </div>
+            <button type="button" data-gpay="${g.id}" class="w-full px-3 py-2.5 min-h-[44px] rounded-xl border text-xs font-semibold">З ліміту або іншою датою</button>
             ${goalPlanHtml(g)}${historyHtml}
           </div>
         `;

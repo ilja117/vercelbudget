@@ -44,12 +44,15 @@
           const r = getPeriodRange(), from = toLocalISO(r.start), end = toLocalISO(r.end);
           return { from, to: t >= from && t <= end ? t : end };
         }
-        const ledger = () => ledgerOf(state, ui.acc);
+        // v6.80: особисте під PIN не показуємо й тут — ні рахунку, ні назв покупок зі спільної картки
+        const shut = k => (k === 'p1' || k === 'p2') && isLocked(k);
+        const ledger = () => { const Lg = ledgerOf(state, ui.acc); Lg.items = Lg.items.map(x => x.ref && shut(x.ref.owner) ? Object.assign({}, x, { title: '', cat: '', ref: null }) : x); return Lg; };
         const planned = (Lg, d) => Lg.items.filter(x => x.date > d);
 
         // --- вікно ---
         function openLedger(acc) {
           if (acc) ui.acc = acc;
+          if (shut(ui.acc)) ui.acc = 'card';
           ui.sel = ''; ui.step = ''; ui.more = 0;
           closeEdit();
           const m = document.createElement('div');
@@ -103,7 +106,7 @@
             : Lg.anchor ? L('звірено з банком ', 'matched with the bank on ') + fmtD(Lg.anchor.date) + L(', далі — за записами', ', then from records')
               : Lg.since ? L('за записами з ', 'from records since ') + fmtD(Lg.since) + L(' (до цього — 0)', ' (0 before that)') : L('за всіма записами', 'from all records');
           body.innerHTML = `
-            <div class="lg-chips" role="group" aria-label="${L('Рахунок', 'Account')}">${['card', 'p1', 'p2'].map(a => chip('acc', a, esc(accName(a)), ui.acc === a)).join('')}</div>
+            <div class="lg-chips" role="group" aria-label="${L('Рахунок', 'Account')}">${['card', 'p1', 'p2'].filter(a => !shut(a)).map(a => chip('acc', a, esc(accName(a)), ui.acc === a)).join('')}</div>
             <div class="lg-card">
               <div class="text-xs text-slate-500">${ui.acc === 'card' ? L('На спільній картці зараз', 'On the shared card now') : L('Свої гроші зараз', 'Own money now')}</div>
               <div class="g-num" style="font-size:34px;line-height:1.1">${money(now)}</div>

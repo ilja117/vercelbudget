@@ -78,6 +78,7 @@ function loadLocalCache() {
     if (cached) {
       const parsed = JSON.parse(cached);
       if (parsed && typeof parsed === 'object') {
+        cachedLists = COLL.filter(k => Array.isArray(parsed[k])).concat(...OWNER_COLL.map(c => ['p1', 'p2'].filter(k => parsed[c] && Array.isArray(parsed[c][k])).map(k => c + '/' + k)));
         state.settings = Object.assign({}, defaultSettings, parsed.settings || {});
         if (Array.isArray(parsed.incomes)) state.incomes = parsed.incomes;
         if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
@@ -94,6 +95,7 @@ function loadLocalCache() {
         // Усі синхронізовані колекції (зокрема внески) відновлюються з копії повністю
         COLL.forEach(k => { if (Array.isArray(parsed[k])) state[k] = parsed[k]; });
         OWNER_COLL.concat(BLOB_OWNER).forEach(k => { if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k]; });
+        safeState(state);
       }
     }
   } catch (e) { console.error("Помилка читання localStorage:", e); }
@@ -115,12 +117,14 @@ function loadLocalCache() {
     const decKey = k => String(k).replace(/%([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
     const encMap = o => { const r = {}; Object.keys(o || {}).forEach(k => { r[encKey(k)] = o[k]; }); return r; };
     const decMap = o => { const r = {}; Object.keys(o || {}).forEach(k => { r[decKey(k)] = o[k]; }); return r; };
+    // v6.80: розкладка `cats` (залишок ліміту в ціль) теж має ключі-назви: «Косметика/Догляд» база відхиляла, і вся зміна губилась
+    const withCats = (r, f) => r && r.cats ? Object.assign({}, r, { cats: f(r.cats) }) : r;
     const clean = v => JSON.parse(JSON.stringify(v));
     const toArr = v => Array.isArray(v) ? v.filter(Boolean) : Object.keys(v || {}).map(k => v[k]).filter(Boolean);
 
     function flattenState(st) {
       const f = {};
-      COLL.forEach(c => (st[c] || []).forEach(r => { if (r && r.id != null) f[c + '/' + safeKey(r.id)] = r; }));
+      COLL.forEach(c => (st[c] || []).forEach(r => { if (r && r.id != null) f[c + '/' + safeKey(r.id)] = withCats(r, encMap); }));
       OWNER_COLL.forEach(c => ['p1', 'p2'].forEach(k => ((st[c] || {})[k] || []).forEach(r => { if (r && r.id != null) f[c + '/' + k + '/' + safeKey(r.id)] = r; })));
       BLOB_OWNER.forEach(c => ['p1', 'p2'].forEach(k => {
         if (st[c] && st[c][k] !== undefined) f[c + '/' + k] = ENC_BLOB.includes(c) ? encMap(st[c][k]) : st[c][k];
@@ -141,6 +145,46 @@ function loadLocalCache() {
       return u;
     }
 
+    // v6.80: злиття трьох станів для записів, які обидва партнери міняють одночасно (офлайн, «Відмінити»).
+    // base — від чого відштовхувалась зміна, local — що вийшло в нас, remote — що зараз у базі. Нема чого зливати — перемагає local.
+    const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    const isLimMap = path => { const p = path.split('/'); return p[0] === 'settings' ? ENC_SET.includes(p[1]) : ENC_BLOB.includes(p[0]); };
+    const LIST_PATH = /^(settings\/(categories|importRules)|personalCategories\/p[12])$/;
+    function mergeFlat(path, base, local, remote) {
+      if (base == null || local == null || remote == null || JSON.stringify(base) === JSON.stringify(remote)) return local;
+      if (isLimMap(path)) {
+        const out = Object.assign({}, remote);
+        Object.keys(diffFlat(base, local)).forEach(k => { if (local[k] === undefined) delete out[k]; else out[k] = local[k]; });
+        return out;
+      }
+      const key = x => JSON.stringify(x && x.k !== undefined ? x.k : x && x.src !== undefined ? x.src : x);
+      const lists = (b, l, r) => { // додане нами — додати, прибране нами — прибрати, решта — як у базі
+        const B = new Map(toArr(b).map(x => [key(x), x])), L = new Map(toArr(l).map(x => [key(x), x])), out = new Map(toArr(r).map(x => [key(x), x])), plus = [], minus = [], edit = [];
+        B.forEach((x, k) => { if (!L.has(k) && out.has(k)) { minus.push(out.get(k)); out.delete(k); } });
+        L.forEach((x, k) => { if (!B.has(k) ? !out.has(k) : JSON.stringify(B.get(k)) !== JSON.stringify(x)) { if (!B.has(k)) plus.push(x); else edit.push({ amount: (Number(x.amount) || 0) - (Number((out.get(k) || {}).amount) || 0) }); out.set(k, x); } });
+        return { list: [...out.values()], plus, minus, edit };
+      };
+      if (LIST_PATH.test(path)) return lists(base, local, remote).list;
+      if (path.indexOf('goals/') === 0) {
+        const h = lists(base.history, local.history, remote.history), sum = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0), out = Object.assign({}, remote);
+        Object.keys(diffFlat(base, local)).forEach(k => { if (k !== 'history' && k !== 'current') out[k] = local[k]; });
+        const same = JSON.stringify(toArr(base.history)) === JSON.stringify(toArr(local.history));
+        out.current = same ? (base.current === local.current ? remote.current : local.current) : Math.max(0, Math.round(((Number(remote.current) || 0) + sum(h.plus) + sum(h.edit) - sum(h.minus)) * 100) / 100);
+        out.history = h.list;
+        return out;
+      }
+      return local;
+    }
+    // Мапи лімітів надсилаємо по одному ключу, щоб правка однієї категорії не затирала іншу
+    function perKey(updates, prev) {
+      const u = {};
+      Object.keys(updates).forEach(path => {
+        if (isLimMap(path) && isMap(updates[path]) && isMap(prev[path])) { const d = diffFlat(prev[path], updates[path]); Object.keys(d).forEach(k => { u[path + '/' + k] = d[k]; }); }
+        else u[path] = updates[path];
+      });
+      return u;
+    }
+
     function toTree(flat, withMeta) {
       const root = withMeta ? { meta: { schema: 2 } } : {};
       Object.keys(flat).forEach(path => {
@@ -151,13 +195,24 @@ function loadLocalCache() {
       return root;
     }
 
+    // v6.80: значення, які йдуть у розмітку без перетворення (id, дата, валюта, колір), з чужого файлу копії чи бази — без знаків розмітки
+    function safeState(st) {
+      const strip = v => typeof v === 'string' && /[<>"'`&\\();]/.test(v) ? v.replace(/[<>"'`&\\();]/g, '') : v;
+      const rec = r => { if (r && typeof r === 'object') ['id', 'date', 'paidOn', 'deadline', 'startDate', 'endDate', 'payer', 'owner', 'scope', 'goalId'].forEach(f => { if (r[f] !== undefined) r[f] = strip(r[f]); }); };
+      COLL.forEach(c => { if (Array.isArray(st[c])) st[c].forEach(rec); });
+      OWNER_COLL.forEach(c => ['p1', 'p2'].forEach(k => { if (st[c] && Array.isArray(st[c][k])) st[c][k].forEach(rec); }));
+      const s = st.settings;
+      if (s) ['currency', 'partner1Color', 'partner2Color', 'modelStart', 'theme'].forEach(f => { if (s[f] !== undefined) s[f] = strip(s[f]); });
+      return st;
+    }
+
     // Читання з бази: підтримує і новий формат (за id), і старий (масиви)
     function fromRemote(val) {
       const st = { settings: Object.assign({}, defaultSettings, val.settings || {}) };
       if (!Array.isArray(st.settings.categories)) st.settings.categories = toArr(st.settings.categories);
       st.settings.categoryLimits = decMap(st.settings.categoryLimits);
       if (st.settings.limitKind) st.settings.limitKind = decMap(st.settings.limitKind);
-      COLL.forEach(c => { st[c] = toArr(val[c]); });
+      COLL.forEach(c => { st[c] = toArr(val[c]).map(r => withCats(r, decMap)); });
       OWNER_COLL.forEach(c => { st[c] = { p1: toArr((val[c] || {}).p1), p2: toArr((val[c] || {}).p2) }; });
       st.personalModes = Object.assign({ p1: 'integrated', p2: 'integrated' }, val.personalModes || {});
       st.personalAnchor = Object.assign({}, val.personalAnchor || {});
@@ -166,7 +221,7 @@ function loadLocalCache() {
       st.personalCategoryLimits = { p1: decMap(pl.p1), p2: decMap(pl.p2) };
       const lk = val.personalLimitKind || {};
       st.personalLimitKind = { p1: decMap(lk.p1), p2: decMap(lk.p2) };
-      return st;
+      return safeState(st);
     }
 
     // Повертає у стан вказані шляхи (для «Відмінити»): значення undefined означає видалення
@@ -175,7 +230,7 @@ function loadLocalCache() {
         const p = path.split('/'), v = flat[path] === undefined || flat[path] === null ? undefined : clone(flat[path]);
         if (COLL.indexOf(p[0]) >= 0) {
           st[p[0]] = (st[p[0]] || []).filter(r => safeKey(r.id) !== p[1]);
-          if (v !== undefined) st[p[0]].push(v);
+          if (v !== undefined) st[p[0]].push(withCats(v, decMap));
         } else if (OWNER_COLL.indexOf(p[0]) >= 0) {
           st[p[0]] = st[p[0]] || { p1: [], p2: [] };
           st[p[0]][p[1]] = (st[p[0]][p[1]] || []).filter(r => safeKey(r.id) !== p[2]);
@@ -199,17 +254,18 @@ const snapshotFlat = st => clone(flattenState(st));
 
 // Офлайн-зміни для повторної відправки. Видалення враховуються лише для тих видів записів,
     // які в локальній копії взагалі є: інакше відсутність виду — це неповна копія, а не видалення
-    function safePending(base, local) {
+    function safePending(base, local, has) {
       const d = diffFlat(base, local);
       const prefixOf = path => { const s = path.split('/'); return OWNER_COLL.indexOf(s[0]) >= 0 ? s[0] + '/' + s[1] : s[0]; };
       const localHas = {};
       Object.keys(local).forEach(path => { localHas[prefixOf(path)] = true; });
+      (has || []).forEach(c => { localHas[c] = true; }); // v6.80: список у копії є, просто спорожнів — видалення останнього запису справжнє
       Object.keys(d).forEach(path => { if (d[path] === null && !localHas[prefixOf(path)]) delete d[path]; });
       return d;
     }
 // ==== SYNC CORE END ====
 
-let lastSynced = {}, syncReady = false;
+let lastSynced = {}, syncReady = false, cachedLists = [];
 let netOnline = false, pendingWrites = 0, startBase = {}, startupPending = null, offlineMerged = false;
 // «База» — останній стан, підтверджений сервером. Різниця між нею й локальною копією — зміни, які ще не дійшли до бази
 function readBase() { try { return JSON.parse(localStorage.getItem('usbudget_base') || 'null'); } catch (e) { return null; } }
@@ -247,21 +303,21 @@ function initSync() {
     }
     const legacy = !(val.meta && val.meta.schema >= 2);
     // v6.79: рахуємо в мить першої відповіді бази, а не на старті — інакше записане між ними зникало
-    if (!syncReady) startupPending = safePending(startBase, flattenState(state));
+    if (!syncReady) startupPending = safePending(startBase, flattenState(state), cachedLists);
     state = fromRemote(val);
     lastSynced = snapshotFlat(state);
     // Повертаємо зміни, зроблені без інтернету й не надіслані до закриття застосунку
     if (startupPending && Object.keys(startupPending).length) {
       const f = {};
-      Object.keys(startupPending).forEach(k => { f[k] = startupPending[k] === null ? undefined : startupPending[k]; });
+      Object.keys(startupPending).forEach(k => { f[k] = startupPending[k] === null ? undefined : mergeFlat(k, startBase[k], startupPending[k], lastSynced[k]); });
       applyFlatToState(state, f);
       offlineMerged = true;
     }
     startupPending = null;
     syncReady = true;
     if (legacy) db.ref(DB_ROOT).set(toTree(lastSynced, true)).catch(err => console.error('Firebase err:', err));  // одноразова міграція
-    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5(), lk = typeof migrateLimitKinds === 'function' && migrateLimitKinds();
-    if (mg || m4 || m41 || nd || mc || lk || offlineMerged) saveToCloud();
+    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5(), lk = typeof migrateLimitKinds === 'function' && migrateLimitKinds(), gl = dropGhostLimits(state);
+    if (mg || m4 || m41 || nd || mc || lk || gl || offlineMerged) saveToCloud();
     offlineMerged = false;
     if (netOnline && pendingWrites === 0) writeBase(lastSynced);
     makeDailyBackup();
@@ -407,12 +463,22 @@ async function notifyPartner(ids, pids, mids) {
 function saveToCloud() {
   try { localStorage.setItem('usbudget_state', JSON.stringify(state)); } catch (e) {}
   if (!db || !syncReady) return;
-  const flat = flattenState(state), updates = diffFlat(lastSynced, flat);
+  const flat = flattenState(state), changed = diffFlat(lastSynced, flat), updates = perKey(changed, lastSynced);
   if (!Object.keys(updates).length) return;
   const fresh = newMineFor(updates, lastSynced), freshP = newMinePersonal(updates, lastSynced), freshM = newMineMoves(updates, lastSynced);
+  const prev = lastSynced;
   lastSynced = clone(flat);
   pendingWrites++;
-  db.ref(DB_ROOT).update(updates)
+  let sent;
+  try { sent = db.ref(DB_ROOT).update(updates); }
+  catch (e) {
+    // v6.80: база відхилила пакет через один запис — решту надсилаємо окремо, а той лишається «не надісланим»
+    console.error('Firebase err:', e);
+    const ok = [];
+    Object.keys(changed).forEach(k => { try { ok.push(db.ref(DB_ROOT).update(perKey({ [k]: changed[k] }, prev))); } catch (err) { if (prev[k] === undefined) delete lastSynced[k]; else lastSynced[k] = prev[k]; } });
+    sent = Promise.all(ok);
+  }
+  sent
     .then(() => { pendingWrites--; if (netOnline && pendingWrites === 0) writeBase(lastSynced); if (fresh.length || freshP.length || freshM.length) notifyPartner(fresh, freshP, freshM); })
     .catch(err => { pendingWrites--; console.error('Firebase err:', err); updateSyncBadge(false); });
 }

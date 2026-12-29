@@ -35,30 +35,47 @@
       const catsFor = (it, f) => f === 'own' || f === 'partner' ? (((state.personalCategories || {})[ownerOf(it, f)] || []).concat(['Інше'])) : (state.settings.categories || []);
       const sel = (attr, opts, cur, label) => `<select ${attr} aria-label="${e(label)}" class="p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm min-h-[40px] max-w-full">${opts.map(o => `<option value="${e(o[0])}"${o[0] === cur ? ' selected' : ''}>${e(o[1])}</option>`).join('')}</select>`;
       const draft = {};
+      // v6.80: платіж із телефона, що є регулярним, — одразу як регулярний. Картка невідома: своя або спільна
+      function billOf(it) {
+        const r = impRules().find(x => x.k === impKey(it.merchant)), q = [{ amount: it.amount, date: isoOf(it.ts), title: it.merchant, isIn: it.kind === 'in', cat: impGuess({ title: it.merchant, mcc: it.mcc || '', bcat: '' }), rule: r ? r.fx : undefined }];
+        const a = matchBills(state, q, it.who)[0], b = it.kind === 'in' ? null : matchBills(state, q, 'card')[0];
+        return a && b && a.fx !== b.fx ? (a.sure === b.sure ? null : a.sure ? a : b) : a || b;
+      }
+      const billOpts = it => (state.fixedExpenses || []).filter(f => billFits(f, it.kind === 'in', it.who) || (it.kind !== 'in' && fxPayer(f) === 'card' && billFits(f, false, 'card'))).filter(f => { const n = billNear(f, isoOf(it.ts), 14); return n && !n.key; }).map(f => ['fx:' + f.id, 'Регулярний: ' + f.title]);
+      // Чернетка й попередження про повтор; автоматичний вибір оновлюємо, якщо платіж тим часом позначили сплаченим
+      function billDraft(it, d, field, usual) {
+        const m = billOf(it), v = m && !m.key ? 'fx:' + m.fx.id : usual;
+        if (d.auto === undefined || (d.auto && d[field] !== v)) { d[field] = v; d.auto = true; }
+        if (/^fx:/.test(d[field]) && !billOpts(it).some(o => o[0] === d[field])) d[field] = usual;
+        return m && m.key ? { title: m.fx.title, date: m.occ, wait: false } : null;
+      }
+      const billNote = (it, v) => { const f = /^fx:/.test(v) && state.fixedExpenses.find(x => x.id === v.slice(3)), n = f && billNear(f, isoOf(it.ts), 14); return n ? `<p class="text-xs text-slate-500 pt-1">${e('Буде позначено сплаченим за ' + n.occ.slice(8) + '.' + n.occ.slice(5, 7) + '.')}</p>` : ''; };
 
       function rowHtml(it) {
         if (it.kind === 'in') return inRowHtml(it);
         const d = draft[it.id] = draft[it.id] || Object.assign({ amount: it.amount }, guess(it));
-        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items());
+        const paid = billDraft(it, d, 'for', d.usual = d.usual || d.for), isFx = /^fx:/.test(d.for);
+        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items()) || paid;
         const forOpts = [['shared:' + it.who, 'Спільне · платить ' + nameOf(it.who)], ['shared:card', 'Спільне · зі спільної картки'], ['own', 'Особисте · ' + nameOf(it.who)], ['partner', 'Особисте · ' + nameOf(ownerOf(it, 'partner')) + ' (платив(ла) ' + nameOf(it.who) + ')']];
         return `<div class="py-3 border-t" data-ib="${e(it.id)}">
           <div class="flex items-baseline gap-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${e(it.merchant)}</div>
             <div class="text-xs text-slate-500">${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${it.card ? ' · ' + e(it.card) : ''}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}${twinHtml(twin)}</div>
             <input type="number" step="any" inputmode="decimal" data-ib-amt value="${e(d.amount)}" aria-label="Сума" class="w-24 p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm text-right g-num min-h-[40px]"></div>
-          <div class="pt-2 flex flex-wrap gap-2 items-center">${sel('data-ib-cat', catsFor(it, d.for).map(c => [c, c]), d.cat, 'Категорія')}${sel('data-ib-for', forOpts, d.for, 'Чиє')}
-            ${btns(twin, 'Додати')}</div></div>`;
+          <div class="pt-2 flex flex-wrap gap-2 items-center">${isFx ? '' : sel('data-ib-cat', catsFor(it, d.for).map(c => [c, c]), d.cat, 'Категорія')}${sel('data-ib-for', forOpts.concat(billOpts(it)), d.for, 'Чиє')}
+            ${btns(twin, isFx ? 'Провести' : 'Додати')}</div>${billNote(it, d.for)}</div>`;
       }
 
       // Надходження (v6.10): «+сума», додається як особистий дохід того, хто вибраний
       function inRowHtml(it) {
         const d = draft[it.id] = draft[it.id] || { amount: it.amount, owner: it.who };
-        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items());
+        const paid = billDraft(it, d, 'owner', it.who);
+        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items()) || paid;
         return `<div class="py-3 border-t" data-ib="${e(it.id)}">
           <div class="flex items-baseline gap-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${e(it.merchant)}</div>
             <div class="text-xs text-slate-500"><b class="text-emerald-600">Надходження</b> · ${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}${twinHtml(twin)}</div>
             <span class="font-bold text-emerald-600" aria-hidden="true">+</span><input type="number" step="any" inputmode="decimal" data-ib-amt value="${e(d.amount)}" aria-label="Сума" class="w-24 p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm text-right g-num min-h-[40px]"></div>
-          <div class="pt-2 flex flex-wrap gap-2 items-center">${sel('data-ib-owner', ['p1', 'p2'].map(k => [k, 'Особистий дохід · ' + nameOf(k)]), d.owner, 'Чий дохід')}
-            ${btns(twin, 'Додати як дохід')}</div></div>`;
+          <div class="pt-2 flex flex-wrap gap-2 items-center">${sel('data-ib-owner', ['p1', 'p2'].map(k => [k, 'Особистий дохід · ' + nameOf(k)]).concat(billOpts(it)), d.owner, 'Чий дохід')}
+            ${btns(twin, 'Додати як дохід')}</div>${billNote(it, d.owner)}</div>`;
       }
 
       function render() {
@@ -102,8 +119,12 @@
         if (taken(id)) { drop(id); render(); return; }
         const amount = Math.round(Number(String(d.amount).replace(',', '.')) * 100) / 100;
         if (!(amount > 0)) { showModal('Сума', 'Вкажіть суму більше нуля.'); return; }
+        const pick = it.kind === 'in' ? d.owner : d.for, fx = /^fx:/.test(pick) && (state.fixedExpenses || []).find(f => f.id === pick.slice(3)), was = billOf(it);
+        const due = fx && billNear(fx, isoOf(it.ts), 14);
+        if (/^fx:/.test(pick) && (!due || due.key)) { d.auto = true; render(); return; } // щойно позначили на іншому телефоні — показати попередження
         const before = clone(flattenState(state));
-        if (it.kind === 'in') (state.personalIncomes = state.personalIncomes || []).push({ id: 'ib_' + id, owner: d.owner, date: isoOf(it.ts), source: it.merchant, amount, bank: 'inbox:' + id, ts: it.ts });
+        if (fx) bookOccurrence(fx, due.occ, { amount, paidOn: isoOf(it.ts), ts: it.ts, bank: 'inbox:' + id, payer: fx.kind === 'income' || fx.kind === 'contribution' || fxPayer(fx) === 'card' || fxPayer(fx) === it.who ? undefined : it.who });
+        else if (it.kind === 'in') (state.personalIncomes = state.personalIncomes || []).push({ id: 'ib_' + id, owner: d.owner, date: isoOf(it.ts), source: it.merchant, amount, bank: 'inbox:' + id, ts: it.ts });
         else {
           const rec = { id: 'ib_' + id, date: isoOf(it.ts), title: it.merchant, amount, category: d.cat, bank: 'inbox:' + id, ts: it.ts };
           if (d.for === 'own' || d.for === 'partner') (state.personalExpenses = state.personalExpenses || []).push(persRec(rec, ownerOf(it, d.for), it.who));
@@ -111,7 +132,12 @@
           // Запам'ятати вибір для цього магазину
           const k = impKey(it.merchant), rules = (state.settings.importRules || []).slice(), j = rules.findIndex(x => x.k === k);
           const r = Object.assign({}, rules[j] || {}, { k, skip: false, cat: d.cat, for: d.for === 'own' || d.for === 'partner' ? ownerOf(it, d.for) : 'shared', pay: d.for === 'shared:card' ? 'card' : it.who });
+          if (was && !was.key) r.fx = ''; // v6.80: запропонований регулярний відхилили — більше не пропонувати
           if (k) { if (j >= 0) rules[j] = r; else rules.push(r); state.settings.importRules = rules; }
+        }
+        if (fx && (!was || was.fx.id !== fx.id)) { // вибрали регулярний самі — запамʼятати цього отримувача
+          const k = impKey(it.merchant), rules = (state.settings.importRules || []).slice(), j = rules.findIndex(x => x.k === k), g = draft[id];
+          if (k) { const r = Object.assign({ k, skip: false, cat: g.cat || fx.category || 'Інше', for: 'shared' }, rules[j] || {}, { fx: fx.id }); if (j >= 0) rules[j] = r; else rules.push(r); state.settings.importRules = rules; }
         }
         const after = flattenState(state), touched = {};
         Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
@@ -147,8 +173,9 @@
         const row = ev.target.closest('#g-inbox [data-ib]'); if (!row) return;
         const id = row.dataset.ib, d = draft[id], it = inbox[id]; if (!d || !it) return;
         if (ev.target.matches('[data-ib-cat]')) d.cat = ev.target.value;
-        else if (ev.target.matches('[data-ib-owner]')) d.owner = ev.target.value;
-        else if (ev.target.matches('[data-ib-for]')) { d.for = ev.target.value; const cs = catsFor(it, d.for); if (cs.indexOf(d.cat) < 0) d.cat = impCatName(d.cat, cs);
+        else if (ev.target.matches('[data-ib-owner]')) { d.owner = ev.target.value; d.auto = false; ev.target.blur(); render(); }
+        else if (ev.target.matches('[data-ib-for]')) { const fxRow = [d.for, ev.target.value].some(v => /^fx:/.test(v)); d.for = ev.target.value; d.auto = false; const cs = catsFor(it, d.for); if (!/^fx:/.test(d.for) && cs.indexOf(d.cat) < 0) d.cat = impCatName(d.cat, cs);
+          if (fxRow) { ev.target.blur(); render(); return; } // інший вигляд рядка: без категорії, з терміном
           // лише список категорій цього платежу: повне перемальовування зсувало сторінку (до v6.79)
           const c = row.querySelector('[data-ib-cat]'); if (c) c.outerHTML = sel('data-ib-cat', cs.map(x => [x, x]), d.cat, 'Категорія'); }
         row._h = rowHtml(it);

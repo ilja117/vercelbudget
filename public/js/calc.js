@@ -225,12 +225,9 @@ function fxOccurrences(fx, fromISO, toISO) {
 function paidKeyFor(fx, occ) {
   const p = fx.paidPeriods || [];
   if (p.indexOf(occ) >= 0) return occ;
-  if (fx.frequency !== 'week' && p.indexOf(occ.slice(0, 7)) >= 0) return occ.slice(0, 7);
-  if (fx.frequency === 'week') {
-    const d = dateOf(occ), ws = addDays(occ, -((d.getDay() + 6) % 7));
-    if (p.indexOf(ws) >= 0) return ws;
-  }
-  return null;
+  // v6.80: у місяці (для щотижневих — у тижні) одна дата платежу, тож після зміни «Перший платіж» сплачене лишається сплаченим
+  const mon = d => addDays(d, -((dateOf(d).getDay() + 6) % 7)), same = fx.frequency === 'week' ? d => d.length > 7 && mon(d) === mon(occ) : d => d.slice(0, 7) === occ.slice(0, 7);
+  return p.find(d => same(String(d))) || null;
 }
 
 function occStatus(paid, occ, today) {
@@ -431,10 +428,11 @@ function guessCategory(st, title, cats) {
 
 // v6.36: «кава 85» → { amount: 85, title: 'кава' }
 function parseSpoken(t) {
-  const s = String(t || '').trim(), m = s.match(/(\d+(?:[.,]\d+)?)/);
+  // v6.80: «1 200», «12,500» і «1.250,50» — тисячі, а не 1, 12.5 і 1.25
+  const s = String(t || '').trim(), m = s.match(/(\d{1,3}(?:[\s.,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/);
   if (!m) return { amount: 0, title: s };
   const title = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/₴/g, ' ').replace(/(^|\s)(грн|гривень|гривні|гривня|hryvnias?|uah)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
-  return { amount: Number(m[1].replace(',', '.')), title };
+  return { amount: Number(m[1].replace(/[\s.,](?=\d{3}(?!\d))/g, '').replace(',', '.')), title };
 }
 
 // --- v6.70: важливі й неважливі ліміти, перекидання залишків ---
@@ -464,8 +462,9 @@ function limitsFor(st, scope, from, to, mul) {
   let other = otherBase;
   const moves = limitMovesOf(st, scope, from, to).slice().sort((a, b) => String(a.date).localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   moves.forEach(m => {
-    const a = Number(m.amount);
-    if (m.from === LIMIT_OTHER) other -= a; else if (hasKey(lim, m.from)) lim[m.from] -= a; else return;
+    // v6.80: не більше, ніж у ліміті зараз є (ліміт зменшили або обидва телефони перекинули те саме) — інакше з'являлись гроші нізвідки
+    let a = Number(m.amount);
+    if (m.from === LIMIT_OTHER) { a = Math.min(a, Math.max(0, other)); other -= a; } else if (hasKey(lim, m.from)) { a = Math.min(a, Math.max(0, lim[m.from])); lim[m.from] -= a; } else return;
     if (m.to !== LIMIT_OTHER && hasKey(lim, m.to)) lim[m.to] += a; else other += a;
   });
   Object.keys(lim).forEach(c => { lim[c] = Math.max(0, r2(lim[c])); });
@@ -485,6 +484,71 @@ function limitMoveRule(st, scope, cat, today, from, to) {
   return { ok: false };
 }
 
+// v6.80: змінили запис-внесок (сума, дата, час) — та сама зміна в цілі та в розкладці за лімітами (cats)
+function goalSyncIn(st, rec) {
+  const r2 = v => Math.round(v * 100) / 100, amt = Number(rec && rec.amount) || 0;
+  let hit = false;
+  if (!rec || !(amt > 0)) return hit;
+  (st.goals || []).forEach(g => (g.history || []).forEach(h => {
+    if (!h || h.src !== rec.id) return;
+    g.current = r2(Math.max(0, (Number(g.current) || 0) + amt - (Number(h.amount) || 0)));
+    h.amount = amt; h.date = rec.date; if (rec.time) h.time = rec.time; hit = true;
+  }));
+  const cs = rec.cats ? Object.keys(rec.cats) : [], sum = cs.reduce((t, c) => t + (Number(rec.cats[c]) || 0), 0);
+  if (hit && sum > 0 && Math.abs(sum - amt) >= 0.01) {
+    let left = amt;
+    cs.forEach((c, i) => { const v = i === cs.length - 1 ? r2(left) : r2(rec.cats[c] / sum * amt); rec.cats[c] = v; left -= v; });
+  }
+  return hit;
+}
+
+// --- v6.80: категорії — перейменування й ліміти без категорії ---
+// Ліміт категорії, якої вже немає у списку, ніде не можна змінити, а в прогноз і підсумки він входив (до v6.80). Прибирає такі ліміти й позначки; → чи щось змінилось
+function dropGhostLimits(st) {
+  let ch = false;
+  const clean = (map, list) => Object.keys(map || {}).forEach(c => { if (list.indexOf(c) < 0) { delete map[c]; ch = true; } });
+  const s = st.settings || {};
+  if (Array.isArray(s.categories) && s.categories.length) { clean(s.categoryLimits, s.categories); clean(s.limitKind, s.categories); }
+  ['p1', 'p2'].forEach(k => {
+    const list = (st.personalCategories || {})[k];
+    if (Array.isArray(list)) { clean((st.personalCategoryLimits || {})[k], list); clean((st.personalLimitKind || {})[k], list); }
+  });
+  return ch;
+}
+// scope: 'shared' | 'p1' | 'p2'. Міняє назву всюди: список, ліміт і позначка, перекидання, записи, регулярні, правила імпорту, челендж.
+// Особисті записи з категорією зі спільного списку (регулярні беруть її звідти) міняються разом зі спільною. → 'ok' | 'same' | 'bad' | 'taken' | 'gone'
+function renameCategoryIn(st, scope, from, to) {
+  to = String(to || '').trim().replace(/\s+/g, ' ');
+  if (to === from) return 'same';
+  if (!to || to.length > 40 || to === LIMIT_OTHER || to in {}) return 'bad';
+  const s = st.settings || (st.settings = {}), shared = scope === 'shared', pc = st.personalCategories || {};
+  const list = shared ? s.categories : pc[scope];
+  if (!Array.isArray(list) || list.indexOf(from) < 0) return 'gone';
+  if (list.some(c => c !== from && c.toLowerCase() === to.toLowerCase()) || ['Передплати', 'Скарбничка'].indexOf(to) >= 0) return 'taken';
+  const key = m => { if (!m || !hasKey(m, from)) return m; const r = {}; Object.keys(m).forEach(c => { r[c === from ? to : c] = m[c]; }); return r; };
+  const names = list.map(c => c === from ? to : c);
+  if (shared) { s.categories = names; s.categoryLimits = key(s.categoryLimits || {}); if (s.limitKind) s.limitKind = key(s.limitKind); }
+  else {
+    pc[scope] = names;
+    if ((st.personalCategoryLimits || {})[scope]) st.personalCategoryLimits[scope] = key(st.personalCategoryLimits[scope]);
+    if ((st.personalLimitKind || {})[scope]) st.personalLimitKind[scope] = key(st.personalLimitKind[scope]);
+  }
+  // чий запис: спільний, особистий цієї людини або особистий зі «спільною» назвою, якої в її списку немає
+  const mine = own => shared ? !own || own === 'shared' || (pc[own] || []).indexOf(from) < 0 : own === scope;
+  const fix = (r, own) => { if (!r || !mine(own)) return; if (r.category === from) r.category = to; if (r.cats) r.cats = key(r.cats); };
+  (st.expenses || []).forEach(r => fix(r, 'shared'));
+  (st.personalExpenses || []).forEach(r => fix(r, r.owner));
+  (st.fixedExpenses || []).forEach(r => fix(r, r.scope || 'shared'));
+  ['p1', 'p2'].forEach(k => (((st.personalFixed || {})[k]) || []).forEach(r => fix(r, k)));
+  (st.limitMoves || []).forEach(m => { if ((m.scope || 'shared') === scope) { if (m.from === from) m.from = to; if (m.to === from) m.to = to; } });
+  if (s.importRules) s.importRules = s.importRules.map(r => r && r.cat === from && (r.for || 'shared') === scope ? Object.assign({}, r, { cat: to }) : r);
+  if (shared) {
+    if (s.challenge && s.challenge.cat === from) s.challenge = Object.assign({}, s.challenge, { cat: to });
+    if (s.coverHide) { const h = {}; Object.keys(s.coverHide).forEach(d => { h[d] = (s.coverHide[d] || []).map(c => c === from ? to : c); }); s.coverHide = h; }
+  }
+  return 'ok';
+}
+
 // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
 function limitSpentMap(items) {
   const m = {}, add = (c, v) => { m[c] = (m[c] || 0) + (Number(v) || 0); };
@@ -492,6 +556,7 @@ function limitSpentMap(items) {
     if (x.kind !== 'savings') add(x.category, x.amount);
     else if (x.cats) Object.keys(x.cats).forEach(c => add(c, x.cats[c]));
   });
+  Object.keys(m).forEach(c => { m[c] = Math.round(m[c] * 100) / 100; }); // без «понад ліміт на 0 ₴» від дробів
   return m;
 }
 
@@ -540,13 +605,14 @@ function goalEta(g, today) {
 // Тиждень пн–нд без перевитрати жодного ліміту спільних категорій: перевірка на неділю і,
 // якщо бюджетний місяць змінився всередині тижня, ще на останній день старого місяця.
 function weekWithinLimits(st, monday) {
-  const lim = (st.settings || {}).categoryLimits || {}, cats = Object.keys(lim).filter(c => Number(lim[c]) > 0);
-  if (!cats.length) return false;
+  const base = (st.settings || {}).categoryLimits || {};
+  if (!Object.keys(base).some(c => Number(base[c]) > 0)) return false;
   const sun = addDays(monday, 6), checks = [sun], r = curBudgetMonth(sun);
   if (r.from > monday) checks.push(addDays(r.from, -1));
   return checks.every(d => {
     const m = curBudgetMonth(d), sp = limitSpentMap((st.expenses || []).filter(e => e.date >= m.from && e.date <= d));
-    return cats.every(c => (sp[c] || 0) <= Number(lim[c]));
+    const lim = limitsFor(st, 'shared', m.from, m.to).lim; // v6.80: з перекиданнями, як на екрані
+    return Object.keys(lim).every(c => (sp[c] || 0) <= lim[c]);
   });
 }
 
@@ -699,7 +765,7 @@ function personalUpcoming(st, owner, from, to) {
     const other = fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : '', personal = fx.scope === 'p1' || fx.scope === 'p2';
     const mine = personal ? (kind === 'out' && other && other !== fx.scope ? other === owner : fx.scope === owner) : (fx.payer === owner || (kind === 'contribution' && fx.from === owner));
     if (!mine) return;
-    fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
+    fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o, ...(fx.type === 'savings' ? { goalId: fx.goalId || '' } : {}) }); });
   });
   return recs;
 }
@@ -718,21 +784,23 @@ function paydayPlan(st, owner, amount, date) {
     base = (st.expenses || []).filter(e => inRange(e.date || '', prev.from, prev.to)).reduce((s, e) => s + (Number(e.amount) || 0), 0) * share;
   }
   let card = Math.min(r100(base - recContrib - thisPut), r100(amount - rec));
+  // v6.80: регулярне відкладання в ціль, що ще попереду, — уже частина плану, вдруге не радимо
+  const inGoal = id => recs.filter(r => r.goalId === id).reduce((s, r) => s + r.amount, 0), saving = recs.filter(r => r.goalId !== undefined).reduce((s, r) => s + r.amount, 0);
   const goals = [];
   (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0) && g.deadline && g.deadline > date).forEach(g => {
-    const left = g.target - (g.current || 0), months = Math.max(1, Math.ceil(daysFromTo(date, g.deadline) / 30.44));
-    goals.push({ id: g.id, title: g.title, amount: Math.min(left, Math.ceil(left / months / 100) * 100), deadline: g.deadline });
+    const left = g.target - (g.current || 0) - inGoal(g.id), months = Math.max(1, Math.ceil(daysFromTo(date, g.deadline) / 30.44));
+    goals.push({ id: g.id, title: g.title, amount: Math.max(0, Math.min(left, Math.ceil((g.target - (g.current || 0)) / months / 100) * 100 - inGoal(g.id))), deadline: g.deadline });
   });
   goals.splice(2);
   // v6.60: «спершу заплати собі» — у цілі щонайменше «Відкласти, %» з плану (якщо є незавершена ціль)
-  const want = r100(amount * splitPlanOf(st, owner).save / 100);
+  const want = Math.max(0, r100(amount * splitPlanOf(st, owner).save / 100) - saving);
   let gSum = goals.reduce((s, g) => s + g.amount, 0);
   if (want > gSum) {
     const open = (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0));
     const g0 = goals.length ? open.find(g => g.id === goals[0].id) : open[0];
     if (g0) {
       if (!goals.length) goals.push({ id: g0.id, title: g0.title, amount: 0, deadline: g0.deadline || '' });
-      const room = g0.target - (g0.current || 0), add = Math.min(want - gSum, room - goals[0].amount);
+      const room = g0.target - (g0.current || 0) - inGoal(g0.id), add = Math.min(want - gSum, room - goals[0].amount);
       if (add > 0) { goals[0].amount += add; goals[0].plan = true; }
     }
   }
@@ -767,6 +835,49 @@ function personalForecast(st, k, from, to, shLim, myLim) {
   const billsSum = sum(bills), ownLimits = limSum(myLim);
   const incomePlan = fxs.filter(f => f.scope === k && f.kind === 'income').reduce((t, f) => t + occ(f) * num(f.amount), 0);
   return { share, shLimits, shBills, sharedNeed, myShare, put, toPut: Math.max(0, myShare - put), bills, billsSum, ownLimits, need: myShare + billsSum + ownLimits, incomePlan };
+}
+
+// v6.80: платіж із виписки чи телефона = регулярний платіж?
+const fxPayer = fx => fx.scope === 'p1' || fx.scope === 'p2' ? (fx.payer === 'card' || fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : fx.scope) : (fx.payer || 'card');
+// Чи міг цей платіж пройти карткою owner (p1|p2|card): 2 — так і заплановано, 1 — платить інший (тоді потрібна схожа назва), 0 — ні
+function billFits(fx, isIn, owner) {
+  if (fx.kind === 'contribution') return isIn ? (owner === 'card' ? 2 : 0) : (fx.scope === owner ? 2 : 0);
+  if (fx.kind === 'income') return isIn && fx.scope === owner ? 2 : 0;
+  if (isIn) return 0;
+  if (fxPayer(fx) === owner) return 2;
+  return owner === 'card' || !fx.scope || fx.scope === 'shared' || fx.scope === owner ? 1 : 0; // особисте партнера в чужій виписці не показуємо
+}
+const BILL_LAT = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu', я: 'ia' };
+const BILL_STOP = /^(оплат|плат[іи]ж|плата|переказ|послуг|рахун|картк|внесо|регул|місяч|щоміс|особис|спільн|payme|monob|моноб|приват|privat)/;
+const billWords = s => String(s || '').toLowerCase().split(/[^a-zа-яіїєґ0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w) && !BILL_STOP.test(w)).map(w => w.replace(/[а-яіїєґ]/g, c => BILL_LAT[c] === undefined ? c : BILL_LAT[c]).slice(0, 5));
+const billNameHit = (a, b) => { const B = billWords(b); return billWords(a).some(w => B.indexOf(w) >= 0); };
+// Найближчий до дати термін платежу, не далі n днів → { occ, key (сплачено), days } | null
+function billNear(fx, date, n) {
+  const w = fx.frequency === 'week' ? Math.min(n, 3) : n;
+  return fxOccurrences(fx, addDays(date, -w), addDays(date, w)).map(o => ({ occ: o, key: paidKeyFor(fx, o), days: Math.abs(daysFromTo(o, date)) })).sort((a, b) => a.days - b.days || (a.occ < b.occ ? -1 : 1))[0] || null;
+}
+// items: [{ amount, date, title, isIn, cat?, rule? }] — cat: здогад категорії магазину; rule: id регулярного, який вибрали минулого разу ('' — не регулярний).
+// Повертає масив тієї ж довжини: { fx, occ, key, sure } | null; кожен термін — лише одній операції; sure = збіглася назва або минулий вибір.
+function matchBills(st, items, owner) {
+  const out = items.map(() => null), used = {}, pairs = [];
+  items.forEach((it, i) => {
+    if (it.rule === '') return;
+    (st.fixedExpenses || []).forEach(fx => {
+      const plan = Number(fx.amount) || 0, fit = billFits(fx, it.isIn, owner);
+      if (!fit || !(plan > 0)) return;
+      const name = it.rule === fx.id || billNameHit(fx.title, it.title), diff = Math.abs(plan - it.amount), exact = diff < 0.005;
+      if (it.rule && it.rule !== fx.id && (st.fixedExpenses || []).some(x => x.id === it.rule)) return;
+      if (name ? diff > plan * 0.35 + 0.005 : !exact || fit < 2 || (it.cat && it.cat !== 'Інше' && it.cat !== fx.category)) return;
+      const n = billNear(fx, it.date, name ? 14 : 5); if (!n) return;
+      pairs.push({ i, fx, n, name, id: fx.id + '|' + n.occ, score: (it.rule === fx.id ? 200 : 0) + (exact ? 50 : 40 * (1 - diff / plan)) - n.days });
+    });
+  });
+  const take = p => { out[p.i] = { fx: p.fx, occ: p.n.occ, key: p.n.key, sure: p.name }; used[p.id] = 1; }, free = p => !out[p.i] && !used[p.id];
+  pairs.filter(p => p.name).sort((a, b) => b.score - a.score).forEach(p => { if (free(p)) take(p); });
+  // без назви — лише коли варіант один: дві однакові суми поруч не вгадуємо
+  const rest = pairs.filter(p => !p.name && free(p));
+  rest.filter(p => !rest.some(q => q !== p && (q.i === p.i || q.id === p.id))).forEach(take);
+  return out;
 }
 
 // v6.79: «Нові з картки» — чи схожий платіж уже записано (або чекає з іншого сповіщення чи телефона). Лише підказка, нічого не ховає.

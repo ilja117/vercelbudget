@@ -318,13 +318,44 @@
     // v6.29
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
+    // v6.80
+    'Що це за операція': 'What this is',
+    'Не регулярний': 'Not a recurring one',
+    'Звичайний дохід': 'Ordinary income',
+    'Провести': 'Record',
+    'Поповнити ціль': 'Top up the goal',
+    'Поповнити': 'Top up',
+    'Змінити внесок': 'Edit contribution',
+    'Видалити внесок': 'Delete contribution',
+    'Внесок видалено': 'Contribution deleted',
+    'Внесок змінено': 'Contribution updated',
+    'За рахунок': 'Paid from',
+    'Час': 'Time',
+    'Останні внески': 'Recent contributions',
+    'З ліміту або іншою датою': 'From a limit or on another date',
+    'Свої гроші, без ліміту': 'Own money, no limit',
+    'Введіть суму внеску.': 'Enter the contribution amount.',
+    'Ця дата ще не настала.': 'This date is in the future.',
+    'Цей внесок щойно змінили на іншому телефоні. Відкрийте його ще раз.': 'This contribution was just changed on another phone. Open it again.',
+    'Гроші підуть з вашого особистого бюджету в ціль, ліміт того місяця зменшиться на цю суму.': 'The money goes from your personal budget into the goal, and that month’s limit drops by this amount.',
+    'Гроші підуть зі спільної картки в ціль, ліміт того місяця зменшиться на цю суму.': 'The money goes from the shared card into the goal, and that month’s limit drops by this amount.',
+    'Гроші підуть з особистого бюджету в ціль, ліміти не зміняться.': 'The money goes from the personal budget into the goal; limits stay the same.',
+    'Гроші підуть з особистого бюджету в ціль.': 'The money goes from the personal budget into the goal.',
+    'Гроші підуть з особистого бюджету. Щоб вносити за рахунок ліміту, задайте особистий ліміт категорії в цій вкладці.': 'The money comes from the personal budget. To pay from a limit, set a personal category limit on this tab.',
+    'Тут усі записи місяця за їхньою датою — і ті, що раніше за дату «Рахувати з». Вище — лише гроші, що пройшли через картку.': 'This counts every record of the month by its date, including those before the “Count from” date. Above is only the money that went through the card.',
+    'Борг змінився': 'The debt has changed',
+    'Поки вікно було відкрите, дані оновились. Перевірте суму й запишіть ще раз.': 'The data was updated while this window was open. Check the amount and record it again.',
+    'Перейменувати категорію': 'Rename category', 'Нова назва': 'New name', 'Введіть назву до 40 символів.': 'Enter a name of up to 40 characters.', 'Така категорія вже є.': 'This category already exists.',
+    'Цієї категорії вже немає: її змінили на іншому телефоні.': 'This category is gone: it was changed on the other phone.', 'Категорію перейменовано': 'Category renamed',
+    'Назва зміниться і в уже записаних витратах, лімітах та регулярних платежах. Суми не зміняться.': 'The name also changes in recorded expenses, limits and recurring payments. Amounts stay the same.',
+    'Відновити типові категорії? Ваші власні категорії зникнуть зі списку разом з їхніми лімітами, записи залишаться.': 'Restore the default categories? Your own categories will leave the list together with their limits; records stay.',
     'Видалити категорію?': 'Delete the category?',
     // v6.29
     'Усі ліміти': 'All limits',
     // v6.29
-    '✓ Боргу немає': '✓ No debt', 'Ви квити — ніхто нікому не винен.': 'You are square — nobody owes anybody.', 'Сьогодні записали обоє — ви молодці': 'You both logged something today — well done', 'Боргу немає': 'No debt', 'Записати повернення боргу?': 'Record the debt payback?', 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за тим, чиї внески були на картці в момент покупки), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.': 'Each of you covers your share of the shared expenses. “Paid” is what a person has already covered: shared things paid with their own card plus their part of the shared-card spending (by whose top-ups were on the card at the time of purchase), minus their personal purchases from the shared card. Whoever covered less than their share owes the difference. Money still on the card creates no debt.', 'Скільки було на спільній картці в день старту': 'Shared card balance on the start day', 'Сума з банку на дату нижче — щоб «Можна ще витратити» збігалося з карткою.': 'The bank balance on the date below, so that “Still available to spend” matches the card.', 'Рахувати з дати': 'Count from', 'Записи до цієї дати не впливають ні на борг, ні на суму на картці.': 'Entries before this date affect neither the debt nor the card balance.', 'Це розрахунок від дати «Рахувати з дати» в налаштуваннях. Якщо в банку інакше, звірте суму: Записи → На картку.': 'This is calculated from the “Count from” date in settings. If the bank shows a different amount, check it in Entries → To the card.',
+    '✓ Боргу немає': '✓ No debt', 'Ви квити — ніхто нікому не винен.': 'You are square — nobody owes anybody.', 'Сьогодні записали обоє — ви молодці': 'You both logged something today — well done', 'Боргу немає': 'No debt', 'Записати повернення боргу?': 'Record the debt repayment?', 'Кожен покриває свою частку спільних витрат. «Заплачено» — що людина вже покрила: спільне, оплачене своєю карткою, і її частина витрат зі спільної картки (за тим, чиї внески були на картці в момент покупки), мінус її особисте зі спільної картки. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.': 'Each of you covers your share of the shared expenses. “Paid” is what a person has already covered: shared things paid with their own card plus their part of the shared-card spending (by whose top-ups were on the card at the time of purchase), minus their personal purchases from the shared card. Whoever covered less than their share owes the difference. Money still on the card creates no debt.', 'Скільки було на спільній картці в день старту': 'Shared card balance on the start day', 'Сума з банку на дату нижче — щоб «Можна ще витратити» збігалося з карткою.': 'The bank balance on the date below, so that “Still available to spend” matches the card.', 'Рахувати з дати': 'Count from', 'Записи до цієї дати не впливають ні на борг, ні на суму на картці.': 'Entries before this date affect neither the debt nor the card balance.', 'Це розрахунок від дати «Рахувати з дати» в налаштуваннях. Якщо в банку інакше, звірте суму: Записи → На картку.': 'This is calculated from the “Count from” date in settings. If the bank shows a different amount, check it in Entries → To the card.',
     // v6.29
-    'Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.': 'Each of you covers your share of the shared expenses; the shares are set in settings. Whoever covered less than their share owes the difference. Money still on the card creates no debt.', 'Повернення боргу': 'Debt paybacks', 'Повернень боргу ще не було': 'No debt paybacks yet',
+    'Кожен покриває свою частку спільних витрат — частки задаються в налаштуваннях. Хто покрив менше за свою частку, винен різницю. Гроші, що лежать на картці, боргу не створюють.': 'Each of you covers your share of the shared expenses; the shares are set in settings. Whoever covered less than their share owes the difference. Money still on the card creates no debt.', 'Повернення боргу': 'Debt repayments', 'Повернень боргу ще не було': 'No debt repayments yet',
     // v6.29
     'Спільних цілей ще немає. Додайте першу — наприклад, «Відпустка» на 30 000 ₴, і тут з’явиться банка, що наповнюється.': 'No shared goals yet. Add your first, for example “Holiday” for 30,000 ₴, and a jar that fills up will appear here.', 'Цілей ще немає. Додайте першу вище — наприклад, «Відпустка» на 30 000 ₴.': 'No goals yet. Add your first above, for example “Holiday” for 30,000 ₴.', 'Передплат ще немає. Додайте, наприклад, Spotify за 150 ₴ — і вона врахується в «Можна витратити на себе».': 'No subscriptions yet. Add one, for example Spotify for 150 ₴, and it will count in “Safe to spend on you”.', '· риска — сьогодні': '· the mark is today', 'Витрат за цей період немає. Додати: «+» → «Для мене».': 'No expenses for this period. To add one: “+” → “For me”.', 'Доходів за цей період немає. Додати: «+» → «Дохід».': 'No income for this period. To add some: “+” → “Income”.', 'Особисті гроші: дохід мінус те, що пішло у спільне, витрати й відкладене': 'Personal money: income minus what went into shared, spending and savings', 'мінус з минулих місяців:': 'minus from previous months:', 'залишок з минулих місяців:': 'left from previous months:', 'Звірити зі своєю карткою': 'Match with your card', 'Звірити з банком': 'Match with bank', 'Фільтр': 'Filter', 'Якщо число не збігається з банком — введіть суму з картки, і залишок вирівняється': 'If the number does not match the bank, enter the amount from your card and the balance will be adjusted', 'Якщо число не збігається з банком — введіть суму з картки, і залишок вирівняється.': 'If the number does not match the bank, enter the amount from your card and the balance will be adjusted.', '«Вільний залишок» стане цією сумою. Доходи й витрати не зміняться — різниця піде в «залишок з минулих місяців».': '“Free balance” will become this amount. Income and spending do not change; the difference goes into “left from previous months”.',
     // v6.29
@@ -340,7 +371,7 @@
     // v6.29
     'Скільки має бути на картці за записами. Раз на тиждень звіряйте з банком: введіть суму з банку — різниця запишеться одним рядком, і дрібні покупки можна не вносити окремо.': 'How much should be on the card according to your entries. Check it against the bank once a week: enter the bank amount and the difference is recorded as one line, so small purchases need not be entered one by one.', '💳 Залишок на картці на кінець місяця': '💳 Card balance at month end', 'Залишок на картці на кінець місяця': 'Card balance at month end', '💳 Кредит у банку': '💳 Bank loan', 'Кредит у банку': 'Bank loan', 'Сума на картці в банку': 'Card balance in the bank',
     // v6.29
-    'Записати повернення': 'Record payback', 'Записати дохід': 'Record income',
+    'Записати повернення': 'Record repayment', 'Записати дохід': 'Record income',
     // v6.29
     'Хто платив:': 'Paid by:',
     // v6.29
@@ -378,6 +409,17 @@
   };
 
   var P = [
+    [/^(\d{2}\.\d{2}) · схоже, вже записано: «(.+)»$/, '$1 · looks already recorded: “$2”'],
+    [/^Регулярний: (.+)$/, 'Recurring: $1'], [/^Дохід: (.+)$/, 'Income: $1'], [/^регулярних: (\d+)$/, 'recurring: $1'], [/^Звірити з регулярними: (\d+)$/, 'Match with recurring: $1'], [/^Звірено з регулярними: (\d+)$/, 'Matched with recurring: $1'],
+    [/^Уже позначено сплаченим за (\S+) — вдруге не додається\.$/, 'Already marked paid for $1 — not added twice.'],
+    [/^Уже позначено сплаченим за (\S+) — другого запису не буде\.$/, 'Already marked paid for $1 — no second record.'],
+    [/^Уже позначено сплаченим за (\S+) — другого запису не буде\. Суму виправимо: (.+) → (.+)\.$/, 'Already marked paid for $1 — no second record. Amount will be corrected: $2 → $3.'],
+    [/^Буде позначено сплаченим за (\S+)\. Зазвичай (.+), запишемо (.+)\.$/, 'Will be marked paid for $1. Usually $2, will record $3.'],
+    [/^Буде позначено сплаченим за (\S+)\. Збіглися сума й дата — перевірте, чи це він\.$/, 'Will be marked paid for $1. Amount and date match — check that it is the one.'],
+    [/^Буде позначено сплаченим за (\d\d\.\d\d)\.$/, 'Will be marked paid for $1.'],
+    [/^Ліміт «(.+)» · заброньовано$/, '“$1” limit · reserved'], [/^Ліміт «(.+)» · (.+)$/, '“$1” limit · $2'],
+    [/^Свої гроші: (.+)$/, 'Own money: $1'], [/^До цілі бракує лише (.+)\.$/, 'The goal needs only $1 more.'], [/^У ліміті «(.+)» лишилось (.+)\.$/, 'The “$1” limit has $2 left.'],
+    [/^Додано в ціль: (.+)$/, 'Added to the goal: $1'], [/^Усі внески \((\d+)\)$/, 'All contributions ($1)'], [/^(.+) · ліміт «(.+)»$/, '$1 · “$2” limit'], [/^Змінити внесок: (.+)$/, 'Edit contribution: $1'],
     [/^Схоже на повтор: «(.+)» теж чекає, телефон (.+)$/, 'Looks like a repeat: “$1” is also waiting, phone: $2'],
     [/^Схоже на повтор: уже записано «(.+)», (.+)$/, 'Looks like a repeat: “$1” is already recorded, $2'],
     [/^перекинуто сюди (.+)$/, 'moved here $1'],
@@ -495,7 +537,7 @@
     [/^Рахується з (.+) без кінцевої дати\. Перемикач місяців на цю вкладку не діє\.$/, 'Counted from $1 with no end date. The month switcher does not apply to this tab.'],
     [/^Приховано особистих: (\d+)\. Їх видно у вкладках партнерів$/, 'Personal hidden: $1. They are in each partner’s tab'],
     [/^спільний, платить (.+)$/, 'shared, paid by $1'], [/^платить (.+)$/, 'paid by $1'],
-    [/^(\d{2}\.\d{2}) · (.+)$/, function (m, d, a) { var N = { 'між своїми картками': 'between your own cards', 'схоже, вже додано з телефона': 'looks already added from the phone', 'надходження — вирішіть': 'incoming — your call', 'переказ — вирішіть': 'transfer — your call', 'може бути змішано': 'may be mixed', 'ваше правило': 'your rule', 'гроші на спільну картку додайте як внесок': 'add money on the shared card as a contribution' }; var parts = a.split(' · ').map(function (x) { return N[x]; }); return parts.indexOf(undefined) >= 0 ? null : d + ' · ' + parts.join(' · '); }],
+    [/^(\d{2}\.\d{2}) · (.+)$/, function (m, d, a) { var N = { 'між своїми картками': 'between your own cards', 'схоже, вже додано з телефона': 'looks already added from the phone', 'надходження — вирішіть': 'incoming — your call', 'переказ — вирішіть': 'transfer — your call', 'може бути змішано': 'may be mixed', 'ваше правило': 'your rule', 'ваше правило: не додавати': 'your rule: skip', 'гроші на спільну картку додайте як внесок': 'add money on the shared card as a contribution' }; var parts = a.split(' · ').map(function (x) { return N[x]; }); return parts.indexOf(undefined) >= 0 ? null : d + ' · ' + parts.join(' · '); }],
     [/^Додати (\d+) · витрати (.+?)( · доходи (.+))?$/, function (m, n, a, x, b) { return 'Add ' + n + ' · spending ' + a + (b ? ' · income ' + b : ''); }],
     [/^(.+) · операцій: (\d+)(.*)$/, function (m, b, n, rest) { return b.replace('Монобанк', 'Monobank').replace('ПриватБанк', 'PrivatBank').replace(/^Банк$/, 'Bank') + ' · transactions: ' + n + rest.replace('уже імпортовано раніше', 'already imported'); }],
     [/^Решта (.+) → (.+)$/, function (m, a, c) { return 'Remaining ' + a + ' → ' + (tr(c) || c); }], [/^Дохід: (.+)$/, 'Income: $1'], [/^Забути правила \((\d+)\)$/, 'Forget rules ($1)'],
@@ -529,8 +571,8 @@
     [/^(.+), своя картка$/, '$1, own card'], [/^На Vercel немає (MONO_TOKEN_P\d)\. Додайте його і зробіть Redeploy \(крок 2\)\.$/, 'There is no $1 on Vercel. Add it and Redeploy (step 2).'], [/^monobank відповів: (.+)\. Перевірте токен і спробуйте за хвилину\.$/, 'monobank replied: $1. Check the token and try again in a minute.'], [/^Для: (.+)$/, 'For: $1'], [/^Борг стане: (.+) \(зараз: (.+)\)$/, function (m, a, b) { return 'Debt will be: ' + a + ' (now: ' + (b === 'немає' ? 'none' : b) + ')'; }], [/^Боргу не буде \(зараз: (.+)\)$/, 'No debt after this (now: $1)'], [/^Платить (.+) — партнер поверне свою частку через борг\.$/, '$1 pays: the partner pays back their share through the debt.'], [/^Гроші підуть зі спільної картки, покупка особиста: (.+)\.$/, 'The money comes off the shared card; a personal purchase for $1.'], [/^Платить (.+), покупка особиста — (.+) поверне цю суму через борг\.$/, '$1 pays for a personal purchase: $2 pays this amount back through the debt.'],
     [/^З (.+) по (.+) ви разом витратили$/, 'From $1 to $2 you spent together'], [/^З (.+) по (.+) спільних витрат ще немає\.$/, 'No shared expenses from $1 to $2 yet.'], [/^— на (\d+)% (менше|більше), ніж за попередній місяць\.$/, function (m, n, d) { return '— ' + n + '% ' + (d === 'менше' ? 'less' : 'more') + ' than the previous month.'; }], [/^— стільки ж, як за попередній місяць\.$/, '— the same as the previous month.'],
     [/^мало: лишилось з (.+)$/, 'running low, of $1'], [/^лишилось з (.+)$/, 'left of $1'],
-    [/^Видалити категорію (.+)$/, 'Delete category $1'], [/^Ліміт на місяць: (.+)$/, 'Monthly limit: $1'], [/^«(.+)» зникне зі списку\. Записи з цією категорією залишаться\.$/, '“$1” will be removed from the list. Entries with this category stay.'], [/^понад ліміт на (.+)$/, '$1 over the limit'], [/^лишилось (.+)$/, '$1 left'],
-    [/^(.+): заплачено (.+) при частці (.+) — бракує (.+)\.$/, '$1: paid $2 against a share of $3, $4 short.'], [/^Рахуємо з (.+)$/, 'Counting from $1'], [/^на картці: (.+)$/, 'on the card: $1'], [/^частки (\d+)\/(\d+)$/, 'shares $1/$2'], [/^Записати повернення боргу · (.+)$/, 'Record debt payback · $1'], [/^Натисніть, коли (.+) перекаже ці гроші партнеру\.$/, 'Tap when $1 has sent this money to the partner.'], [/^(.+) → (.+): (.+)\. Після цього боргу не буде\.$/, '$1 → $2: $3. After this there is no debt.'],
+    [/^Перейменувати категорію (.+)$/, 'Rename category $1'], [/^Видалити категорію (.+)$/, 'Delete category $1'], [/^Ліміт на місяць: (.+)$/, 'Monthly limit: $1'], [/^«(.+)» зникне зі списку\. Записи з цією категорією залишаться\.$/, '“$1” will be removed from the list. Entries with this category stay.'], [/^понад ліміт на (.+)$/, '$1 over the limit'], [/^лишилось (.+)$/, '$1 left'],
+    [/^(.+): заплачено (.+) при частці (.+) — бракує (.+)\.$/, '$1: paid $2 against a share of $3, $4 short.'], [/^Рахуємо з (.+)$/, 'Counting from $1'], [/^на картці: (.+)$/, 'on the card: $1'], [/^частки (\d+)\/(\d+)$/, 'shares $1/$2'], [/^Записати повернення боргу · (.+)$/, 'Record debt repayment · $1'], [/^Натисніть, коли (.+) перекаже ці гроші партнеру\.$/, 'Tap when $1 has sent this money to the partner.'], [/^(.+) → (.+): (.+)\. Після цього боргу не буде\.$/, '$1 → $2: $3. After this there is no debt.'],
     [/^Оплачено: (.+)$/, 'Paid: $1'], [/^«(.+)» за (.+) знову стане неоплаченим, а запис зникне з обліку\.$/, '“$1” for $2 will be unpaid again and the entry will be removed.'],
     [/^(.+) відкладено в ціль «(.+)»\. «Вільний залишок» зменшився на цю суму\.$/, '$1 set aside for “$2”. “Free balance” went down by this amount.'],
     [/^Ліміт: (.+)$/, 'Limit: $1'],

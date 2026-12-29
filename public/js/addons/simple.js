@@ -144,13 +144,14 @@
             + (ahead ? row('Записи з пізнішою датою', (ahead < 0 ? '− ' : '+ ') + fmtMoney(Math.abs(ahead))) : '')
             + row(hm.card >= 0 ? 'Є на картці зараз' : 'Картка в мінусі', fmtMoney(Math.abs(hm.card)), 'text-base')
             + '<div class="pt-3 text-xs text-slate-500">Підсумок місяця</div>'
+            + (Math.abs(budget + adjI - sumOf(perI)) >= 0.01 ? '<p class="text-xs text-slate-500">Тут усі записи місяця за їхньою датою — і ті, що раніше за дату «Рахувати з». Вище — лише гроші, що пройшли через картку.</p>' : '')
             + row('Внески на картку цього місяця', fmtMoney(budget)) + names.map(k => sub(nameOf(k), fmtMoney(by(per, k, 'from')))).join('')
             + row('Витратили разом', '− ' + fmtMoney(spent))
             + sub('Зі спільної картки', fmtMoney(by(exN, 'card', 'payer')))
             + names.map(k => sub('Зі своєї картки: ' + nameOf(k), fmtMoney(by(exN, k, 'payer')))).join('')
             + (sumOf(exS) ? sub('Відкладено в цілі', fmtMoney(sumOf(exS))) : '')
             + (sumOf(pe) ? sub('Особисте, куплене зі спільної картки', fmtMoney(sumOf(pe))) : '')
-            + (ol.has && ol.total > 0 ? sub('З них у межах лімітів', fmtMoney(ol.within)) + sub('З них поза лімітами', fmtMoney(ol.total)) + ol.rows.map(r => sub('— ' + r.c + (r.over ? ': понад ліміт' : ''), fmtMoney(r.v))).join('') : '')
+            + (ol.has && ol.total > 0 ? sub('З них у межах лімітів', fmtMoney(ol.within)) + sub('З них поза лімітами', fmtMoney(ol.total)) + ol.rows.map(r => sub('— ' + esc(r.c) + (r.over ? ': понад ліміт' : ''), fmtMoney(r.v))).join('') : '')
             + (budget ? row(Math.round((budget - spent) * 100) >= 0 ? 'Лишилось з внесків цього місяця' : 'Витратили більше, ніж внесли', fmtMoney(Math.abs(budget - spent)), 'text-base') : '');
           const today3 = getTodayString(), dp = hm.card > 0 && today3 >= hm.from && today3 <= hm.to ? dailyPlan(state, today3) : null;
           if (dp) body += '<div class="pt-3 text-xs text-slate-500">На день</div>' + row('Можна витрачати на день', fmtMoney(dp.perDay)) + sub(fmtMoney(dp.card) + ' ÷ ' + dp.left + ' ' + dayWord(dp.left) + ' до ' + fmtDay(dp.to), '')

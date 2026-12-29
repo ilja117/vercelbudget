@@ -15,11 +15,13 @@
       }
       const items = box => Array.from(box.querySelectorAll(FOC)).filter(el => el.offsetParent !== null || el === document.activeElement);
       const back = [];
+      let outside = null;
+      document.addEventListener('focusin', e => { if (!e.target.closest('#edit-modal, #modal-box, #fx-sheet')) outside = e.target; });
       const touch = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
       const typing = el => el.matches && el.matches('textarea, input:not([type="radio"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="hidden"])');
       function opened(box) {
         if (!box) return;
-        const prev = document.activeElement;
+        const act = document.activeElement, prev = act && box.contains(act) ? outside : act; // v6.80: вікно могло вже забрати фокус собі
         if (prev && prev !== document.body && !box.contains(prev)) back.push(prev);
         setTimeout(() => {
           if (box.contains(document.activeElement)) return;
@@ -31,7 +33,7 @@
       function closed() {
         setTimeout(() => {
           if (top()) return;
-          while (back.length) { const el = back.pop(); if (el.isConnected && el.offsetParent !== null) { if (!(touch() && typing(el))) el.focus({ preventScroll: true }); break; } }
+          while (back.length) { const el = back.pop(); if (el.isConnected && el.getClientRects().length) { if (!(touch() && typing(el))) el.focus({ preventScroll: true }); break; } }
         }, 30);
       }
       function label(em) {

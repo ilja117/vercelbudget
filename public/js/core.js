@@ -434,6 +434,7 @@
     const listOrder = () => { const o = {}; Object.keys(state).forEach(k => { if (Array.isArray(state[k])) o[k] = state[k].map(x => x && x.id); }); return o; };
     function showUndo(touched, text, order) {
       order = order || listOrder(); // для правок запис ще на місці
+      let after = null; setTimeout(() => { after = snapshotFlat(state); }, 0); // стан одразу після дії: пізніше партнер міг щось додати (v6.80)
       let t = document.getElementById('undo-toast');
       if (!t) {
         t = document.createElement('div');
@@ -450,7 +451,9 @@
       t.innerHTML = '<span style="min-width:0;overflow-wrap:anywhere"></span><button type="button" class="font-semibold underline underline-offset-2 min-h-[32px]" style="flex-shrink:0">Відмінити</button>';
       t.firstChild.textContent = text;
       t.lastChild.onclick = () => {
-        applyFlatToState(state, touched);
+        const cur = flattenState(state), back = {};
+        Object.keys(touched).forEach(k => { back[k] = after && touched[k] != null ? mergeFlat(k, after[k], clone(touched[k]), cur[k]) : touched[k]; });
+        applyFlatToState(state, back);
         Object.keys(order).forEach(k => { const ids = order[k], at = id => { const i = ids.indexOf(id); return i < 0 ? 1e9 : i; };
           if (Array.isArray(state[k])) state[k] = state[k].map((x, i) => [x, i]).sort((a, b) => (at(a[0] && a[0].id) - at(b[0] && b[0].id)) || a[1] - b[1]).map(a => a[0]); });
         saveToCloud(); renderAll(); hideUndo(); };
@@ -573,6 +576,7 @@
     });
 
     function openModalBackdrop() {
+      clearTimeout(closingModal);
       const backdrop = document.getElementById('modal-backdrop');
       const box = document.getElementById('modal-box');
       if (!backdrop || !box) return;
@@ -607,8 +611,9 @@
       if (!backdrop || !box) return;
       backdrop.classList.add('opacity-0');
       box.classList.add('scale-95');
-      setTimeout(() => { backdrop.classList.add('hidden'); }, 200);
+      closingModal = setTimeout(() => { backdrop.classList.add('hidden'); }, 200);
     }
+    let closingModal = 0; // v6.80: нове вікно одразу після «Підтвердити» зникало через 0,2 с
 
     function updateCategoryLimit(cat, val) {
       if (!state.settings.categoryLimits) state.settings.categoryLimits = {};
@@ -624,10 +629,10 @@
       const cats = getCategories(), limits = state.settings.categoryLimits || {}, curr = getCurrency();
       container.innerHTML = cats.map(cat => `
         <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/50 space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">${esc(cat)}</label>
+          <div class="flex items-center justify-between gap-2"><b class="text-xs font-semibold text-slate-700 dark:text-slate-300 min-w-0 break-words">${esc(cat)}</b>${catPencil('shared', cat)}</div>
           <div class="flex items-center gap-2">
             <input type="number" min="0" value="${limits[cat] || ''}" placeholder="Без ліміту" aria-label="Ліміт: ${esc(cat)}"
-              onchange="updateCategoryLimit('${esc(cat)}', this.value)" 
+              data-cat-limit="${esc(cat)}"
               class="w-full p-2.5 rounded-lg border bg-white dark:bg-slate-900 text-xs">
             <span class="text-xs text-slate-500">${curr}</span>
           </div>

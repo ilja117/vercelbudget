@@ -69,6 +69,7 @@
       document.body.appendChild(m);
       m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
       m.querySelector('#edit-cancel').onclick = closeEdit;
+      if (K.mount) K.mount(m, rec);
       const opened = JSON.stringify(rec), init = {};
       fields.forEach(fl => { init[fl.k] = m.querySelector('#ed-' + fl.k).value; });
       m.querySelector('form').onsubmit = ev => {

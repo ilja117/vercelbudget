@@ -150,6 +150,51 @@ function loadLocalCache() {
     const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
     const isLimMap = path => { const p = path.split('/'); return p[0] === 'settings' ? ENC_SET.includes(p[1]) : ENC_BLOB.includes(p[0]); };
     const LIST_PATH = /^(settings\/(categories|importRules)|personalCategories\/p[12])$/;
+    // v6.81: внески в цілі. У базі кожен новий внесок — під своїм ключем hist/<ключ>, а сума цілі = opening (сума без внесків) + усі внески.
+    // Старі лишаються масивом history: версії до v6.81 і далі його читають, а hist і opening просто бережуть. У state внески завжди разом у history.
+    // Тож два телефони, що поповнили ту саму ціль без звʼязку, не затирають один одного, а подвійне видалення не віднімає двічі.
+    const cents = v => Math.round((Number(v) || 0) * 100) / 100;
+    const histSum = l => toArr(l).reduce((t, h) => t + (Number(h.amount) || 0), 0);
+    const openingOf = g => cents((Number(g.current) || 0) - histSum(g.history));
+    // Ім'я внеску: src запису; у старих без src — дата, час, хто, скільки; однакові — з номером
+    function histIds(list) {
+      const seen = {};
+      return list.map(h => { const id = h.src !== undefined ? 's:' + h.src : 'j:' + [h.date, h.time || '', h.partner, h.amount].join('|'), n = seen[id] = (seen[id] || 0) + 1; return n > 1 ? id + '|' + n : id; });
+    }
+    const histMap = l => { const a = toArr(l), ids = histIds(a); return new Map(a.map((h, i) => [ids[i], h])); };
+    // Що лежить у базі: old — внески з масиву history, keys — ключі в hist, open — opening
+    function goalMetaOf(val) {
+      const m = {};
+      Object.keys((val && val.goals) || {}).forEach(k => {
+        const g = val.goals[k]; if (!g || g.id == null) return;
+        const old = toArr(g.history), raw = Object.keys(g.hist || {}).filter(x => g.hist[x]), ids = histIds(old.concat(raw.map(x => g.hist[x])));
+        m['goals/' + safeKey(g.id)] = { at: k, open: g.opening, old: new Set(ids.slice(0, old.length)), keys: new Map(raw.map((x, i) => [ids[old.length + i], x])) };
+      });
+      return m;
+    }
+    // Лише змінене в цілі: { шлях: значення } або null — тоді надсилаємо ціль цілком
+    function goalPatch(path, prev, next, meta) {
+      const m = meta && meta[path];
+      if (!m || path !== 'goals/' + m.at || !isMap(prev) || !isMap(next)) return null;
+      const u = {}, d = diffFlat(prev, next), P = histMap(prev.history), N = histMap(next.history);
+      Object.keys(d).forEach(k => { if (k !== 'history') u[path + '/' + k] = d[k]; });
+      let old = false;
+      for (const id of P.keys()) if (!N.has(id)) { if (m.keys.has(id)) u[path + '/hist/' + m.keys.get(id)] = null; else if (m.old.has(id)) old = true; else return null; }
+      for (const [id, h] of N) {
+        if (P.has(id) && JSON.stringify(P.get(id)) === JSON.stringify(h)) continue;
+        if (m.old.has(id)) old = true;
+        else if (P.has(id) && !m.keys.has(id)) return null;
+        else u[path + '/hist/' + (m.keys.has(id) ? m.keys.get(id) : encKey(id))] = clean(h);
+      }
+      if (old) u[path + '/history'] = [...N].filter(([id]) => m.old.has(id)).map(([, h]) => clean(h));
+      if (openingOf(next) !== m.open) u[path + '/opening'] = openingOf(next);
+      return u;
+    }
+    const goalFromDb = g => {
+      const out = Object.assign({}, g, { history: toArr(g.history).concat(toArr(g.hist)) }); delete out.opening; delete out.hist;
+      if (g.opening !== undefined) out.current = Math.max(0, cents(Number(g.opening) + histSum(out.history)));
+      return out;
+    };
     function mergeFlat(path, base, local, remote) {
       if (base == null || local == null || remote == null || JSON.stringify(base) === JSON.stringify(remote)) return local;
       if (isLimMap(path)) {
@@ -157,16 +202,17 @@ function loadLocalCache() {
         Object.keys(diffFlat(base, local)).forEach(k => { if (local[k] === undefined) delete out[k]; else out[k] = local[k]; });
         return out;
       }
-      const key = x => JSON.stringify(x && x.k !== undefined ? x.k : x && x.src !== undefined ? x.src : x);
-      const lists = (b, l, r) => { // додане нами — додати, прибране нами — прибрати, решта — як у базі
-        const B = new Map(toArr(b).map(x => [key(x), x])), L = new Map(toArr(l).map(x => [key(x), x])), out = new Map(toArr(r).map(x => [key(x), x])), plus = [], minus = [], edit = [];
+      const key = x => JSON.stringify(x && x.k !== undefined ? x.k : x);
+      const lists = (b, l, r, mk) => { // додане нами — додати, прибране нами — прибрати, решта — як у базі
+        mk = mk || (a => new Map(toArr(a).map(x => [key(x), x])));
+        const B = mk(b), L = mk(l), out = mk(r), plus = [], minus = [], edit = [];
         B.forEach((x, k) => { if (!L.has(k) && out.has(k)) { minus.push(out.get(k)); out.delete(k); } });
         L.forEach((x, k) => { if (!B.has(k) ? !out.has(k) : JSON.stringify(B.get(k)) !== JSON.stringify(x)) { if (!B.has(k)) plus.push(x); else edit.push({ amount: (Number(x.amount) || 0) - (Number((out.get(k) || {}).amount) || 0) }); out.set(k, x); } });
         return { list: [...out.values()], plus, minus, edit };
       };
       if (LIST_PATH.test(path)) return lists(base, local, remote).list;
       if (path.indexOf('goals/') === 0) {
-        const h = lists(base.history, local.history, remote.history), sum = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0), out = Object.assign({}, remote);
+        const h = lists(base.history, local.history, remote.history, histMap), sum = a => a.reduce((t, x) => t + (Number(x.amount) || 0), 0), out = Object.assign({}, remote);
         Object.keys(diffFlat(base, local)).forEach(k => { if (k !== 'history' && k !== 'current') out[k] = local[k]; });
         const same = JSON.stringify(toArr(base.history)) === JSON.stringify(toArr(local.history));
         out.current = same ? (base.current === local.current ? remote.current : local.current) : Math.max(0, Math.round(((Number(remote.current) || 0) + sum(h.plus) + sum(h.edit) - sum(h.minus)) * 100) / 100);
@@ -176,10 +222,13 @@ function loadLocalCache() {
       return local;
     }
     // Мапи лімітів надсилаємо по одному ключу, щоб правка однієї категорії не затирала іншу
-    function perKey(updates, prev) {
+    // v6.81: у цілі — лише змінені поля й окремі внески (goalPatch)
+    function perKey(updates, prev, meta) {
       const u = {};
       Object.keys(updates).forEach(path => {
-        if (isLimMap(path) && isMap(updates[path]) && isMap(prev[path])) { const d = diffFlat(prev[path], updates[path]); Object.keys(d).forEach(k => { u[path + '/' + k] = d[k]; }); }
+        const gp = path.indexOf('goals/') === 0 && goalPatch(path, prev[path], updates[path], meta);
+        if (gp) Object.assign(u, gp);
+        else if (isLimMap(path) && isMap(updates[path]) && isMap(prev[path])) { const d = diffFlat(prev[path], updates[path]); Object.keys(d).forEach(k => { u[path + '/' + k] = d[k]; }); }
         else u[path] = updates[path];
       });
       return u;
@@ -213,6 +262,7 @@ function loadLocalCache() {
       st.settings.categoryLimits = decMap(st.settings.categoryLimits);
       if (st.settings.limitKind) st.settings.limitKind = decMap(st.settings.limitKind);
       COLL.forEach(c => { st[c] = toArr(val[c]).map(r => withCats(r, decMap)); });
+      st.goals = st.goals.filter(g => g.id != null && g.title != null).map(goalFromDb); // без назви — уламок видаленої цілі
       OWNER_COLL.forEach(c => { st[c] = { p1: toArr((val[c] || {}).p1), p2: toArr((val[c] || {}).p2) }; });
       st.personalModes = Object.assign({ p1: 'integrated', p2: 'integrated' }, val.personalModes || {});
       st.personalAnchor = Object.assign({}, val.personalAnchor || {});
@@ -265,6 +315,7 @@ const snapshotFlat = st => clone(flattenState(st));
     }
 // ==== SYNC CORE END ====
 
+let goalMeta = {}; // з останньої відповіді бази, для goalPatch
 let lastSynced = {}, syncReady = false, cachedLists = [];
 let netOnline = false, pendingWrites = 0, startBase = {}, startupPending = null, offlineMerged = false;
 // «База» — останній стан, підтверджений сервером. Різниця між нею й локальною копією — зміни, які ще не дійшли до бази
@@ -305,6 +356,7 @@ function initSync() {
     // v6.79: рахуємо в мить першої відповіді бази, а не на старті — інакше записане між ними зникало
     if (!syncReady) startupPending = safePending(startBase, flattenState(state), cachedLists);
     state = fromRemote(val);
+    goalMeta = goalMetaOf(val);
     lastSynced = snapshotFlat(state);
     // Повертаємо зміни, зроблені без інтернету й не надіслані до закриття застосунку
     if (startupPending && Object.keys(startupPending).length) {
@@ -399,14 +451,51 @@ async function authResetPassword() {
   showModal('Перевірте пошту', 'Якщо такий акаунт існує, на нього надіслано посилання для зміни пароля.');
 }
 
+// v6.81: вихід — з вибором, чи лишати на пристрої копії бюджету («Автокопії»)
+const WIPE_KEEP = ['usbudget_theme', 'usbudget_lang', 'usbudget_motion', 'usbudget_intro', 'usbudget_layout']; // вигляд, не дані
+function unsentCount() {
+  const base = readBase();
+  if (!base) return !syncReady || pendingWrites > 0 ? 1 : 0;
+  return Object.keys(diffFlat(base, flattenState(state))).length;
+}
+async function dropPushHere() { // сповіщення показують суми — без входу їх тут бути не має
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+  if (!sub) return;
+  if (db) db.ref('push_subs/' + subKey(sub.endpoint)).remove().catch(() => {});
+  await sub.unsubscribe();
+}
+async function signOutNow(wipe) {
+  const drop = (st, all) => { try { Object.keys(st).forEach(k => { if (k.indexOf('usbudget_') === 0 && (all ? WIPE_KEEP.indexOf(k) < 0 : k === 'usbudget_state' || k === 'usbudget_base')) st.removeItem(k); }); } catch (e) {} };
+  if (!wipe && unsentCount()) pushBackup('перед виходом'); // не надіслане лишиться хоча б у копії
+  try { db.ref(DB_ROOT).off(); } catch (e) {} // щоб відповідь бази не записала копію знову
+  if (wipe) {
+    try { await Promise.race([dropPushHere(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    try { if ('caches' in window) await caches.delete('usbudget-share'); } catch (e) {}
+  }
+  drop(localStorage, wipe); drop(sessionStorage, true);
+  try { await authApi().signOut(); } catch (e) {}
+  drop(localStorage, wipe);
+  location.reload();
+}
 function authSignOut() {
-  const unsynced = !syncReady || pendingWrites > 0 || !netOnline;
-  showConfirmModal('Вийти з акаунта?', (unsynced ? 'Частина змін ще не дійшла до бази й буде втрачена. ' : '') + 'Локальна копія даних на цьому пристрої буде видалена.', async () => {
-    ['usbudget_state', 'usbudget_base'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-    try { sessionStorage.removeItem('usbudget_unlocked'); } catch (e) {}
-    try { await authApi().signOut(); } catch (e) {}
-    location.reload();
-  }, 'Вийти', true);
+  const n = unsentCount(), m = document.createElement('div');
+  closeEdit();
+  m.id = 'edit-modal'; m.className = 'fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-black/50';
+  m.innerHTML = `<div class="bg-white dark:bg-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3.5 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true">
+    <h3 class="text-lg font-bold">Вийти з акаунта?</h3>
+    <p class="text-sm">Видалити дані бюджету з цього телефона?</p>
+    <p class="text-sm text-slate-500">У вашому акаунті все лишиться, після входу бюджет завантажиться знову.</p>
+    ${n ? '<p class="text-sm font-semibold text-rose-600" data-unsent>Є зміни, які ще не надіслані в базу. Якщо видалити дані, вони зникнуть. Краще зачекайте на інтернет.</p>' : ''}
+    <button type="button" data-wipe class="w-full py-3 rounded-xl bg-rose-600 text-white text-sm font-semibold min-h-[44px]">Вийти й видалити дані</button>
+    <p class="text-xs text-slate-500">Зникнуть і автокопії, сповіщення на цьому телефоні вимкнуться.</p>
+    <button type="button" data-keep class="w-full py-3 rounded-xl border text-sm font-semibold min-h-[44px]">Вийти, автокопії лишити</button>
+    <button type="button" data-close class="w-full py-3 text-sm font-medium min-h-[44px]">Скасувати</button></div>`;
+  document.body.appendChild(m);
+  const go = wipe => { m.querySelectorAll('button').forEach(b => { b.disabled = true; }); signOutNow(wipe); };
+  m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
+  m.querySelector('[data-close]').onclick = closeEdit;
+  m.querySelector('[data-wipe]').onclick = () => go(true);
+  m.querySelector('[data-keep]').onclick = () => go(false);
 }
 
 // v6.15.2: пояснення з причиною (повтори — у attachMain)
@@ -463,7 +552,7 @@ async function notifyPartner(ids, pids, mids) {
 function saveToCloud() {
   try { localStorage.setItem('usbudget_state', JSON.stringify(state)); } catch (e) {}
   if (!db || !syncReady) return;
-  const flat = flattenState(state), changed = diffFlat(lastSynced, flat), updates = perKey(changed, lastSynced);
+  const flat = flattenState(state), changed = diffFlat(lastSynced, flat), updates = perKey(changed, lastSynced, goalMeta);
   if (!Object.keys(updates).length) return;
   const fresh = newMineFor(updates, lastSynced), freshP = newMinePersonal(updates, lastSynced), freshM = newMineMoves(updates, lastSynced);
   const prev = lastSynced;
@@ -475,7 +564,7 @@ function saveToCloud() {
     // v6.80: база відхилила пакет через один запис — решту надсилаємо окремо, а той лишається «не надісланим»
     console.error('Firebase err:', e);
     const ok = [];
-    Object.keys(changed).forEach(k => { try { ok.push(db.ref(DB_ROOT).update(perKey({ [k]: changed[k] }, prev))); } catch (err) { if (prev[k] === undefined) delete lastSynced[k]; else lastSynced[k] = prev[k]; } });
+    Object.keys(changed).forEach(k => { try { ok.push(db.ref(DB_ROOT).update(perKey({ [k]: changed[k] }, prev, goalMeta))); } catch (err) { if (prev[k] === undefined) delete lastSynced[k]; else lastSynced[k] = prev[k]; } });
     sent = Promise.all(ok);
   }
   sent

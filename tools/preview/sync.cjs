@@ -3,7 +3,7 @@ const { chromium } = require('playwright');const fs=require('fs');
 const STUB=fs.readFileSync(__dirname+'/netfb.js','utf8');
 const parts=p=>String(p||'').split('/').filter(Boolean);
 let tree={};const cl=v=>JSON.parse(JSON.stringify(v??null));
-function putIn(t,p,v){const ks=parts(p);if(!ks.length)return;let o=t;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]];}const k=ks.at(-1);if(v===null||v===undefined)delete o[k];else o[k]=cl(v);}
+function putIn(t,p,v){const ks=parts(p);if(!ks.length)return;let o=t;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};if(Array.isArray(o[ks[i]])&&!/^\d+$/.test(ks[i+1]))o[ks[i]]=Object.assign({},o[ks[i]]);o=o[ks[i]];}const k=ks.at(-1);if(v===null||v===undefined)delete o[k];else o[k]=cl(v);}
 function apply(op){if(op.t==='set'){if(!parts(op.p).length)tree=cl(op.v)||{};else putIn(tree,op.p,op.v);}else Object.keys(op.v).forEach(k=>putIn(tree,op.p+'/'+k,op.v[k]));}
 (async()=>{const b=await chromium.launch();const pages=[];const errs=[];let failed=0;
  const mk=async name=>{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
@@ -68,4 +68,14 @@ function apply(op){if(op.t==='set'){if(!parts(op.p).length)tree=cl(op.v)||{};els
    deletePersonal('personalExpenses',e.id);state.goals.find(g=>g.id==='g_p').current=1300;state.personalExpenses.push({id:'pexp_goal_1',owner:'p1',date:getTodayString(),title:'Внесок до цілі: Моя',amount:300,category:'Скарбничка',kind:'savings'});saveToCloud();deletePersonal('personalExpenses','pexp_goal_1');o.push(c());
    const s=()=>{const g=state.goals.find(g=>g.id==='g_t');return g.current+'/'+g.history.length;};switchTab('goals');renderAll();o.push(s());document.getElementById('gc-amt-g_t').value='700';contributeGoal('g_t','p1');o.push(s());deletePersonal('personalExpenses',state.personalExpenses.at(-1).id);o.push(s());return o.join(' ');});
   res.push((v==='1000 1500 1000 1500 1000 1000/1 1700/2 1000/1'?'OK  ':'FAIL')+' 13. внесок у ціль: додали, видалили, повернули | '+v);}
+ // 14 обидва поповнюють ту саму ціль, A без інтернету з відкритим застосунком (v6.81)
+ {const goal=async(p,fn,x)=>p.evaluate(([f,x])=>{const g=state.goals.find(g=>g.id==='g_z');new Function('g','x',f)(g,x);saveToCloud();renderAll();},[fn,x]);
+ const plus="g.current+=x[1];g.history=(g.history||[]).concat({src:x[0],date:getTodayString(),partner:'p1',amount:x[1]})",minus="const h=g.history.find(h=>h.src===x);g.history=g.history.filter(y=>y!==h);g.current-=h.amount";
+ const see=p=>p.evaluate(()=>{const g=state.goals.find(g=>g.id==='g_z');return g.current+'/'+(g.history||[]).length;});
+ const both=async(n,exp)=>{await wait(700);const a=await see(A),bb=await see(B);res.push((a===exp&&bb===exp?'OK  ':'FAIL')+' '+n+' | A='+a+' B='+bb);};
+ await A.evaluate(()=>{state.goals.push({id:'g_z',title:'Z',target:90000,current:1000,scope:'shared',history:[]});saveToCloud();});await wait(500);
+ await A.evaluate(()=>__setOnline(false));await goal(A,plus,['z1',500]);await goal(B,plus,['z2',300]);await wait(300);await A.evaluate(()=>__setOnline(true));await both('14. обидва поповнили ту саму ціль, A без інтернету','1800/2');
+ await A.evaluate(()=>__setOnline(false));await goal(A,minus,'z2');await goal(B,minus,'z2');await wait(300);await A.evaluate(()=>__setOnline(true));await both('14a. обидва видалили той самий внесок','1500/1');
+ await A.evaluate(()=>__setOnline(false));await goal(A,plus,['z3',50]);await A.reload();await A.waitForTimeout(1300);await goal(B,plus,['z4',7]);await wait(300);await A.evaluate(()=>__setOnline(true));await both('14b. A ще й перезапустив застосунок','1557/3');
+ await A.evaluate(()=>__setOnline(false));await goal(A,"g.current=5000",0);await goal(B,plus,['z5',10]);await wait(300);await A.evaluate(()=>__setOnline(true));await both('14c. A виправив суму вручну, B поповнив','5010/4');}
  console.log(res.join("\n"));failed=res.filter(x=>x.startsWith("FAIL")).length+errs.length;console.log('pageerrors',errs.length,errs.slice(0,3));await b.close();process.exit(failed?1:0);})();

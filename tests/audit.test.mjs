@@ -11,7 +11,7 @@ import { toPrune, KEEP_MAX } from '../lib/backup.mjs';
 globalThis.monthStartDay = () => 6;
 const src = readFileSync(new URL('../public/js/sync.js', import.meta.url), 'utf8');
 const core = src.slice(src.indexOf('// ==== SYNC CORE START'), src.indexOf('// ==== SYNC CORE END'));
-const S = runInThisContext(`(() => { const defaultSettings = {}; ${core}; return { flattenState, fromRemote, toTree, applyFlatToState, mergeFlat, perKey, safePending, diffFlat, safeState }; })()`);
+const S = runInThisContext(`(() => { const defaultSettings = {}; ${core}; return { flattenState, fromRemote, toTree, applyFlatToState, mergeFlat, perKey, safePending, diffFlat, safeState, goalMetaOf }; })()`);
 const F = '2026-12-06', T = '2027-01-05';
 
 test('розкладка cats: ключі без заборонених знаків у базі, назад — як були', () => {
@@ -95,4 +95,24 @@ test('правка внеску одним і новий внесок іншог
   const b = { id: 'g', current: 1000, history: [{ src: 'a', amount: 1000 }] }, l = { id: 'g', current: 600, history: [{ src: 'a', amount: 600 }] };
   const r = { id: 'g', current: 1500, history: [{ src: 'a', amount: 1000 }, { src: 'b', amount: 500 }] };
   const m = S.mergeFlat('goals/g', b, l, r); assert.equal(m.current, 1100); assert.equal(S.mergeFlat('goals/g', b, l, m).current, 1100);
+});
+test('v6.81: внески в ціль — окремими ключами, сума = opening + внески', () => {
+  const put = (t, u) => { t = structuredClone(t); Object.keys(u).forEach(p => { const k = p.split('/'), l = k.pop(); let o = t; k.forEach(x => { o = o[x] = Array.isArray(o[x]) ? { ...o[x] } : o[x] || {}; }); if (u[p] === null) delete o[l]; else o[l] = u[p]; }); return t; };
+  // стара ціль: внески масивом, два однакові без src
+  const h = { date: '2026-01-01', partner: 'p1', amount: 100 }, db = { goals: { g: { id: 'g', title: 'Т', target: 9000, current: 1000, history: [h, { ...h }, { src: 'a', date: '2026-01-02', partner: 'p2', amount: 300 }] } } };
+  const st = S.fromRemote(db), prev = S.flattenState(st), meta = S.goalMetaOf(db);
+  const save = fn => { const n = structuredClone(prev); fn(n['goals/g']); return S.perKey(S.diffFlat(prev, n), prev, meta); };
+  const cur = t => S.fromRemote(t).goals[0];
+  const A = save(g => { g.current += 500; g.history.push({ src: 'x.1', date: '2026-02-01', partner: 'p1', amount: 500 }); }), B = save(g => { g.current += 200; g.history.push({ src: 'y', date: '2026-02-01', partner: 'p2', amount: 200 }); });
+  const both = cur(put(put(db, A), B)); assert.equal(both.current, 1700); assert.equal(both.history.length, 5); assert.equal(both.opening, undefined);
+  const D = save(g => { g.current -= 300; g.history = g.history.filter(x => x.src !== 'a'); });
+  assert.equal(cur(put(put(put(db, D), D), A)).current, 1200); // видалили обидва — віднято раз
+  const M = save(g => { g.current = 5000; }); assert.equal(cur(put(put(db, A), M)).current, 5500); // суму виправили вручну
+  const E = save(g => { g.history[2].amount = 50; g.current -= 250; }); assert.equal(cur(put(put(db, A), E)).current, 1250); // правка старого внеску
+  // версія до v6.81 бачить масив, дописує внесок у нього й пише ціль цілком — нічого не губиться
+  const t1 = put(db, A), g1 = t1.goals.g; assert.ok(Array.isArray(g1.history)); assert.equal(g1.current, 1500);
+  g1.history.push({ src: 'o', date: '2026-02-02', partner: 'p2', amount: 40 }); g1.current += 40; assert.equal(cur(t1).current, 1540); assert.equal(cur(t1).history.length, 5);
+  const T = save(g => { g.history.splice(1, 1); g.current -= 100; }); assert.equal(cur(put(db, T)).history.length, 2);
+  assert.deepEqual(Object.keys(save(g => { g.title = 'Н'; })).sort(), ['goals/g/opening', 'goals/g/title']);
+  assert.equal(S.fromRemote({ goals: { z: { history: { q: { amount: 5 } }, current: 5 } } }).goals.length, 0);
 });

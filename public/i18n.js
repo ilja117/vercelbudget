@@ -318,6 +318,14 @@
     // v6.29
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
+    // v6.81
+    'Видалити дані бюджету з цього телефона?': 'Delete the budget data from this phone?',
+    'У вашому акаунті все лишиться, після входу бюджет завантажиться знову.': 'Everything stays in your account; the budget loads again after you sign in.',
+    'Є зміни, які ще не надіслані в базу. Якщо видалити дані, вони зникнуть. Краще зачекайте на інтернет.': 'Some changes have not been sent to the database yet. If you delete the data, they will be lost. Better wait for the internet.',
+    'Вийти й видалити дані': 'Sign out and delete data',
+    'Зникнуть і автокопії, сповіщення на цьому телефоні вимкнуться.': 'Auto backups go too, and notifications on this phone turn off.',
+    'Вийти, автокопії лишити': 'Sign out, keep auto backups',
+    'перед виходом': 'before sign-out',
     // v6.80
     'Що це за операція': 'What this is',
     'Не регулярний': 'Not a recurring one',

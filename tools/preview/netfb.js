@@ -5,7 +5,7 @@ window.__auth={currentUser:{uid:'U1',email:'o@example.com',getIdToken:async()=>'
  const cl=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
  const parts=p=>String(p||'').split('/').filter(Boolean);
  const getIn=(t,p)=>parts(p).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,t);
- function putIn(t,p,v){const ks=parts(p);if(!ks.length)return;let o=t;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]];}const k=ks.at(-1);if(v===null||v===undefined)delete o[k];else o[k]=cl(v);}
+ function putIn(t,p,v){const ks=parts(p);if(!ks.length)return;let o=t;for(let i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};if(Array.isArray(o[ks[i]])&&!/^\d+$/.test(ks[i+1]))o[ks[i]]=Object.assign({},o[ks[i]]);o=o[ks[i]];}const k=ks.at(-1);if(v===null||v===undefined)delete o[k];else o[k]=cl(v);}
  function apply(t,op){if(op.t==='set'){if(!parts(op.p).length){Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,cl(op.v)||{});}else putIn(t,op.p,op.v);}else Object.keys(op.v).forEach(k=>putIn(t,op.p+'/'+k,op.v[k]));}
  let server={},pending=[],online=localStorage.getItem('__off')!=='1',L=[],C=[],got=false,flushing=false,waiters=[];
  const view=()=>{const t=cl(server)||{};pending.forEach(op=>apply(t,op));return t;};

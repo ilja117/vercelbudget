@@ -18,7 +18,8 @@
     function deletePersonalCategory(k, catName) {
       if (!state.personalCategories || !state.personalCategories[k]) return;
       state.personalCategories[k] = state.personalCategories[k].filter(c => c !== catName);
-      saveToCloud(); renderPersonalTabs();
+      dropGhostLimits(state); // v6.80: ліміт іде разом із категорією
+      saveToCloud(); renderAll();
     }
 
     function updatePersonalCategoryLimit(k, cat, val) {
@@ -326,12 +327,13 @@
             return `
               <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/40 space-y-1.5">
                 <div class="flex justify-between items-center text-xs">
-                  <span class="font-semibold text-slate-700 dark:text-slate-300">${esc(cat)}</span>
-                  <button type="button" onclick="deletePersonalCategory('${k}', '${esc(cat)}')" class="text-slate-400 hover:text-rose-500 text-xs min-w-[32px] min-h-[32px]" aria-label="Видалити категорію ${esc(cat)}">✕</button>
+                  <span class="font-semibold text-slate-700 dark:text-slate-300 flex-1 min-w-0 break-words">${esc(cat)}</span>
+                  ${catPencil(k, cat)}
+                  <button type="button" data-cat-del="${esc(cat)}" data-cat-scope="${k}" class="text-slate-400 hover:text-rose-500 text-xs min-w-[32px] min-h-[32px]" aria-label="Видалити категорію ${esc(cat)}">✕</button>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <input type="number" min="0" value="${lim || ''}" placeholder="Ліміт ${curr}" aria-label="Ліміт на місяць: ${esc(cat)}"
-                    onchange="updatePersonalCategoryLimit('${k}', '${esc(cat)}', this.value)" 
+                    data-cat-limit="${esc(cat)}" data-cat-scope="${k}"
                     class="w-full p-2 rounded-lg border bg-white dark:bg-slate-900 text-xs">
                 </div>
                 ${lim > 0 ? `

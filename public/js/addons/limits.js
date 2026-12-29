@@ -43,6 +43,11 @@ function setLimitKind(scope, cat, kind) {
   if (box && !box.dataset.move && box.dataset.lim === cat && box.dataset.scope === scope) openLimit(scope, cat);
 }
 
+// v6.80: олівець «Перейменувати» біля назви категорії (Налаштування, ліміти, «Моє»); вікно — openCatRename
+function catPencil(scope, cat) {
+  return `<button type="button" data-cat-ren="${esc(cat)}" data-cat-scope="${scope}" class="inline-flex items-center justify-center text-slate-500 min-w-[32px] min-h-[32px] shrink-0" aria-label="${esc('Перейменувати категорію ' + cat)}">${ICON('pencil', 16)}</button>`;
+}
+
 // Перемикач «Важливий / Неважливий» для редакторів лімітів (core.js, personal.js) і віконця ліміту
 function limitKindChip(scope, cat) {
   const k = limitKindOf(state, scope, cat), b = (v, t) => `<button type="button" data-lkind="${v}" aria-pressed="${k === v}">${t}</button>`;
@@ -92,7 +97,7 @@ function limitKindChip(scope, cat) {
       .concat(goalOuts(scope, cat).map(x => ({ date: x.date, t: '→ ціль «' + String(x.title || '').replace(/^(Ліміт «[^»]*»|Залишок лімітів) → /, '') + '»', v: -Number(x.cats[cat]), by: null, del: isP(scope) ? `deletePersonal('personalExpenses', '${x.id}')` : `deleteExpense('${x.id}')` })))
       .sort((a, b) => String(b.date).localeCompare(a.date));
     const m = modal(`
-      <h3 class="text-lg font-bold">${esc(cat)}</h3>
+      <div class="flex items-center gap-2"><h3 class="text-lg font-bold min-w-0 break-words">${esc(cat)}</h3>${catPencil(scope, cat)}</div>
       ${limitKindChip(scope, cat)}
       <p class="text-xs text-slate-500">${limitKindOf(state, scope, cat) === 'need' ? 'Важливий: гроші під нього заброньовані до кінця місяця.' : 'Неважливий: залишок можна будь-коли перекинути в ціль, інший ліміт чи на інші витрати.'}</p>
       <div>
@@ -188,12 +193,45 @@ function limitKindChip(scope, cat) {
     saveToCloud(); renderAll();
   }
 
+  // v6.80: нова назва — одразу в записах, регулярних, ліміті й правилах імпорту; «Відмінити» повертає стару
+  function openCatRename(scope, cat) {
+    const m = modal(`
+      <h3 class="text-lg font-bold">Перейменувати категорію</h3>
+      <form novalidate class="space-y-3.5">
+        <div><label class="${lbl}" for="cat-new">Нова назва</label><input id="cat-new" type="text" maxlength="40" autocomplete="off" class="${inp}" value="${esc(cat)}"></div>
+        <p class="text-xs text-slate-500">Назва зміниться і в уже записаних витратах, лімітах та регулярних платежах. Суми не зміняться.</p>
+        <p id="cat-err" class="text-xs text-rose-500 min-h-4" role="alert"></p>
+        <div class="flex gap-2"><button type="button" data-close class="flex-1 py-3 rounded-xl border text-sm font-medium">Скасувати</button>
+        <button type="submit" class="flex-1 py-3 rounded-xl bg-pink-500 text-white text-sm font-semibold">Зберегти</button></div>
+      </form>`);
+    m.querySelector('[data-close]').onclick = closeEdit;
+    m.querySelector('form').onsubmit = ev => {
+      ev.preventDefault();
+      if (scope === 'shared' && !Array.isArray(state.settings.categories)) state.settings.categories = getCategories().slice();
+      const before = clone(flattenState(state)), order = listOrder(), r = renameCategoryIn(state, scope, cat, m.querySelector('#cat-new').value);
+      const msg = { bad: 'Введіть назву до 40 символів.', taken: 'Така категорія вже є.', gone: 'Цієї категорії вже немає: її змінили на іншому телефоні.' }[r];
+      if (msg) { m.querySelector('#cat-err').textContent = msg; return; }
+      closeEdit();
+      if (r === 'same') return;
+      const after = flattenState(state), touched = {};
+      Object.keys(Object.assign({}, before, after)).forEach(p => { if (JSON.stringify(before[p]) !== JSON.stringify(after[p])) touched[p] = before[p]; });
+      saveToCloud(); renderAll(); renderCategoriesList(); renderCategoryLimitsEditor(); updateFormOptions();
+      showUndo(touched, 'Категорію перейменовано', order);
+    };
+  }
+  document.addEventListener('change', e => {
+    const c = e.target.dataset && e.target.dataset.catLimit; if (c === undefined) return;
+    if (isP(e.target.dataset.catScope)) updatePersonalCategoryLimit(e.target.dataset.catScope, c, e.target.value); else updateCategoryLimit(c, e.target.value);
+  });
+
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target.closest && e.target.closest('div[data-lim]');
     if (t && !t.closest('#edit-modal')) { e.preventDefault(); openLimit(t.dataset.limScope || 'shared', t.dataset.lim); }
   });
   document.addEventListener('click', e => {
+    const rn = e.target.closest('[data-cat-ren]'); if (rn) { openCatRename(rn.dataset.catScope || 'shared', rn.dataset.catRen); return; }
+    const dl = e.target.closest('[data-cat-del]'); if (dl) { if (isP(dl.dataset.catScope)) deletePersonalCategory(dl.dataset.catScope, dl.dataset.catDel); else deleteCategory(dl.dataset.catDel); return; }
     const hd = e.target.closest('[data-cover-hide]');
     if (hd) {
       // лише поточний місяць; записи минулих місяців прибираємо

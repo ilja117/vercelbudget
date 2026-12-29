@@ -52,10 +52,11 @@
       const container = document.getElementById('settings-categories-list');
       if (!container) return;
       const categories = getCategories();
-      container.innerHTML = categories.map((cat, idx) => `
+      container.innerHTML = categories.map(cat => `
         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-700 border">
           <span>${esc(cat)}</span>
-          <button type="button" onclick="deleteCategory(${idx})" class="text-slate-400 hover:text-rose-500 font-bold ml-1">✕</button>
+          ${catPencil('shared', cat)}
+          <button type="button" data-cat-del="${esc(cat)}" class="text-slate-400 hover:text-rose-500 font-bold min-w-[32px] min-h-[32px]" aria-label="Видалити категорію ${esc(cat)}">✕</button>
         </span>
       `).join('');
     }
@@ -71,16 +72,20 @@
       renderCategoriesList(); updateFormOptions();
     }
 
-    function deleteCategory(index) {
+    // v6.80: за назвою, а не за номером (партнер міг змінити список); разом із категорією зникає її ліміт
+    function deleteCategory(cat) {
+      if (!Array.isArray(state.settings.categories)) state.settings.categories = getCategories().slice();
       if (state.settings.categories.length <= 1) { showModal('Увага', 'Залишіть хоча б одну категорію.'); return; }
-      state.settings.categories.splice(index, 1);
-      saveToCloud(); renderCategoriesList(); updateFormOptions();
+      state.settings.categories = state.settings.categories.filter(c => c !== cat);
+      dropGhostLimits(state);
+      saveToCloud(); renderAll(); renderCategoriesList(); renderCategoryLimitsEditor(); updateFormOptions();
     }
 
     function resetCategoriesToDefault() {
-      showConfirmModal('Відновлення', 'Відновити типові категорії?', () => {
+      showConfirmModal('Відновлення', 'Відновити типові категорії? Ваші власні категорії зникнуть зі списку разом з їхніми лімітами, записи залишаться.', () => {
         state.settings.categories = [...defaultSettings.categories];
-        saveToCloud(); renderCategoriesList(); updateFormOptions();
+        dropGhostLimits(state);
+        saveToCloud(); renderAll(); renderCategoriesList(); renderCategoryLimitsEditor(); updateFormOptions();
         showModal('Готово', 'Категорії відновлено!');
       });
     }

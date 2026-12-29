@@ -92,7 +92,7 @@
         if (!ev.target.closest('#g-msum')) return;
         if (ev.target.closest('[data-msum-more]')) switchTab('analytics');
         else if (ev.target.closest('[data-msum-sweep]')) { const b = ev.target.closest('[data-msum-sweep]'), sel = document.querySelector('#g-msum [data-msum-goal]'); sweepMonth(b.dataset.msumSweep, sel && sel.value, b.dataset.cat); }
-        else if (ev.target.closest('[data-hint-set]')) { const b = ev.target.closest('[data-hint-set]'); state.settings.categoryLimits = state.settings.categoryLimits || {}; state.settings.categoryLimits[b.dataset.hintSet] = Number(b.dataset.v); saveToCloud(); renderAll(); }
+        else if (ev.target.closest('[data-hint-set]')) { const b = ev.target.closest('[data-hint-set]'), hc = b.dataset.hintSet; if (getCategories().indexOf(hc) < 0) state.settings.categories = getCategories().concat(hc); state.settings.categoryLimits = state.settings.categoryLimits || {}; state.settings.categoryLimits[b.dataset.hintSet] = Number(b.dataset.v); saveToCloud(); renderAll(); }
         else if (ev.target.closest('[data-hint-x]')) { const o = hintsOff(); o.push(ev.target.closest('[data-hint-x]').dataset.hintX); try { localStorage.setItem(HINT_OFF, JSON.stringify(o)); } catch (err) {} render(); }
         else if (ev.target.closest('[data-msum-ok]')) { try { localStorage.setItem(SEEN, monthKeys(monthKeyOf(getTodayString()), 2)[0]); } catch (err) {} render(); }
       });

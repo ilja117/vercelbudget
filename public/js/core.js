@@ -624,10 +624,10 @@
       const cats = getCategories(), limits = state.settings.categoryLimits || {}, curr = getCurrency();
       container.innerHTML = cats.map(cat => `
         <div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-900/50 space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">${esc(cat)}</label>
+          <div class="flex items-center justify-between gap-2"><b class="text-xs font-semibold text-slate-700 dark:text-slate-300 min-w-0 break-words">${esc(cat)}</b>${catPencil('shared', cat)}</div>
           <div class="flex items-center gap-2">
             <input type="number" min="0" value="${limits[cat] || ''}" placeholder="Без ліміту" aria-label="Ліміт: ${esc(cat)}"
-              onchange="updateCategoryLimit('${esc(cat)}', this.value)" 
+              data-cat-limit="${esc(cat)}"
               class="w-full p-2.5 rounded-lg border bg-white dark:bg-slate-900 text-xs">
             <span class="text-xs text-slate-500">${curr}</span>
           </div>

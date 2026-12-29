@@ -260,8 +260,8 @@ function initSync() {
     startupPending = null;
     syncReady = true;
     if (legacy) db.ref(DB_ROOT).set(toTree(lastSynced, true)).catch(err => console.error('Firebase err:', err));  // одноразова міграція
-    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5(), lk = typeof migrateLimitKinds === 'function' && migrateLimitKinds();
-    if (mg || m4 || m41 || nd || mc || lk || offlineMerged) saveToCloud();
+    const mg = migrateGoals(), m4 = migrateToV4(), m41 = migrateV41(), nd = normalizeDates(), mc = migrateColorsV5(), lk = typeof migrateLimitKinds === 'function' && migrateLimitKinds(), gl = dropGhostLimits(state);
+    if (mg || m4 || m41 || nd || mc || lk || gl || offlineMerged) saveToCloud();
     offlineMerged = false;
     if (netOnline && pendingWrites === 0) writeBase(lastSynced);
     makeDailyBackup();

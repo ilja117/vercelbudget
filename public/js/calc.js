@@ -485,6 +485,53 @@ function limitMoveRule(st, scope, cat, today, from, to) {
   return { ok: false };
 }
 
+// --- v6.80: категорії — перейменування й ліміти без категорії ---
+// Ліміт категорії, якої вже немає у списку, ніде не можна змінити, а в прогноз і підсумки він входив (до v6.80). Прибирає такі ліміти й позначки; → чи щось змінилось
+function dropGhostLimits(st) {
+  let ch = false;
+  const clean = (map, list) => Object.keys(map || {}).forEach(c => { if (list.indexOf(c) < 0) { delete map[c]; ch = true; } });
+  const s = st.settings || {};
+  if (Array.isArray(s.categories) && s.categories.length) { clean(s.categoryLimits, s.categories); clean(s.limitKind, s.categories); }
+  ['p1', 'p2'].forEach(k => {
+    const list = (st.personalCategories || {})[k];
+    if (Array.isArray(list)) { clean((st.personalCategoryLimits || {})[k], list); clean((st.personalLimitKind || {})[k], list); }
+  });
+  return ch;
+}
+// scope: 'shared' | 'p1' | 'p2'. Міняє назву всюди: список, ліміт і позначка, перекидання, записи, регулярні, правила імпорту, челендж.
+// Особисті записи з категорією зі спільного списку (регулярні беруть її звідти) міняються разом зі спільною. → 'ok' | 'same' | 'bad' | 'taken' | 'gone'
+function renameCategoryIn(st, scope, from, to) {
+  to = String(to || '').trim().replace(/\s+/g, ' ');
+  if (to === from) return 'same';
+  if (!to || to.length > 40 || to === LIMIT_OTHER || to in {}) return 'bad';
+  const s = st.settings || (st.settings = {}), shared = scope === 'shared', pc = st.personalCategories || {};
+  const list = shared ? s.categories : pc[scope];
+  if (!Array.isArray(list) || list.indexOf(from) < 0) return 'gone';
+  if (list.some(c => c !== from && c.toLowerCase() === to.toLowerCase()) || ['Передплати', 'Скарбничка'].indexOf(to) >= 0) return 'taken';
+  const key = m => { if (!m || !hasKey(m, from)) return m; const r = {}; Object.keys(m).forEach(c => { r[c === from ? to : c] = m[c]; }); return r; };
+  const names = list.map(c => c === from ? to : c);
+  if (shared) { s.categories = names; s.categoryLimits = key(s.categoryLimits || {}); if (s.limitKind) s.limitKind = key(s.limitKind); }
+  else {
+    pc[scope] = names;
+    if ((st.personalCategoryLimits || {})[scope]) st.personalCategoryLimits[scope] = key(st.personalCategoryLimits[scope]);
+    if ((st.personalLimitKind || {})[scope]) st.personalLimitKind[scope] = key(st.personalLimitKind[scope]);
+  }
+  // чий запис: спільний, особистий цієї людини або особистий зі «спільною» назвою, якої в її списку немає
+  const mine = own => shared ? !own || own === 'shared' || (pc[own] || []).indexOf(from) < 0 : own === scope;
+  const fix = (r, own) => { if (!r || !mine(own)) return; if (r.category === from) r.category = to; if (r.cats) r.cats = key(r.cats); };
+  (st.expenses || []).forEach(r => fix(r, 'shared'));
+  (st.personalExpenses || []).forEach(r => fix(r, r.owner));
+  (st.fixedExpenses || []).forEach(r => fix(r, r.scope || 'shared'));
+  ['p1', 'p2'].forEach(k => (((st.personalFixed || {})[k]) || []).forEach(r => fix(r, k)));
+  (st.limitMoves || []).forEach(m => { if ((m.scope || 'shared') === scope) { if (m.from === from) m.from = to; if (m.to === from) m.to = to; } });
+  if (s.importRules) s.importRules = s.importRules.map(r => r && r.cat === from && (r.for || 'shared') === scope ? Object.assign({}, r, { cat: to }) : r);
+  if (shared) {
+    if (s.challenge && s.challenge.cat === from) s.challenge = Object.assign({}, s.challenge, { cat: to });
+    if (s.coverHide) { const h = {}; Object.keys(s.coverHide).forEach(d => { h[d] = (s.coverHide[d] || []).map(c => c === from ? to : c); }); s.coverHide = h; }
+  }
+  return 'ok';
+}
+
 // v6.28: витрачене за лімітами — без відкладань, але залишок, перенесений у ціль (`cats` на записі), ліміт вичерпує
 function limitSpentMap(items) {
   const m = {}, add = (c, v) => { m[c] = (m[c] || 0) + (Number(v) || 0); };

@@ -38,13 +38,15 @@
           if (extra <= 0) { if (b) b.remove(); return; }
           if (!b) {
             b = document.createElement('button'); b.type = 'button'; b.id = 'clip-' + id;
-            b.className = 'w-full mt-3 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px]';
+            // v6.78: список для телефона на ширшому екрані схований (sm:hidden) — його кнопка ховається разом із ним
+            b.className = 'w-full mt-3 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px]' + (el.classList.contains('sm:hidden') ? ' sm:hidden' : '');
             b.onclick = () => { clipOpen[id] = !clipOpen[id]; clipLists(); };
             anchor.after(b);
           }
           b.textContent = open ? 'Згорнути' : `Показати всі (${rows.length})`;
         });
       }
+      matchMedia('(min-width: 1024px)').addEventListener('change', clipLists); // 5 чи 20 рядків — одразу після зміни ширини
       onRender(function () { try { clipLists(); } catch (e) {} });
       onPersonal(function () { try { clipLists(); } catch (e) {} });
       document.addEventListener('DOMContentLoaded', () => setTimeout(clipLists, 0));

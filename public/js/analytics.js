@@ -171,7 +171,7 @@
       if (c && typeof Chart !== 'undefined') {
         if (anCharts['an-cats']) anCharts['an-cats'].destroy();
         const sets = cb.cats.map((cat, i) => ({ label: cat, data: cb.data[i], backgroundColor: col[i % col.length], borderRadius: 4 }));
-        if (cb.other.some(v => v > 0)) sets.push({ label: 'Інше', data: cb.other, backgroundColor: isDark ? '#55554F' : '#CFCFC8', borderRadius: 4 });
+        if (cb.other.some(v => v > 0)) sets.push({ label: window.USB_LANG === 'en' ? 'Remaining categories' : 'Решта категорій', data: cb.other, backgroundColor: isDark ? '#55554F' : '#CFCFC8', borderRadius: 4 });
         anCharts['an-cats'] = new Chart(c.getContext('2d'), { type: 'bar', data: { labels: yk.map(mLabel), datasets: sets },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tc, boxWidth: 12 } } }, scales: { x: { stacked: true, ticks: { color: tc } }, y: { stacked: true, ticks: { color: tc } } } } });
       }

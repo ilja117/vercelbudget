@@ -412,7 +412,7 @@
     // v6.57: частка з дати
     [/^Фінансові параметри оновлено\. Нова частка діє з (.+); минулі місяці рахуються за старою\.$/, function (m, a) { return 'Money settings updated. The new share applies from ' + (tr(a) || a) + '; past months use the old one.'; }],
     // v6.39: менше тексту
-    [/^Ліміти: бракує (.+)$/, 'Limits: $1 short'], [/^\(\+(.+) з минулих\)$/, '(+$1 from earlier)'], [/^частка (\d+)\/(\d+)$/, 'share $1/$2'],
+    [/^Ліміти: бракує (.+)$/, 'Limits: $1 short'], [/^\(([+−])(.+) з минулих\)$/, '($1$2 from earlier)'], [/^(\d[^А-Яа-яЇїІіЄєҐґ]*) за наступні 12 міс$/, '$1 over the next 12 mo'], [/^частка (\d+)\/(\d+)$/, 'share $1/$2'],
     [/^\+ (\d.*) з картки$/, '+ $1 from the card'], [/^Витрачено (\d+)%$/, 'Spent $1%'], [/^Заплачено (.+) з частки (.+)$/, 'Paid $1 of the $2 share'],
     [/^Стрілка — різниця з (.+) за перші (\d+) (?:день|дні|днів)$/, function (m, a, n) { return 'Arrow — change vs ' + (tr(a) || a) + ' over the first ' + n + ' days'; }],
     [/^Стрілка — різниця з (.+)$/, function (m, a) { return 'Arrow — change vs ' + (tr(a) || a); }],
@@ -580,7 +580,7 @@
   var queued = false;
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; translate(document.body); }); }
   document.addEventListener('DOMContentLoaded', function () {
-    document.title = 'UsBudget — budget for two';
+    document.title = 'UsBudget — budget for two · ' + window.USB_VERSION;
     translate(document.body);
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
   });

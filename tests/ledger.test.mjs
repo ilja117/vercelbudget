@@ -67,3 +67,16 @@ test('графік і «звідки різниця» сходяться', () =>
     assert.equal(Math.round((w.start + w.groups.reduce((t, g) => t + g.sum, 0)) * 100) / 100, w.end, acc);
   }
 });
+
+// v6.78: один порядок «новіші зверху» для головної, «Витрат» і суми після запису
+test('порядок у межах дня: за часом створення, не за місцем у масиві; регулярні — перші в дні', () => {
+  const { recStamp, ledgerSort } = calc, newerFirst = runInThisContext('newerFirst'), d = '2026-12-20';
+  const bk = (n, t) => 'bk_' + t.toString(36) + '_0_' + n;
+  const ids = ['exp_fx_fx_1799999999999_2026-12-20', '1766200000000', 'ct_1766200000001', bk(2, 1766200000002), bk(10, 1766200000002), '1766200000009'];
+  assert.equal(recStamp({ id: ids[0] }), 0); assert.equal(recStamp({ id: '1' }), 0); assert.equal(recStamp(null), 0);
+  assert.equal(recStamp({ id: 'ib_9f', ts: 5 }), 5);
+  const shuffled = [3, 0, 5, 2, 4, 1].map((k, i) => ({ id: ids[k], date: d, i }));
+  assert.deepEqual(shuffled.slice().sort(newerFirst).map(x => x.id), ids.slice().reverse());
+  const L = ledgerSort(shuffled.map(x => ({ date: d, amount: -1, ref: x, i: x.i })));
+  assert.deepEqual(L.map(x => x.ref.id), ids);
+});

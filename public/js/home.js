@@ -154,17 +154,19 @@
       // v6.39: одна смужка — скільки з наявного (внески + залишок з минулих) уже витрачено
       // v6.62.1: внески для смужки — ті самі, що в «Можна ще витратити» (від «Облік з», за датою, коли гроші прийшли на картку; і звірка), інакше внесок до «Облік з» рахувався двічі
       const incC = v4Includer(state), inCard = sum((state.contributions || []).filter(c => { const d = cardDateOf(state, c); return incC(c) && d >= hm.from && d <= hm.to; }));
-      const pool = inCard + Math.max(0, hm.carry), outCard = Math.max(0, pool - card), spentPct = pool > 0 ? Math.min(100, Math.round(outCard / pool * 100)) : 0;
+      // v6.78: мінус із минулих місяців — не витрати цього місяця: зменшує «з …» і показаний окремо (витрачено + залишок = з)
+      const pool = inCard + Math.max(0, hm.carry), debt0 = Math.max(0, -hm.carry), outCard = Math.max(0, pool - debt0 - card), avail = pool - debt0, spentPct = pool > 0 ? (avail > 0 ? Math.min(100, Math.round(outCard / avail * 100)) : 100) : 0;
       // v6.61: поділка «сьогодні» — яка частка місяця минула (лише в поточному місяці)
       const tday = getTodayString(), dayPct = tday >= hm.from && tday <= hm.to ? Math.round((daysFromTo(hm.from, tday) + 1) / (daysFromTo(hm.from, hm.to) + 1) * 100) : null;
       const seg = pool > 0 ? `<div class="g-hero-split" role="img" aria-label="Витрачено ${spentPct}%${dayPct != null ? `, минуло ${dayPct}% місяця` : ''}"><span style="flex:${spentPct} 1 0;background:var(--g-ink)"></span><span style="flex:${100 - spentPct} 1 0;background:color-mix(in srgb, var(--g-ink) 18%, transparent)"></span>${dayPct != null ? `<i class="g-hero-tick" style="left:${dayPct}%"></i>` : ''}</div>` : '';
-      const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b> <span>з</span> <b>${fmtMoney(pool)}</b>${hm.carry > 0 ? ` <span class="g-hero-carry">(+${fmtMoney(hm.carry)} з минулих)</span>` : ''}</p>` : '';
+      const legend = pool > 0 ? `<p class="g-hero-sub g-hero-legend"><span>з картки витрачено</span> <b>${fmtMoney(outCard)}</b>${avail > 0 ? ` <span>з</span> <b>${fmtMoney(avail)}</b>` : ''}${Math.round(hm.carry) ? ` <span class="g-hero-carry">(${hm.carry > 0 ? '+' : '−'}${fmtMoney(Math.abs(hm.carry))} з минулих)</span>` : ''}</p>` : '';
       const limits = curLimits('shared').lim, spentCat = limitSpentMap(filterByPeriod(state.expenses));
       const buf = bufferInfo(), limLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0).reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0) + (buf ? Math.max(0, buf.left) : 0);
       // v6.68: без внесків у мінусі плашка лімітів нічого не додає — лише одне повідомлення
       // v6.70: спершу про обов'язкове (важливі ліміти), потім про решту
       const needLeft = Object.keys(limits).filter(c => Number(limits[c]) > 0 && limitKindOf(state, 'shared', c) === 'need').reduce((t, c) => t + Math.max(0, Number(limits[c]) - (spentCat[c] || 0)), 0), cardP = Math.max(0, card);
-      const limLine = !limLeft || (!budget && card < 0) ? '' : card >= limLeft
+      // v6.78: місяць завершено — витрачати на ліміти вже нічого, рядка немає
+      const limLine = !limLeft || tday > hm.to || (!budget && card < 0) ? '' : card >= limLeft
         ? `<span class="g-hero-lim g-hero-lim-ok">${needLeft && needLeft < limLeft ? 'На обов’язкове й бажане вистачає' : 'Ліміти: вистачає'}</span>`
         : needLeft && card >= needLeft
         ? `<span class="g-hero-lim g-hero-lim-ok">На обов’язкове вистачає · на бажане бракує ${fmtMoney(limLeft - cardP)}</span>`

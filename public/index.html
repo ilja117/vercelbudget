@@ -13,7 +13,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="UsBudget">
-  <title>UsBudget — Спільний бюджет пари · v6.77.0</title>
+  <title>UsBudget — Спільний бюджет пари · v6.78.0</title>
+  <script>window.USB_VERSION = (document.title.match(/v[\d.]+$/) || [''])[0]; // єдине джерело версії — <title> вище (i18n.js далі міняє заголовок)</script>
 
   <!-- Chart.js для графіків — v6.43.4: вантажиться лише тоді, коли треба намалювати графік -->
   <script>window.loadChart = function () {
@@ -69,7 +70,7 @@
           <h1 class="g-brand">
             UsBudget
           </h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400"><span id="app-subtitle">Фінансовий хаб для пари</span> · v4.4.2</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400"><span id="app-subtitle">Фінансовий хаб для пари</span> · <span id="app-version"></span></p>
         </div>
       </div>
 
@@ -641,30 +642,30 @@
   </div>
 
   <!-- JavaScript логіка -->
-  <script src="js/calc.js?v=759b33c413"></script>
+  <script src="js/calc.js?v=5429e02f3e"></script>
   <script src="js/sync.js?v=ffac296b75"></script>
-  <script src="js/core.js?v=d0f96d1bbf"></script>
+  <script src="js/core.js?v=41138fbeb9"></script>
   <script src="js/settings.js?v=72ee385cbc"></script>
-  <script src="js/base.js?v=dda45296d6"></script>
+  <script src="js/base.js?v=560ed5d1f6"></script>
   <script src="js/records.js?v=166da0adae"></script>
   <script src="js/debts.js?v=5a51a0279e"></script>
   <script src="js/dash.js?v=a7552b4df1"></script>
-  <script src="js/personal.js?v=2e2bf5aef7"></script>
+  <script src="js/personal.js?v=2645f30b74"></script>
   <script src="js/edit.js?v=f0da236475"></script>
-  <script src="js/recurring.js?v=f785b8ed4c"></script>
+  <script src="js/recurring.js?v=11d9a0f8c2"></script>
   <script src="js/goals.js?v=188c782192"></script>
-  <script src="js/analytics.js?v=034f111b74"></script>
-  <script src="js/home.js?v=f2c19bf91a"></script>
-  <script src="js/app.js?v=9e732e43be"></script>
+  <script src="js/analytics.js?v=8df2a28c6b"></script>
+  <script src="js/home.js?v=d69c74ebde"></script>
+  <script src="js/app.js?v=5ff680c326"></script>
   <script id="usbudget-nav-v5" src="js/addons/nav.js?v=ab0c80563e"></script>
   <script id="usbudget-import" src="js/addons/import.js?v=f4a774d0e5"></script>
   <script id="usbudget-fold" src="js/addons/fold.js?v=544f07a17e"></script>
-  <script id="usbudget-simple" src="js/addons/simple.js?v=a031b86aa5"></script>
-  <script id="usbudget-inbox" src="js/addons/inbox.js?v=610dfaf473"></script>
+  <script id="usbudget-simple" src="js/addons/simple.js?v=4ff551960b"></script>
+  <script id="usbudget-inbox" src="js/addons/inbox.js?v=500028a6aa"></script>
   <script id="usbudget-msum" src="js/addons/msum.js?v=c9013b99ef"></script>
 
   <script id="usbudget-convert" src="js/addons/convert.js?v=b6a46e38b3"></script>
-  <script id="usbudget-tidy" src="js/addons/tidy.js?v=862dc86a75"></script>
+  <script id="usbudget-tidy" src="js/addons/tidy.js?v=7f155ceb12"></script>
   <script id="usbudget-settings-order" src="js/addons/settings-order.js?v=663c60c98f"></script>
   <script id="usbudget-fx" src="js/addons/fx.js?v=928e0aeb91"></script>
   <script id="usbudget-desk" src="js/addons/desk.js?v=5441b827a1"></script>

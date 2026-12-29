@@ -189,11 +189,10 @@
       function recentRows() {
         const money = (n, sign) => sign + Number(n).toLocaleString(APP_LOCALE) + '\u00a0' + getCurrency();
         const it = [];
-        (state.expenses || []).forEach((e, i) => it.push({ d: e.date || '', i, t: e.title || e.category || 'Витрата', sub: nameOf(e.payer), v: money(e.amount, '−') }));
-        (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', i, t: 'Внесок на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));
-        (state.settlements || []).forEach((t, i) => it.push({ d: t.date || '', i, t: 'Повернули борг', sub: nameOf(t.from) + ' → ' + nameOf(t.to), v: money(t.amount, '') }));
-        it.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i);
-        return it.slice(0, 3);
+        (state.expenses || []).forEach((e, i) => it.push({ d: e.date || '', id: e.id, ts: e.ts, i, t: e.title || e.category || 'Витрата', sub: nameOf(e.payer), v: money(e.amount, '−') }));
+        (state.contributions || []).forEach((c, i) => it.push({ d: c.date || '', id: c.id, ts: c.ts, i, t: 'Внесок на картку', sub: nameOf(c.from), v: money(c.amount, '+'), plus: true }));
+        (state.settlements || []).forEach((t, i) => it.push({ d: t.date || '', id: t.id, ts: t.ts, i, t: 'Повернули борг', sub: nameOf(t.from) + ' → ' + nameOf(t.to), v: money(t.amount, '') }));
+        return it.map(r => Object.assign(r, { date: r.d })).sort(newerFirst).slice(0, 3); // v6.78: той самий порядок, що у «Витратах»
       }
       // v6.37: челендж і підсумок року на головній
       const chTitle = ch => (ch.days === 7 ? 'Тиждень' : ch.days === 14 ? 'Два тижні' : ch.days === 30 ? 'Місяць' : ch.days + ' ' + dayWord(ch.days)) + ' без «' + ch.cat + '»';

@@ -577,18 +577,18 @@ function ledgerOf(st, acc) {
   if (acc === 'card') {
     const inc = v4Includer(st);
     base = Number(S.cardStart) || 0;
-    (st.contributions || []).filter(inc).forEach(c => add(cardDateOf(st, c), num(c), 'contrib', c.note || '', { kind: 'contribution', id: c.id }, { who: c.from }));
-    (st.expenses || []).filter(e => e.payer === 'card' && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'shared', e.title || e.category || '', { kind: 'expense', id: e.id }, { cat: e.category }));
-    (st.personalExpenses || []).filter(e => e.fromCard && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'pcard', e.title || e.category || '', { kind: 'pexpense', id: e.id, owner: e.owner }, { who: e.owner, cat: e.category }));
+    (st.contributions || []).filter(inc).forEach(c => add(cardDateOf(st, c), num(c), 'contrib', c.note || '', { kind: 'contribution', id: c.id, ts: c.ts }, { who: c.from }));
+    (st.expenses || []).filter(e => e.payer === 'card' && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'shared', e.title || e.category || '', { kind: 'expense', id: e.id, ts: e.ts }, { cat: e.category }));
+    (st.personalExpenses || []).filter(e => e.fromCard && inc(e)).forEach(e => add(cardDateOf(st, e), -num(e), 'pcard', e.title || e.category || '', { kind: 'pexpense', id: e.id, ts: e.ts, owner: e.owner }, { who: e.owner, cat: e.category }));
     return { acc, base, items: ledgerSort(items) };
   }
   const k = acc;
-  (st.personalIncomes || []).filter(x => x.owner === k).forEach(x => add(x.date, num(x), 'income', x.source || '', { kind: 'pincome', id: x.id, owner: k }));
-  (st.contributions || []).filter(c => c.from === k).forEach(c => add(c.date, -num(c), 'toCard', c.note || '', { kind: 'contribution', id: c.id }));
-  (st.expenses || []).filter(e => e.payer === k).forEach(e => add(e.date, -num(e), 'sharedOwn', e.title || e.category || '', { kind: 'expense', id: e.id }, { cat: e.category }));
+  (st.personalIncomes || []).filter(x => x.owner === k).forEach(x => add(x.date, num(x), 'income', x.source || '', { kind: 'pincome', id: x.id, ts: x.ts, owner: k }));
+  (st.contributions || []).filter(c => c.from === k).forEach(c => add(c.date, -num(c), 'toCard', c.note || '', { kind: 'contribution', id: c.id, ts: c.ts }));
+  (st.expenses || []).filter(e => e.payer === k).forEach(e => add(e.date, -num(e), 'sharedOwn', e.title || e.category || '', { kind: 'expense', id: e.id, ts: e.ts }, { cat: e.category }));
   (st.settlements || []).forEach(t => { if (t.from === k) add(t.date, -num(t), 'transfer', '', null, { who: t.to, dir: 'out' }); if (t.to === k) add(t.date, num(t), 'transfer', '', null, { who: t.from, dir: 'in' }); });
   (st.personalExpenses || []).filter(e => !e.fromCard).forEach(e => {
-    const lent = (e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner, ref = { kind: 'pexpense', id: e.id, owner: e.owner };
+    const lent = (e.paidBy === 'p1' || e.paidBy === 'p2') && e.paidBy !== e.owner, ref = { kind: 'pexpense', id: e.id, ts: e.ts, owner: e.owner };
     if (e.owner === k) {
       add(e.date, -num(e), e.kind === 'savings' ? 'saved' : 'own', e.title || e.category || '', ref, { cat: e.category });
       if (lent) add(e.date, num(e), 'transfer', e.title || e.category || '', ref, { who: e.paidBy, dir: 'paidForMe' });
@@ -603,9 +603,21 @@ function ledgerOf(st, acc) {
   const m0 = S.modelStart || '', ms = m0 ? monthFrom(monthKeyOf(m0)) : '';
   return { acc, base: 0, items: list.filter(x => x.date >= ms), since: ms };
 }
-// у межах дня — спершу надходження, далі в порядку запису; after — гроші після запису
+// v6.78: коли запис створено — поле ts (платежі з телефона, проведені регулярні) або id (Date.now(); у «bk_…», виписка, —
+// base36). Такі записи, зроблені до v6.78, часу не мають (0) — вони перші в дні. Порядок у масиві не годиться: після бази він іде за ключами, а не за часом
+function recStamp(r) {
+  if (r && r.ts > 0) return Number(r.ts);
+  const id = String((r && r.id) || ''), b = id.match(/^bk_([0-9a-z]{8})_\d+_(\d+)/);
+  if (b) return parseInt(b[1], 36) + Number(b[2]) / 1000;
+  const m = /_fx_/.test(id) ? null : id.match(/^\D*(\d{13})(?!\d)/);
+  return m ? Number(m[1]) : 0;
+}
+// Спільний порядок «новіші зверху» для списків: дата → час створення → місце в масиві (i)
+const newerFirst = (a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : recStamp(b) - recStamp(a) || b.i - a.i;
+
+// у межах дня — спершу надходження, далі в порядку створення; after — гроші після запису
 function ledgerSort(items) {
-  return items.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.amount > 0) - (x.amount > 0) || x.i - y.i);
+  return items.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (y.amount > 0) - (x.amount > 0) || recStamp(x.ref) - recStamp(y.ref) || x.i - y.i);
 }
 function ledgerRun(L) {
   let bal = L.base;

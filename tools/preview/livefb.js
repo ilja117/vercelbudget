@@ -1,6 +1,7 @@
 try{localStorage.setItem('usbudget_intro','1')}catch(e){}
 window.__auth={currentUser:{uid:'U1',email:'o@example.com',getIdToken:async()=>'t'},onAuthStateChanged(cb){setTimeout(()=>cb(this.currentUser),0)},signOut:async()=>{}};
 (function(){
+ const chk=v=>{if(v&&typeof v==='object')Object.keys(v).forEach(k=>{if(/[.#$\/\[\]]/.test(k)||!k)throw new Error('invalid key '+k);chk(v[k]);});}; // як справжній Firebase SDK
  const tree={}; const L=[]; const cl=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
  const parts=p=>String(p||'').split('/').filter(Boolean);
  const get=p=>parts(p).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,tree);
@@ -9,8 +10,8 @@ window.__auth={currentUser:{uid:'U1',email:'o@example.com',getIdToken:async()=>'
  window.__tree=tree;
  function ref(p){p=p||'';return{
   on(ev,cb){if(p==='.info/connected'){setTimeout(()=>cb({val:()=>true}),0);return;}L.push({p,cb});setTimeout(()=>{const v=cl(get(p));cb({val:()=>v});},0);},
-  set(v){put(p,v);fire();return Promise.resolve();},
-  update(u){Object.keys(u).forEach(k=>put(p+'/'+k,u[k]));fire();return Promise.resolve();},
+  set(v){chk(v);put(p,v);fire();return Promise.resolve();},
+  update(u){Object.values(u).forEach(chk);Object.keys(u).forEach(k=>put(p+'/'+k,u[k]));fire();return Promise.resolve();},
   remove(){put(p,null);fire();return Promise.resolve();},
   once(){const v=cl(get(p));return Promise.resolve({val:()=>v});}
  };}

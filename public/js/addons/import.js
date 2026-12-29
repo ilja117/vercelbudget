@@ -19,7 +19,7 @@
     const SKIP = '__skip';
     let imp = null;
 
-    function impNum(v) { if (typeof v === 'number') return v; const n = Number(String(v || '').replace(/[\s ]/g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
+    function impNum(v) { if (typeof v === 'number') return v; let s = String(v || '').replace(/[\s\u00a0\u202f']/g, '').replace(/[−–]/g, '-'); if (/,.*\./.test(s)) s = s.replace(/,/g, ''); else if (/\..*,/.test(s)) s = s.replace(/\./g, ''); const n = Number(s.replace(',', '.')); return isFinite(n) ? n : NaN; }
     function impDate(v) {
       if (typeof v === 'number') return toLocalISO(new Date(Math.round((v - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4));
       let m = String(v).match(/(\d{2})\.(\d{2})\.(\d{4})/); if (m) return m[3] + '-' + m[2] + '-' + m[1];
@@ -47,12 +47,14 @@
       c.amt = col(/card currency amount|сума в валюті картки/i); if (c.amt < 0) c.amt = col(/^(сума|amount)/i);
       if (c.date < 0 || c.amt < 0) throw new Error('У файлі немає стовпців дати або суми.');
       const bank = c.mcc >= 0 ? 'Монобанк' : c.cat >= 0 ? 'ПриватБанк' : 'Банк';
-      const out = [];
+      const out = [], same = {};
       rows.slice(hi + 1).forEach(r => {
         const amount = impNum(r[c.amt]), date = impDate(r[c.date]);
         if (!date || !isFinite(amount) || !amount) return;
         const title = impFixText(c.desc >= 0 ? r[c.desc] : '') || 'Операція';
-        out.push({ bank: bank + '|' + String(r[c.date]).trim() + '|' + amount + '|' + title.slice(0, 60), date, title, amount: Math.abs(amount), isIn: amount > 0,
+        // v6.80: без часу в даті дві однакові покупки за день мали один ключ, і друга губилась
+        const key = bank + '|' + String(r[c.date]).trim() + '|' + amount + '|' + title.slice(0, 60), n = same[key] = (same[key] || 0) + 1;
+        out.push({ bank: n > 1 && !/\d:\d\d/.test(String(r[c.date])) ? key + '|#' + n : key, date, title, amount: Math.abs(amount), isIn: amount > 0,
           mcc: c.mcc >= 0 ? String(r[c.mcc]).trim() : '', bcat: c.cat >= 0 ? String(r[c.cat] || '').trim() : '' });
       });
       return { bank, items: out };
@@ -97,7 +99,7 @@
         it.on = !rule.skip && !(t.isIn && owner === 'card');
         if (rule.for && (rule.for === 'shared' || owner === 'card' || rule.for === owner)) it.for = rule.for;
         if (rule.cat && impCats(it.for).indexOf(rule.cat) >= 0) it.cat = rule.cat;
-        it.notes.push('ваше правило');
+        it.notes.push(rule.skip ? 'ваше правило: не додавати' : 'ваше правило');
       }
       return it;
     }
@@ -162,7 +164,7 @@
       imp.items.forEach(it => {
         const phone = it.isIn ? phoneIn : phoneOut;
         const j = phone.findIndex(r => Math.abs(r.amount - it.amount) < 0.01 && near(r.date, it.date));
-        if (j >= 0) { phone.splice(j, 1); it.on = false; it.notes.push('схоже, вже додано з телефона'); }
+        if (j >= 0) { phone.splice(j, 1); it.on = false; it.twin = true; it.notes.push('схоже, вже додано з телефона'); }
       });
       imp.dups = p.items.length - imp.items.length;
       const dates = p.items.map(t => t.date).sort();
@@ -244,6 +246,7 @@
       if (imp.remember) {
         const rules = impRules().slice();
         imp.items.forEach(it => {
+          if (it.twin && !it.on) return; // v6.80: зняте як повтор — не правило «не додавати цей магазин»
           if (it.on === it.def.on && it.cat === it.def.cat && it.for === it.def.for) return;
           const r = { k: it.key, skip: !it.on, cat: it.cat, for: it.for }, j = rules.findIndex(x => x.k === it.key);
           if (j >= 0) rules[j] = r; else rules.push(r);

@@ -319,6 +319,8 @@
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
     // v6.80
+    'Борг змінився': 'The debt has changed',
+    'Поки вікно було відкрите, дані оновились. Перевірте суму й запишіть ще раз.': 'The data was updated while this window was open. Check the amount and record it again.',
     'Перейменувати категорію': 'Rename category', 'Нова назва': 'New name', 'Введіть назву до 40 символів.': 'Enter a name of up to 40 characters.', 'Така категорія вже є.': 'This category already exists.',
     'Цієї категорії вже немає: її змінили на іншому телефоні.': 'This category is gone: it was changed on the other phone.', 'Категорію перейменовано': 'Category renamed',
     'Назва зміниться і в уже записаних витратах, лімітах та регулярних платежах. Суми не зміняться.': 'The name also changes in recorded expenses, limits and recurring payments. Amounts stay the same.',
@@ -500,7 +502,7 @@
     [/^Рахується з (.+) без кінцевої дати\. Перемикач місяців на цю вкладку не діє\.$/, 'Counted from $1 with no end date. The month switcher does not apply to this tab.'],
     [/^Приховано особистих: (\d+)\. Їх видно у вкладках партнерів$/, 'Personal hidden: $1. They are in each partner’s tab'],
     [/^спільний, платить (.+)$/, 'shared, paid by $1'], [/^платить (.+)$/, 'paid by $1'],
-    [/^(\d{2}\.\d{2}) · (.+)$/, function (m, d, a) { var N = { 'між своїми картками': 'between your own cards', 'схоже, вже додано з телефона': 'looks already added from the phone', 'надходження — вирішіть': 'incoming — your call', 'переказ — вирішіть': 'transfer — your call', 'може бути змішано': 'may be mixed', 'ваше правило': 'your rule', 'гроші на спільну картку додайте як внесок': 'add money on the shared card as a contribution' }; var parts = a.split(' · ').map(function (x) { return N[x]; }); return parts.indexOf(undefined) >= 0 ? null : d + ' · ' + parts.join(' · '); }],
+    [/^(\d{2}\.\d{2}) · (.+)$/, function (m, d, a) { var N = { 'між своїми картками': 'between your own cards', 'схоже, вже додано з телефона': 'looks already added from the phone', 'надходження — вирішіть': 'incoming — your call', 'переказ — вирішіть': 'transfer — your call', 'може бути змішано': 'may be mixed', 'ваше правило': 'your rule', 'ваше правило: не додавати': 'your rule: skip', 'гроші на спільну картку додайте як внесок': 'add money on the shared card as a contribution' }; var parts = a.split(' · ').map(function (x) { return N[x]; }); return parts.indexOf(undefined) >= 0 ? null : d + ' · ' + parts.join(' · '); }],
     [/^Додати (\d+) · витрати (.+?)( · доходи (.+))?$/, function (m, n, a, x, b) { return 'Add ' + n + ' · spending ' + a + (b ? ' · income ' + b : ''); }],
     [/^(.+) · операцій: (\d+)(.*)$/, function (m, b, n, rest) { return b.replace('Монобанк', 'Monobank').replace('ПриватБанк', 'PrivatBank').replace(/^Банк$/, 'Bank') + ' · transactions: ' + n + rest.replace('уже імпортовано раніше', 'already imported'); }],
     [/^Решта (.+) → (.+)$/, function (m, a, c) { return 'Remaining ' + a + ' → ' + (tr(c) || c); }], [/^Дохід: (.+)$/, 'Income: $1'], [/^Забути правила \((\d+)\)$/, 'Forget rules ($1)'],

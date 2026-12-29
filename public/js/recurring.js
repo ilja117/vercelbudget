@@ -64,7 +64,7 @@
         showConfirmModal('Прибрати позначку?', `«${fx.title}» за ${parseLocalDate(occ).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long' })} знову стане неоплаченим, а запис зникне з обліку.`, () => {
           const eid = eidFor(fx, key);
           fx.paidPeriods = fx.paidPeriods.filter(p => p !== key);
-          ['expenses', 'personalExpenses', 'personalIncomes', 'contributions'].forEach(c => { state[c] = (state[c] || []).filter(x => x.id !== eid); });
+          ['expenses', 'personalExpenses', 'personalIncomes', 'contributions'].forEach(c => { state[c] = (state[c] || []).filter(x => x.id !== eid && String(x.id).indexOf(eid + '_s') !== 0); }); // і частини після «Розділити»
           unmarkPaid(eid);
           saveToCloud(); renderAll();
         }, 'Прибрати', true);

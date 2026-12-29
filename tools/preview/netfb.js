@@ -1,6 +1,7 @@
 try{localStorage.setItem('usbudget_intro','1')}catch(e){}
 window.__auth={currentUser:{uid:'U1',email:'o@example.com',getIdToken:async()=>'t'},onAuthStateChanged(cb){setTimeout(()=>cb(this.currentUser),0)},signOut:async()=>{}};
 (function(){
+ const chk=v=>{if(v&&typeof v==='object')Object.keys(v).forEach(k=>{if(/[.#$\/\[\]]/.test(k)||!k)throw new Error('invalid key '+k);chk(v[k]);});}; // як справжній Firebase SDK
  const cl=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
  const parts=p=>String(p||'').split('/').filter(Boolean);
  const getIn=(t,p)=>parts(p).reduce((o,k)=>o&&typeof o==='object'?o[k]:undefined,t);
@@ -18,8 +19,8 @@ window.__auth={currentUser:{uid:'U1',email:'o@example.com',getIdToken:async()=>'
  function ref(p){p=p||'';return{
   on(ev,cb){if(p==='.info/connected'){C.push(cb);setTimeout(()=>cb({val:()=>online}),0);return;}const l={p,cb};L.push(l);if(online)window.__srv(null).then(t=>{server=t;got=true;emit(l);});},
   off(){},
-  set(v){return write({t:'set',p,v:cl(v)});},
-  update(u){return write({t:'update',p,v:cl(u)});},
+  set(v){chk(v);return write({t:'set',p,v:cl(v)});},
+  update(u){Object.values(u).forEach(chk);return write({t:'update',p,v:cl(u)});},
   remove(){return write({t:'set',p,v:null});},
   once(){const v=cl(getIn(view(),p));return Promise.resolve({val:()=>v===undefined?null:v});}
  };}

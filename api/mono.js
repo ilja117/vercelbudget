@@ -43,7 +43,7 @@ export async function POST(request) {
   // v6.79: повтор вебхука після «Додати» / «Пропустити» або та сама оплата вже прийшла сповіщенням телефона
   const seen = await claimPayment({ who, it, ts, id, url: await dbUrl('inbox_seen') }).catch(() => ({ ok: false }));
   if (seen.dup) return Response.json({ ok: true, ignored: 'duplicate' });
-  const w = await fetch(await dbUrl('inbox/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, who, ts, ...rest }) });
+  const w = await fetch(await dbUrl('inbox/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, who, ts, ...rest }) }).catch(() => ({ ok: false })); // обрив зв'язку — теж «не записалось»
   if (!w.ok && seen.ok) await fetch(await dbUrl('inbox_seen/' + id), { method: 'DELETE' }).catch(() => {});
   if (!w.ok) return Response.json({ ok: false, error: 'db' }, { status: 502 });
   return Response.json({ ok: true });

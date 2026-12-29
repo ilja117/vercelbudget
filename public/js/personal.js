@@ -79,6 +79,7 @@
       if (!fx.paidPeriods) fx.paidPeriods = [];
       if (fx.paidPeriods.includes(periodKey)) {
         showConfirmModal('Скасувати оплату?', `Платіж «${fx.title}» за цей період буде прибрано з витрат.`, () => {
+          const fx = (state.personalFixed[k] || []).find(x => x.id === fxId); if (!fx) return; // живий запис (v6.80)
           fx.paidPeriods = fx.paidPeriods.filter(p => p !== periodKey);
           state.personalExpenses = (state.personalExpenses || []).filter(e => e.id !== 'pexp_fx_' + fxId + '_' + periodKey);
           saveToCloud(); renderAll();

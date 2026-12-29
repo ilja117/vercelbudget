@@ -225,12 +225,9 @@ function fxOccurrences(fx, fromISO, toISO) {
 function paidKeyFor(fx, occ) {
   const p = fx.paidPeriods || [];
   if (p.indexOf(occ) >= 0) return occ;
-  if (fx.frequency !== 'week' && p.indexOf(occ.slice(0, 7)) >= 0) return occ.slice(0, 7);
-  if (fx.frequency === 'week') {
-    const d = dateOf(occ), ws = addDays(occ, -((d.getDay() + 6) % 7));
-    if (p.indexOf(ws) >= 0) return ws;
-  }
-  return null;
+  // v6.80: у місяці (для щотижневих — у тижні) одна дата платежу, тож після зміни «Перший платіж» сплачене лишається сплаченим
+  const mon = d => addDays(d, -((dateOf(d).getDay() + 6) % 7)), same = fx.frequency === 'week' ? d => d.length > 7 && mon(d) === mon(occ) : d => d.slice(0, 7) === occ.slice(0, 7);
+  return p.find(d => same(String(d))) || null;
 }
 
 function occStatus(paid, occ, today) {
@@ -431,10 +428,11 @@ function guessCategory(st, title, cats) {
 
 // v6.36: «кава 85» → { amount: 85, title: 'кава' }
 function parseSpoken(t) {
-  const s = String(t || '').trim(), m = s.match(/(\d+(?:[.,]\d+)?)/);
+  // v6.80: «1 200», «12,500» і «1.250,50» — тисячі, а не 1, 12.5 і 1.25
+  const s = String(t || '').trim(), m = s.match(/(\d{1,3}(?:[\s.,]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?)/);
   if (!m) return { amount: 0, title: s };
   const title = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/₴/g, ' ').replace(/(^|\s)(грн|гривень|гривні|гривня|hryvnias?|uah)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
-  return { amount: Number(m[1].replace(',', '.')), title };
+  return { amount: Number(m[1].replace(/[\s.,](?=\d{3}(?!\d))/g, '').replace(',', '.')), title };
 }
 
 // --- v6.70: важливі й неважливі ліміти, перекидання залишків ---
@@ -464,8 +462,9 @@ function limitsFor(st, scope, from, to, mul) {
   let other = otherBase;
   const moves = limitMovesOf(st, scope, from, to).slice().sort((a, b) => String(a.date).localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
   moves.forEach(m => {
-    const a = Number(m.amount);
-    if (m.from === LIMIT_OTHER) other -= a; else if (hasKey(lim, m.from)) lim[m.from] -= a; else return;
+    // v6.80: не більше, ніж у ліміті зараз є (ліміт зменшили або обидва телефони перекинули те саме) — інакше з'являлись гроші нізвідки
+    let a = Number(m.amount);
+    if (m.from === LIMIT_OTHER) { a = Math.min(a, Math.max(0, other)); other -= a; } else if (hasKey(lim, m.from)) { a = Math.min(a, Math.max(0, lim[m.from])); lim[m.from] -= a; } else return;
     if (m.to !== LIMIT_OTHER && hasKey(lim, m.to)) lim[m.to] += a; else other += a;
   });
   Object.keys(lim).forEach(c => { lim[c] = Math.max(0, r2(lim[c])); });
@@ -539,6 +538,7 @@ function limitSpentMap(items) {
     if (x.kind !== 'savings') add(x.category, x.amount);
     else if (x.cats) Object.keys(x.cats).forEach(c => add(c, x.cats[c]));
   });
+  Object.keys(m).forEach(c => { m[c] = Math.round(m[c] * 100) / 100; }); // без «понад ліміт на 0 ₴» від дробів
   return m;
 }
 
@@ -587,13 +587,14 @@ function goalEta(g, today) {
 // Тиждень пн–нд без перевитрати жодного ліміту спільних категорій: перевірка на неділю і,
 // якщо бюджетний місяць змінився всередині тижня, ще на останній день старого місяця.
 function weekWithinLimits(st, monday) {
-  const lim = (st.settings || {}).categoryLimits || {}, cats = Object.keys(lim).filter(c => Number(lim[c]) > 0);
-  if (!cats.length) return false;
+  const base = (st.settings || {}).categoryLimits || {};
+  if (!Object.keys(base).some(c => Number(base[c]) > 0)) return false;
   const sun = addDays(monday, 6), checks = [sun], r = curBudgetMonth(sun);
   if (r.from > monday) checks.push(addDays(r.from, -1));
   return checks.every(d => {
     const m = curBudgetMonth(d), sp = limitSpentMap((st.expenses || []).filter(e => e.date >= m.from && e.date <= d));
-    return cats.every(c => (sp[c] || 0) <= Number(lim[c]));
+    const lim = limitsFor(st, 'shared', m.from, m.to).lim; // v6.80: з перекиданнями, як на екрані
+    return Object.keys(lim).every(c => (sp[c] || 0) <= lim[c]);
   });
 }
 
@@ -746,7 +747,7 @@ function personalUpcoming(st, owner, from, to) {
     const other = fx.payer === 'p1' || fx.payer === 'p2' ? fx.payer : '', personal = fx.scope === 'p1' || fx.scope === 'p2';
     const mine = personal ? (kind === 'out' && other && other !== fx.scope ? other === owner : fx.scope === owner) : (fx.payer === owner || (kind === 'contribution' && fx.from === owner));
     if (!mine) return;
-    fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o }); });
+    fxOccurrences(fx, from, to).forEach(o => { if (!paidKeyFor(fx, o)) recs.push({ title: fx.title, amount: Number(fx.amount) || 0, kind, date: o, ...(fx.type === 'savings' ? { goalId: fx.goalId || '' } : {}) }); });
   });
   return recs;
 }
@@ -765,21 +766,23 @@ function paydayPlan(st, owner, amount, date) {
     base = (st.expenses || []).filter(e => inRange(e.date || '', prev.from, prev.to)).reduce((s, e) => s + (Number(e.amount) || 0), 0) * share;
   }
   let card = Math.min(r100(base - recContrib - thisPut), r100(amount - rec));
+  // v6.80: регулярне відкладання в ціль, що ще попереду, — уже частина плану, вдруге не радимо
+  const inGoal = id => recs.filter(r => r.goalId === id).reduce((s, r) => s + r.amount, 0), saving = recs.filter(r => r.goalId !== undefined).reduce((s, r) => s + r.amount, 0);
   const goals = [];
   (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0) && g.deadline && g.deadline > date).forEach(g => {
-    const left = g.target - (g.current || 0), months = Math.max(1, Math.ceil(daysFromTo(date, g.deadline) / 30.44));
-    goals.push({ id: g.id, title: g.title, amount: Math.min(left, Math.ceil(left / months / 100) * 100), deadline: g.deadline });
+    const left = g.target - (g.current || 0) - inGoal(g.id), months = Math.max(1, Math.ceil(daysFromTo(date, g.deadline) / 30.44));
+    goals.push({ id: g.id, title: g.title, amount: Math.max(0, Math.min(left, Math.ceil((g.target - (g.current || 0)) / months / 100) * 100 - inGoal(g.id))), deadline: g.deadline });
   });
   goals.splice(2);
   // v6.60: «спершу заплати собі» — у цілі щонайменше «Відкласти, %» з плану (якщо є незавершена ціль)
-  const want = r100(amount * splitPlanOf(st, owner).save / 100);
+  const want = Math.max(0, r100(amount * splitPlanOf(st, owner).save / 100) - saving);
   let gSum = goals.reduce((s, g) => s + g.amount, 0);
   if (want > gSum) {
     const open = (st.goals || []).filter(g => g.scope === owner && (g.target || 0) > (g.current || 0));
     const g0 = goals.length ? open.find(g => g.id === goals[0].id) : open[0];
     if (g0) {
       if (!goals.length) goals.push({ id: g0.id, title: g0.title, amount: 0, deadline: g0.deadline || '' });
-      const room = g0.target - (g0.current || 0), add = Math.min(want - gSum, room - goals[0].amount);
+      const room = g0.target - (g0.current || 0) - inGoal(g0.id), add = Math.min(want - gSum, room - goals[0].amount);
       if (add > 0) { goals[0].amount += add; goals[0].plan = true; }
     }
   }

@@ -318,6 +318,8 @@
     // v6.29
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
+    // v6.82
+    'Покупки': 'Purchases', 'За цей період покупок ще немає.': 'No purchases this period yet.',
     // v6.81
     'Видалити дані бюджету з цього телефона?': 'Delete the budget data from this phone?',
     'У вашому акаунті все лишиться, після входу бюджет завантажиться знову.': 'Everything stays in your account; the budget loads again after you sign in.',

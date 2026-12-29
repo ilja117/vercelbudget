@@ -11,7 +11,25 @@
     // Порядок той самий, що давали обгортки: основа → v4 → … → доповнення в кінці сторінки.
     const renderHooks = [];
     function onRender(fn) { renderHooks.push(fn); }
-    function renderAll() { renderBase(); for (const f of renderHooks) f(); }
+    function renderAll() {
+      keepPlace(() => {
+        renderBase();
+        // v6.79: помилка одного доповнення не зупиняє решту (інакше порядок блоків головної лишався стандартним)
+        for (const f of renderHooks) { try { f(); } catch (e) { console.error(e); setTimeout(() => { throw e; }, 0); } }
+      });
+    }
+    // v6.79: перемальовування не зсуває те, на що людина дивиться: запам'ятовуємо видимий блок і повертаємо його на те саме місце екрана.
+    // offsetTop, а не getBoundingClientRect: поява блоків анімується через transform.
+    function keepPlace(fn) {
+      const tab = window.scrollY > 0 && document.getElementById('tab-' + activeTabId);
+      const seen = tab ? [...tab.children].filter(el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 90 && r.top < innerHeight - 90; }) : [];
+      const el = seen.find(x => x.id === 'g-inbox') || seen[0];
+      if (!el) return fn();
+      const lay = el.dataset.lay, top = el.offsetTop - window.scrollY;
+      fn();
+      const now = el.isConnected ? el : lay && tab.querySelector(`[data-lay="${lay}"]`);
+      if (now && now.offsetParent && Math.abs(now.offsetTop - window.scrollY - top) > 1) window.scrollTo({ top: now.offsetTop - top, behavior: 'instant' });
+    }
     // Так само вкладки (switchTab → switchTabBase + onTab) і особисті сторінки (renderPersonalTabs → renderPersonalBase + onPersonal).
     const tabHooks = [], personalHooks = [];
     function onTab(fn) { tabHooks.push(fn); }

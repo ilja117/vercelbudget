@@ -768,3 +768,22 @@ function personalForecast(st, k, from, to, shLim, myLim) {
   const incomePlan = fxs.filter(f => f.scope === k && f.kind === 'income').reduce((t, f) => t + occ(f) * num(f.amount), 0);
   return { share, shLimits, shBills, sharedNeed, myShare, put, toPut: Math.max(0, myShare - put), bills, billsSum, ownLimits, need: myShare + billsSum + ownLimits, incomePlan };
 }
+
+// v6.79: «Нові з картки» — чи схожий платіж уже записано (або чекає з іншого сповіщення чи телефона). Лише підказка, нічого не ховає.
+// Свої записи — та сама сума й дата ±1 день; записи з телефона — до 10 хв, або той самий день під іншою назвою. → { title, date, wait, who } | null
+function inboxTwin(it, st, waiting) {
+  if (!it || it.src === 'test' || !(it.amount > 0)) return null;
+  const same = a => Math.abs((Number(a) || 0) - it.amount) < 0.005, day = toLocalISO(new Date(it.ts)), near = [addDays(day, -1), day, addDays(day, 1)];
+  const norm = s => String(s || '').trim().toLowerCase();
+  const phone = (ts, title) => Math.abs(ts - it.ts) <= 6e5 || (toLocalISO(new Date(ts)) === day && norm(title) !== norm(it.merchant));
+  const lists = it.kind === 'in' ? ['personalIncomes', 'incomes', 'contributions', 'settlements'] : ['expenses', 'personalExpenses', 'contributions', 'settlements'];
+  for (const l of lists) for (const r of st[l] || []) {
+    if (!r || !same(r.amount) || r.bank === 'inbox:' + it.id) continue;
+    const title = r.title || r.source || r.note || r.category || (l === 'settlements' ? 'Повернення боргу' : l === 'contributions' ? 'Внесок на картку' : '');
+    const fromPhone = r.ts && String(r.bank || '').indexOf('inbox:') === 0;
+    if (fromPhone ? phone(r.ts, title) : near.indexOf(r.date) >= 0 || near.indexOf(r.paidOn) >= 0) return { title, date: r.paidOn || r.date, wait: false };
+  }
+  // серед тих, що чекають, позначаємо лише пізніший із пари
+  const w = (waiting || []).find(x => x && x.id !== it.id && x.src !== 'test' && (x.kind || '') === (it.kind || '') && same(x.amount) && (x.ts < it.ts || (x.ts === it.ts && x.id < it.id)) && phone(x.ts, x.merchant));
+  return w ? { title: w.merchant, date: toLocalISO(new Date(w.ts)), wait: true, who: w.who } : null;
+}

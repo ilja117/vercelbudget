@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMoney, normalize, whoByKey, itemId, isDuplicate } from '../lib/inbox.mjs';
+import calc from './calc.mjs';
+import { parseMoney, normalize, whoByKey, itemId, isDuplicate, claimPayment } from '../lib/inbox.mjs';
 
 test('суми з iPhone і Android у різних форматах', () => {
   const c = (s, a, cur) => { const r = parseMoney(s); assert.equal(r.amount, a, s); if (cur !== undefined) assert.equal(r.currency, cur, s); };
@@ -53,6 +54,7 @@ test('приймач: ключ → запис у inbox; чужий ключ → 
   globalThis.fetch = async (url, o = {}) => {
     if (url.startsWith('https://oauth2')) return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }));
     const path = new URL(url).pathname.slice(1).replace(/\.json$/, '');
+    if (path === 'inbox_seen' && o.method === 'PUT') { db[path] = JSON.parse(o.body); return new Response('{}'); } // журнал (v6.79)
     if (o.method === 'PUT') { puts.push([path, JSON.parse(o.body)]); return new Response('{}'); }
     return new Response(JSON.stringify(db[path] ?? null));
   };
@@ -103,6 +105,7 @@ test('приймач Android: параметри з посилання, dry, д�
   globalThis.fetch = async (url, o = {}) => {
     if (url.startsWith('https://oauth2')) return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3600 }));
     const path = new URL(url).pathname.slice(1).replace(/\.json$/, '');
+    if (path === 'inbox_seen' && o.method === 'PUT') { db[path] = JSON.parse(o.body); return new Response('{}'); }
     if (o.method === 'PUT') { const v = JSON.parse(o.body); puts.push(v); db['inbox'][v.id] = v; return new Response('{}'); }
     return new Response(JSON.stringify(db[path] ?? null));
   };
@@ -112,6 +115,9 @@ test('приймач Android: параметри з посилання, dry, д�
   assert.equal(j.dry, true); assert.equal(j.item.amount, 482); assert.equal(j.item.merchant, 'Сільпо'); assert.equal(puts.length, 0);
   j = await (await POST(q(''))).json();
   assert.equal(j.ok, true); assert.equal(puts.length, 1); assert.equal(puts[0].src, 'android');
+  j = await (await POST(q(''))).json();
+  assert.equal(j.ignored, 'duplicate'); assert.equal(puts.length, 1);
+  db.inbox = {}; // додали чи пропустили — друге сповіщення не вертає платіж
   j = await (await POST(q(''))).json();
   assert.equal(j.ignored, 'duplicate'); assert.equal(puts.length, 1);
   delete process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -157,4 +163,72 @@ test('Privat24: «+сума» — надходження, «-сума» — ви
   assert.equal(n('+1 250,50₴ Зарплата 5*36 Бал. 9 000₴').merchant, 'Зарплата');
   const r = n('-500₴ Продукти. SILPO 5*36 12:00 Бал. 400₴');
   assert.equal(r.amount, 500); assert.equal(r.merchant, 'SILPO');
+});
+
+// v6.79: журнал побачених платежів. База-заглушка з ETag, як у Firebase REST
+function fakeDb(init) {
+  let val = init || null, v = 1;
+  return {
+    get val() { return val; },
+    fetch: async (url, o = {}) => {
+      await new Promise(r => setTimeout(r, 1));
+      if (o.method === 'PUT') { if (o.headers['if-match'] !== 'e' + v) return { ok: false, status: 412 }; val = JSON.parse(o.body); v++; return { ok: true, status: 200 }; }
+      const body = JSON.parse(JSON.stringify(val)), tag = 'e' + v;
+      return { ok: true, status: 200, json: async () => body, headers: { get: () => tag } };
+    }
+  };
+}
+const T = Date.parse('2026-12-26T14:44:00Z'), MIN = 60000;
+const claim = (db, who, id, dt, x) => claimPayment({ who, id, ts: T + dt, it: { amount: 208, merchant: 'Галинка', src: 'phone', ...x }, url: 'u', fetchImpl: db.fetch, now: T + dt });
+
+test('повтор: два сповіщення водночас (банк + Google Wallet) — один платіж', async () => {
+  const db = fakeDb(), r = await Promise.all([claim(db, 'p1', 'a', 0), claim(db, 'p1', 'b', 300)]);
+  assert.deepEqual(r.map(x => x.dup).sort(), [false, true]);
+  assert.ok(r.every(x => x.ok));
+});
+test('повтор: monobank ще раз шле той самий рядок через годину, коли платіж уже додано', async () => {
+  const db = fakeDb();
+  assert.equal((await claim(db, 'p1', 'm1', 0, { src: 'mono' })).dup, false);
+  assert.equal((await claim(db, 'p1', 'm1', 60 * MIN, { src: 'mono' })).dup, true);
+});
+test('повтор: monobank і сповіщення телефона про ту саму оплату; дві справжні однакові покупки лишаються двома', async () => {
+  const db = fakeDb();
+  assert.equal((await claim(db, 'p1', 'm1', 0, { src: 'mono' })).dup, false);
+  assert.equal((await claim(db, 'p1', 'a1', 4 * MIN)).dup, true);
+  assert.equal((await claim(db, 'p1', 'm2', 5 * MIN, { src: 'mono' })).dup, false);
+  assert.equal((await claim(db, 'p1', 'a2', 8 * MIN)).dup, true);
+});
+test('не повтор: інша людина, інша сума, надходження, пізніше за 2 хв', async () => {
+  const db = fakeDb();
+  await claim(db, 'p1', 'a', 0);
+  assert.equal((await claim(db, 'p2', 'b', 1000)).dup, false);
+  assert.equal((await claim(db, 'p1', 'c', 1000, { amount: 209 })).dup, false);
+  assert.equal((await claim(db, 'p1', 'd', 1000, { kind: 'in' })).dup, false);
+  assert.equal((await claim(db, 'p1', 'e', 3 * MIN)).dup, false);
+});
+test('журнал: старше 7 днів прибирається; база недоступна — платіж не губиться', async () => {
+  const db = fakeDb({ old: { who: 'p1', ts: T - 8 * 864e5, amount: 1 } });
+  await claim(db, 'p1', 'a', 0);
+  assert.deepEqual(Object.keys(db.val), ['a']);
+  assert.deepEqual(await claimPayment({ who: 'p1', id: 'x', ts: T, it: { amount: 5 }, url: 'u', fetchImpl: async () => ({ ok: false }) }), { dup: false, ok: false });
+});
+test('запит на оплату — ще не покупка; сама оплата проходить', () => {
+  assert.equal(normalize({ title: 'Privat24', text: 'NovaPay запитує оплату 2883.98 грн' }).error, 'not purchase');
+  assert.equal(normalize({ title: 'Privat24', text: 'Оплата 2883.98 грн NovaPay' }).amount, 2883.98);
+});
+
+test('inboxTwin: підказка про схожий запис', () => {
+  const ts = new Date(2026, 11, 26, 16, 44).getTime(), it = { id: 'a', who: 'p1', ts, amount: 208, merchant: 'Марина С' };
+  const tw = (st, w) => calc.inboxTwin(it, st, w || []);
+  assert.equal(tw({}), null);
+  assert.equal(tw({ expenses: [{ id: 'e', amount: 208, title: 'Галинка', date: '2026-12-25' }] }).title, 'Галинка'); // вручну, сусідній день
+  assert.equal(tw({ expenses: [{ id: 'e', amount: 208, title: 'Галинка', date: '2026-12-23' }] }), null);
+  assert.equal(tw({ expenses: [{ id: 'e', amount: 207, title: 'Галинка', date: '2026-12-26' }] }), null);
+  const ib = (dt, title) => ({ personalExpenses: [{ id: 'ib_z', bank: 'inbox:z', ts: ts + dt, date: '2026-12-26', amount: 208, title }] });
+  assert.ok(tw(ib(-5 * MIN, 'Марина С')));             // та сама оплата з телефона партнера
+  assert.equal(tw(ib(-120 * MIN, 'Марина С')), null);  // той самий магазин за 2 години — інша покупка
+  assert.ok(tw(ib(-120 * MIN, 'Галинка')));
+  const b = { ...it, id: 'b', who: 'p2', ts: ts - MIN };
+  assert.equal(tw({}, [it, b]).wait, true);
+  assert.equal(calc.inboxTwin(b, {}, [it, b]), null);  // позначено лише пізніший
 });

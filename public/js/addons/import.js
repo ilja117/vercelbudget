@@ -282,7 +282,7 @@
         amt.value = r2(Number(total) - part);
         save(ev);
         if (document.getElementById('edit-modal')) { amt.value = total; return; }
-        const copy = Object.assign({}, rec, { id: rec.id + '_s' + Date.now().toString(36), amount: r2(part), category: cat });
+        const copy = Object.assign({}, (K.coll(owner) || []).find(x => x.id === id) || rec, { id: rec.id + '_s' + Date.now().toString(36), amount: r2(part), category: cat });
         K.coll(owner).push(copy);
         const after = flattenState(state), touched = {};
         Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });

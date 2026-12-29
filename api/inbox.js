@@ -2,7 +2,7 @@
 // iPhone: JSON { amount, merchant, card, src }. Android (MacroDroid): параметри ?src=android&title=…&text=… (сирий текст сповіщення).
 // &dry=1 — лише показати, що розпізнано, без запису. Платіж лягає в гілку бази inbox (окремо від бюджету, v6.15) і чекає підтвердження.
 import { dbUrl, adminToken } from '../lib/firebase-server.mjs';
-import { normalize, whoByKey, itemId, isDuplicate } from '../lib/inbox.mjs';
+import { normalize, whoByKey, itemId, isDuplicate, claimPayment } from '../lib/inbox.mjs';
 
 const MAX_WAITING = 300;
 const FIELDS = ['amount', 'merchant', 'card', 'src', 'title', 'text', 'currency'];
@@ -33,9 +33,11 @@ export async function POST(request) {
   const waiting = cr.ok ? ((await cr.json()) || {}) : {};
   if (Object.keys(waiting).length >= MAX_WAITING) return Response.json({ ok: false, error: 'inbox full' }, { status: 429 });
   const ts = Date.now();
-  if (it.src !== 'test' && isDuplicate(waiting, who, it, ts)) return Response.json({ ok: true, ignored: 'duplicate' });
   const id = itemId(who, it, ts);
+  const seen = await claimPayment({ who, it, ts, id, url: await dbUrl('inbox_seen') }).catch(() => ({ ok: false }));
+  if (seen.dup || (!seen.ok && it.src !== 'test' && isDuplicate(waiting, who, it, ts))) return Response.json({ ok: true, ignored: 'duplicate' });
   const w = await fetch(await dbUrl('inbox/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, who, ts, ...it }) });
+  if (!w.ok && seen.ok) await fetch(await dbUrl('inbox_seen/' + id), { method: 'DELETE' }).catch(() => {}); // не записалось — повторна спроба має пройти
   if (!w.ok) return Response.json({ ok: false, error: 'db' }, { status: 502 });
   return Response.json({ ok: true, text: 'UsBudget: ' + it.merchant + ' ' + it.amount + (it.currency ? ' ' + it.currency : '') });
 }

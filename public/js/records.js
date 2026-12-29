@@ -69,6 +69,8 @@
       document.body.appendChild(m);
       m.addEventListener('click', e => { if (e.target === m) closeEdit(); });
       m.querySelector('#edit-cancel').onclick = closeEdit;
+      const opened = JSON.stringify(rec), init = {};
+      fields.forEach(fl => { init[fl.k] = m.querySelector('#ed-' + fl.k).value; });
       m.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
         const err = msg => { m.querySelector('#edit-err').textContent = msg; };
@@ -89,8 +91,12 @@
           out[fl.k] = v;
         }
         const before = clone(flattenState(state));
-        Object.assign(rec, out);
-        if (K.after) K.after(rec);
+        // v6.79: поки вікно було відкрите, база могла замінити state — беремо живий запис; що змінив партнер, а ви не чіпали, лишаємо його
+        const cur = (K.coll(owner) || []).find(x => x.id === id);
+        if (!cur) return err('Цей запис щойно видалили на іншому телефоні.');
+        if (JSON.stringify(cur) !== opened) fields.forEach(fl => { if (m.querySelector('#ed-' + fl.k).value === init[fl.k]) delete out[fl.k]; });
+        Object.assign(cur, out);
+        if (K.after) K.after(cur);
         const after = flattenState(state), touched = {};
         Object.keys(Object.assign({}, before, after)).forEach(k => { if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) touched[k] = before[k]; });
         closeEdit();

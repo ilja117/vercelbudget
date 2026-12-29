@@ -40,7 +40,7 @@
         }
         function grantGold() {
           const start = state.settings && state.settings.boxStart;
-          if (!start) return;
+          if (!start || (db && !syncReady)) return; // до відповіді бази копія може бути стара (v6.79)
           let added = false;
           boxGoldDue(state, today(), start).forEach(x => { if (grant(x.to, 'gold', x.src)) added = true; });
           if (added) saveToCloud();
@@ -80,7 +80,8 @@
           window.__boxNew = u.length; // v6.77: layout.js показує скриньку на сторінці, коли є нові
           // v6.50: нижче за останні записи і список покупок; v6.76: без нових скриньок — у кінці «Детальніше», щоб не заважала
           const more = document.getElementById('g-home-more-body');
-          if (!u.length && more) { if (more.lastElementChild !== card) more.appendChild(card); }
+          if (card.dataset.lay) { /* місце тримає layout.js (v6.79) */ }
+          else if (!u.length && more) { if (more.lastElementChild !== card) more.appendChild(card); }
           else { const after = document.getElementById('g-shop') || document.getElementById('g-recent') || hero; if (card.previousElementSibling !== after) after.after(card); }
           card.innerHTML = `<span class="g-box-ic${u.length ? ' g-box-ready' : ''}">${boxSvg(44, u.length && u[0].kind === 'gold')}</span>
             <span class="flex-1 min-w-0"><span class="block text-sm font-semibold">${L('Скринька', 'Surprise box')}</span><span class="block text-xs text-slate-500 dark:text-slate-400">${esc(statusText(k))}</span></span>

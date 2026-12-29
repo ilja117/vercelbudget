@@ -370,6 +370,8 @@ html.dark .g-pay-check { color: #fff; border-color: rgba(255,255,255,.35); }
 .g-lay-st-more { background: #8FD3FF; }
 .g-lay-st-off { background: transparent; color: var(--g-ink, #111); border-color: color-mix(in srgb, var(--g-ink, #111) 35%, transparent); }
 .g-lay-tool { display: grid; gap: 8px; }
+/* перемальований блок і стрілки не «в'їжджають» знову при кожному оновленні (v6.79) */
+html.g-motion .tab-content:not(.hidden) > .g-lay-still, html.g-motion .tab-content:not(.hidden) > .g-lay-bar { animation: none; }
 .g-lay-tool.is-on { position: sticky; top: 72px; z-index: 30; padding: 12px; border-radius: 20px; background: var(--g-card, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .g-lay-open { justify-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--g-ink, #111); border: 1.5px dashed color-mix(in srgb, var(--g-ink, #111) 40%, transparent); background: transparent; }
 .g-lay-reset { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--g-ink, #111); border: 1.5px solid color-mix(in srgb, var(--g-ink, #111) 25%, transparent); background: transparent; }

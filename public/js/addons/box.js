@@ -40,7 +40,7 @@
         }
         function grantGold() {
           const start = state.settings && state.settings.boxStart;
-          if (!start) return;
+          if (!start || (db && !syncReady)) return; // до відповіді бази копія може бути стара (v6.79)
           let added = false;
           boxGoldDue(state, today(), start).forEach(x => { if (grant(x.to, 'gold', x.src)) added = true; });
           if (added) saveToCloud();

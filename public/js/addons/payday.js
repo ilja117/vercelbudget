@@ -63,6 +63,7 @@
             const g = (state.goals || []).find(x => x.id === g0.id), add = g ? Math.min(val('g' + i), Math.max(0, g.target - (g.current || 0))) : 0;
             if (!(add > 0)) return;
             g.current = (g.current || 0) + add;
+            (g.history = g.history || []).push({ date, partner: inc.owner, amount: add, src: 'pd_goal_' + t + '_' + i });
             (state.personalExpenses = state.personalExpenses || []).push({ id: 'pd_goal_' + t + '_' + i, owner: inc.owner, date, title: 'Внесок до цілі: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
             parts.push('«' + g.title + '» ' + money(add));
           });

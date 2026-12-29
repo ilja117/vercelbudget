@@ -93,8 +93,9 @@
       // v6.28: з особистого списується лише те, що лягло в ціль
       const add = g.target > 0 ? Math.min(amt, Math.max(0, g.target - g.current)) : amt;
       if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return; }
+      const eid = 'pexp_sg_' + Date.now();
       g.current += add;
-      (g.history = g.history || []).push({ date: getTodayString(), partner: k, amount: add });
-      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_sg_' + Date.now(), owner: k, date: getTodayString(), title: 'Внесок у спільну ціль: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
+      (g.history = g.history || []).push({ date: getTodayString(), partner: k, amount: add, src: eid });
+      (state.personalExpenses = state.personalExpenses || []).push({ id: eid, owner: k, date: getTodayString(), title: 'Внесок у спільну ціль: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
       saveToCloud(); renderAll();
     }

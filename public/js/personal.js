@@ -44,8 +44,10 @@
       if (!g) return;
       const add = Math.min(amount, Math.max(0, g.target - g.current));
       if (add <= 0) { showModal('Увага', 'Ціль уже досягнута.'); return 0; }
+      const id = 'pexp_goal_' + Date.now(), day = date || getTodayString();
       g.current += add;
-      (state.personalExpenses = state.personalExpenses || []).push({ id: 'pexp_goal_' + Date.now(), owner: k, date: date || getTodayString(), title: 'Внесок до цілі: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
+      (g.history = g.history || []).push({ date: day, partner: k, amount: add, src: id });
+      (state.personalExpenses = state.personalExpenses || []).push({ id, owner: k, date: day, title: 'Внесок до цілі: ' + g.title, amount: add, category: 'Скарбничка', kind: 'savings' });
       saveToCloud(); renderAll();
       return add;
     }
@@ -135,7 +137,7 @@
       document.getElementById(`pp-${k}-exp-cat`).value = cat;
     }
 
-    function deletePersonal(kind, id) { state[kind] = state[kind].filter(x => x.id !== id); unmarkPaid(id); saveToCloud(); renderAll(); }
+    function deletePersonal(kind, id) { goalBack(state[kind].find(x => x.id === id)); state[kind] = state[kind].filter(x => x.id !== id); unmarkPaid(id); saveToCloud(); renderAll(); }
 
     let PALETTE = usbChartColors();
 

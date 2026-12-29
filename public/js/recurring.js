@@ -88,6 +88,17 @@
       if (K) showUndo(touched, `${K.done}: ${fx.title}`);
     }
 
+    // v6.79: видалили внесок — ціль зменшується. Нові внески мають src в історії (unmarkPaid); старі впізнаємо за id, назвою і сумою
+    function goalBack(rec) {
+      const t = rec && /^(?:pexp_goal_|pexp_sg_|pd_goal_)/.test(rec.id) && /^Внесок (?:до цілі|у спільну ціль): (.+)$/.exec(rec.title || '');
+      if (!t || (state.goals || []).some(g => (g.history || []).some(h => h.src === rec.id))) return;
+      const shared = rec.id.indexOf('pexp_sg_') === 0, g = state.goals.find(x => x.title === t[1] && (shared ? (x.scope || 'shared') === 'shared' : x.scope === rec.owner)) || (shared ? null : state.goals.find(x => x.title === t[1] && (x.scope || 'shared') === 'shared'));
+      if (!g) return;
+      g.current = Math.max(0, (g.current || 0) - rec.amount);
+      const i = (g.history || []).findIndex(h => !h.src && h.partner === rec.owner && h.amount === rec.amount && h.date === rec.date);
+      if (i >= 0) g.history.splice(i, 1);
+    }
+
     // Видалення згенерованого запису знімає позначку і повертає внесок у ціль
     function unmarkPaid(eid) {
       (state.fixedExpenses || []).forEach(fx => { fx.paidPeriods = (fx.paidPeriods || []).filter(p => eidFor(fx, p) !== eid); });
@@ -298,6 +309,7 @@
       const cats = cat ? (r.leftCats[cat] ? { [cat]: r.leftCats[cat] } : {}) : r.leftCats, amount = Math.floor(Object.keys(cats).reduce((t, c) => t + cats[c], 0));
       if (!g || amount < 1) return;
       showConfirmModal('Перенести залишок?', `${fmtMoney(amount)} буде відкладено зі спільної картки у ціль «${g.title}».`, () => {
+        const g = (state.goals || []).find(x => x.id === gid); if (!g) return; // жива ціль (v6.79)
         const id = 'sw_shared_' + key + '_' + Date.now(), today = getTodayString();
         state.expenses.push({ id, date: monthEnd(key), paidOn: today, title: (cat ? 'Ліміт «' + cat + '»' : 'Залишок лімітів') + ' → ' + g.title, amount, category: 'Скарбничка', kind: 'savings', cats, payer: 'card' });
         g.current += amount;

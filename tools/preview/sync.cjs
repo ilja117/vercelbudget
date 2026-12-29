@@ -54,4 +54,18 @@ function apply(op){if(op.t==='set'){if(!parts(op.p).length)tree=cl(op.v)||{};els
  const g0=await gCur(A);await A.evaluate(()=>openLimitMove('shared','Розваги','goal'));await add(B,'t_93','B поки A перекидає');await wait(400);
  await A.evaluate(()=>{const m=document.getElementById('edit-modal');m.querySelector('#lm-amount').value='1000';m.querySelector('[data-go]').click();});await wait(800);
  {const d=(await gCur(A))-g0,n=await A.evaluate(()=>state.expenses.filter(e=>String(e.id).startsWith('lm_')).length);res.push((d===1000&&n===1?'OK  ':'FAIL')+' 10. перекидання в ціль, поки партнер записує | ціль +'+d+', записів '+n);}
+ // 11 партнер змінив іншу поле того самого запису, поки вікно відкрите: лишаються обидві правки
+ await A.evaluate(()=>openEdit('expense','t_6'));await B.evaluate(()=>{state.expenses.find(e=>e.id==='t_6').title='Назва від B';saveToCloud();});await wait(400);
+ await A.evaluate(()=>{const m=document.getElementById('edit-modal');m.querySelector('#ed-amount').value='777';m.querySelector('form').requestSubmit();});await wait(800);
+ {const v=await B.evaluate(()=>{const e=state.expenses.find(e=>e.id==='t_6');return e.amount+' '+e.title;});res.push((v==='777 Назва від B'?'OK  ':'FAIL')+' 11. обидва правлять один запис | '+v);}
+ // 12 запис видалили, поки вікно відкрите: не воскресає, вікно пояснює
+ await A.evaluate(()=>openEdit('expense','t_6'));await B.evaluate(()=>deleteExpense('t_6'));await wait(400);
+ {const v=await A.evaluate(()=>{const m=document.getElementById('edit-modal');m.querySelector('form').requestSubmit();const t=m.querySelector('#edit-err').textContent;closeEdit();return [t,state.expenses.some(e=>e.id==='t_6')];});res.push((/видалили/.test(v[0])&&!v[1]?'OK  ':'FAIL')+' 12. правка видаленого запису | '+v);}
+ // 13 внесок у ціль: видалення зменшує ціль, «Відмінити» повертає; старий внесок без src — теж
+ {const v=await A.evaluate(()=>{
+   state.goals.push({id:'g_p',title:'Моя',target:9000,current:1000,scope:'p1',history:[]});const c=()=>state.goals.find(g=>g.id==='g_p').current,o=[c()];
+   depositToPersonalGoal('p1','g_p',500);o.push(c());const e=state.personalExpenses.at(-1);deletePersonal('personalExpenses',e.id);o.push(c());document.querySelector('#undo-toast button').click();o.push(c());
+   deletePersonal('personalExpenses',e.id);state.goals.find(g=>g.id==='g_p').current=1300;state.personalExpenses.push({id:'pexp_goal_1',owner:'p1',date:getTodayString(),title:'Внесок до цілі: Моя',amount:300,category:'Скарбничка',kind:'savings'});saveToCloud();deletePersonal('personalExpenses','pexp_goal_1');o.push(c());
+   const s=()=>{const g=state.goals.find(g=>g.id==='g_t');return g.current+'/'+g.history.length;};switchTab('goals');renderAll();o.push(s());document.getElementById('gc-amt-g_t').value='700';contributeGoal('g_t','p1');o.push(s());deletePersonal('personalExpenses',state.personalExpenses.at(-1).id);o.push(s());return o.join(' ');});
+  res.push((v==='1000 1500 1000 1500 1000 1000/1 1700/2 1000/1'?'OK  ':'FAIL')+' 13. внесок у ціль: додали, видалили, повернули | '+v);}
  console.log(res.join("\n"));failed=res.filter(x=>x.startsWith("FAIL")).length+errs.length;console.log('pageerrors',errs.length,errs.slice(0,3));await b.close();process.exit(failed?1:0);})();

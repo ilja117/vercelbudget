@@ -151,8 +151,9 @@ function limitKindChip(scope, cat) {
       if (!(amt >= 1)) { m.querySelector('#lm-amount').focus(); return; }
       const id = 'lm_' + Date.now(), date = dateFor(L), by = me();
       if (dest === 'goal') {
-        const g = goals.find(x => x.id === m.querySelector('#lm-goal').value); if (!g) return;
+        const gid = m.querySelector('#lm-goal').value; if (!gid) return;
         const go = () => {
+          const g = (state.goals || []).find(x => x.id === gid); if (!g) { closeEdit(); return; } // жива ціль: база могла замінити state (v6.79)
           const rec = { id, date, paidOn: today(), title: 'Ліміт «' + cat + '» → ' + g.title, amount: amt, category: 'Скарбничка', kind: 'savings', cats: { [cat]: amt } };
           if (by && !isP(scope)) rec.mby = by; // v6.71: хто перекинув — для сповіщення партнеру
           if (isP(scope)) (state.personalExpenses = state.personalExpenses || []).push(Object.assign(rec, { owner: scope }));

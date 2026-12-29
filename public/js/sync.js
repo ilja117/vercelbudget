@@ -210,7 +210,7 @@ const snapshotFlat = st => clone(flattenState(st));
 // ==== SYNC CORE END ====
 
 let lastSynced = {}, syncReady = false;
-let netOnline = false, pendingWrites = 0, startupPending = null, offlineMerged = false;
+let netOnline = false, pendingWrites = 0, startBase = {}, startupPending = null, offlineMerged = false;
 // «База» — останній стан, підтверджений сервером. Різниця між нею й локальною копією — зміни, які ще не дійшли до бази
 function readBase() { try { return JSON.parse(localStorage.getItem('usbudget_base') || 'null'); } catch (e) { return null; } }
 function writeBase(flat) { try { localStorage.setItem('usbudget_base', JSON.stringify(flat)); } catch (e) {} }
@@ -221,7 +221,7 @@ function initSync() {
   migrateToV4();
   migrateV41();
   migrateColorsV5();
-  { const b = readBase(); startupPending = b ? safePending(b, flattenState(state)) : null; }
+  startBase = readBase() || snapshotFlat(state); // від чого рахувати зміни, яких база ще не бачила
   updatePeriodUI();
   renderAll();
 
@@ -246,6 +246,8 @@ function initSync() {
       return;
     }
     const legacy = !(val.meta && val.meta.schema >= 2);
+    // v6.79: рахуємо в мить першої відповіді бази, а не на старті — інакше записане між ними зникало
+    if (!syncReady) startupPending = safePending(startBase, flattenState(state));
     state = fromRemote(val);
     lastSynced = snapshotFlat(state);
     // Повертаємо зміни, зроблені без інтернету й не надіслані до закриття застосунку

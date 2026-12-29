@@ -94,7 +94,9 @@
             <p data-split-err class="text-xs ${bad} min-h-4"></p>
             <button type="submit" class="g-btn-sm" style="padding:0 14px;font-size:13px">${L('Зберегти план', 'Save plan')}</button>
           </form></details>`;
-        if (!(inc > 0)) return head + `<p class="text-sm text-slate-600 dark:text-slate-300 mt-2">${L('Додайте дохід за цей період — тоді покажу, яка частка йде у спільне, на себе й у відкладене.', 'Add income for this period to see what share goes to shared, to you and to savings.')}</p>` + planForm;
+        // v6.82: з чого склалося «У спільне» і що купили разом — shared.js
+        const what = `<button type="button" class="text-sm font-semibold underline underline-offset-4 min-h-[44px]" data-shared-open="${k}">${L('Що саме?', 'What exactly?')}</button>`;
+        if (!(inc > 0)) return head + `<p class="text-sm text-slate-600 dark:text-slate-300 mt-2">${L('Додайте дохід за цей період — тоді покажу, яка частка йде у спільне, на себе й у відкладене.', 'Add income for this period to see what share goes to shared, to you and to savings.')}</p>` + (d.toShared || filterPersonal(k, state.expenses).length ? `<p class="text-sm mt-2">${L('У спільне', 'Shared')}: <b>${money(d.toShared)}</b></p>${what}` : '') + planForm;
 
         const parts = { shared: Math.max(0, d.toShared), own: Math.max(0, d.spentOwn), save: Math.max(0, d.saved) };
         parts.left = Math.max(0, inc - parts.shared - parts.own - parts.save);
@@ -138,7 +140,7 @@
           ${plan.save > 0 ? `<p>${L('Спершу відкладіть ', 'Save ')}${pm('save')}${L(' — лишиться ', ' first — ')}${money(Math.round(inc - inc * plan.save / 100))}${L(' на все інше. Так ціль росте щомісяця, навіть якщо до кінця місяця вільних грошей не лишиться.', ' is left for everything else. This way the goal grows every month, even if no free money is left by month end.')}</p>` : ''}
           <p class="text-slate-500">${L('Числа плану можна змінити нижче.', 'You can change the plan below.')}</p></details>`;
         return head + bar
-          + `<div class="mt-2">${row('shared', L('У спільне', 'Shared'), shNote)}${row('own', L('На себе', 'For me'), vsPlan('own'))}${row('save', L('Відкладено', 'Saved'), saveNote)}${saveBtn}${row('left', L('Лишилось', 'Left'), null)}</div>`
+          + `<div class="mt-2">${row('shared', L('У спільне', 'Shared'), shNote)}<div>${what}</div>${row('own', L('На себе', 'For me'), vsPlan('own'))}${row('save', L('Відкладено', 'Saved'), saveNote)}${saveBtn}${row('left', L('Лишилось', 'Left'), null)}</div>`
           + why + historyHtml(k) + planForm;
       }
 

@@ -96,6 +96,8 @@ function limitKindChip(scope, cat) {
     const hist = moves.map(m => ({ date: m.date, t: m.from === cat ? `→ ${lname(m.to)}` : `← ${lname(m.from)}`, v: m.from === cat ? -m.amount : +m.amount, by: m.by, del: `deleteLimitMove('${m.id}')` }))
       .concat(goalOuts(scope, cat).map(x => ({ date: x.date, t: '→ ціль «' + String(x.title || '').replace(/^(Ліміт «[^»]*»|Залишок лімітів) → /, '') + '»', v: -Number(x.cats[cat]), by: null, del: isP(scope) ? `deletePersonal('personalExpenses', '${x.id}')` : `deleteExpense('${x.id}')` })))
       .sort((a, b) => String(b.date).localeCompare(a.date));
+    // v6.82: самі покупки, з яких склалося «Витрачено»
+    const buys = itemsOf(scope).filter(x => x.kind !== 'savings' && x.category === cat).map(isP(scope) ? recOfPersonal : recOfExpense);
     const m = modal(`
       <div class="flex items-center gap-2"><h3 class="text-lg font-bold min-w-0 break-words">${esc(cat)}</h3>${catPencil(scope, cat)}</div>
       ${limitKindChip(scope, cat)}
@@ -108,6 +110,7 @@ function limitKindChip(scope, cat) {
         ${row(S.left < 0 ? 'Понад ліміт' : 'Лишилось', fmtMoney(Math.abs(S.left)), 'font-semibold' + (S.left < 0 ? ' text-rose-600' : ''))}
       </div>
       ${S.left >= 1 ? `<button type="button" class="w-full py-3 rounded-xl bg-pink-500 text-white text-sm font-semibold min-h-[48px]" data-lmove>Перекинути залишок</button>` : ''}
+      <div data-lim-buys><h4 class="text-sm font-bold mb-1">Покупки</h4>${buys.length ? recRows(buys) : '<p class="text-sm text-slate-500">За цей період покупок ще немає.</p>'}</div>
       ${hist.length ? `<div><h4 class="text-sm font-bold mb-1">Перекидання цього місяця</h4>${hist.map(h => `<div class="flex items-center justify-between gap-2 py-2 border-t text-sm">
           <span class="min-w-0"><span class="block break-words">${esc(h.t)}</span><span class="block text-xs text-slate-500">${esc(fmtDay(h.date) + (h.by ? ' · ' + nameOf(h.by) : ''))}</span></span>
           <span class="flex items-center gap-2 shrink-0"><b class="g-num">${signed(h.v)}</b><button type="button" class="g-chip-btn" onclick="closeEdit(); ${h.del}">Відмінити</button></span></div>`).join('')}</div>` : ''}

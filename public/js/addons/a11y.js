@@ -76,9 +76,11 @@
       (function () {
         let box = null, y0 = 0, dy = 0, t0 = 0;
         const sheet = () => { const em = document.getElementById('edit-modal'); return !em || !touch() || innerWidth >= 640 || shown(document.getElementById('modal-backdrop')) ? null : em.firstElementChild; };
+        // v6.79.1: палець на списку, що гортається всередині вікна («Імпорт з банку»), гортає його, а не тягне вікно
+        const inner = (el, b) => { for (; el && el !== b; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
         document.addEventListener('touchstart', e => {
           const b = sheet(); box = null;
-          if (!b || !b.contains(e.target) || b.scrollTop > 0 || e.touches.length > 1 || (e.target.closest && e.target.closest('input, textarea, select, .g-qtabs, [data-noswipe]'))) return;
+          if (!b || !b.contains(e.target) || b.scrollTop > 0 || e.touches.length > 1 || (e.target.closest && e.target.closest('input, textarea, select, .g-qtabs, [data-noswipe]')) || inner(e.target, b)) return;
           box = b; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
         }, { passive: true });
         document.addEventListener('touchmove', e => {

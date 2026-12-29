@@ -64,7 +64,7 @@
     function addCategory(e) {
       e.preventDefault();
       const input = document.getElementById('new-category-input'), val = input.value.trim();
-      if (!val) return;
+      if (!val || val in {}) return;
       if (!state.settings.categories) state.settings.categories = [...defaultSettings.categories];
       if (state.settings.categories.includes(val)) { showModal('Увага', 'Категорія вже існує!'); return; }
       state.settings.categories.push(val);
@@ -94,7 +94,7 @@
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(stripLocked(state), null, 2));
       const dl = document.createElement('a');
       dl.setAttribute("href", dataStr);
-      dl.setAttribute("download", `usbudget_v4.3_${new Date().toISOString().slice(0, 10)}.json`);
+      dl.setAttribute("download", `usbudget_v4.3_${getTodayString()}.json`);
       document.body.appendChild(dl); dl.click(); dl.remove();
     }
 
@@ -105,10 +105,11 @@
       reader.onload = (e) => {
         try {
           const imp = JSON.parse(e.target.result);
-          if (imp && (imp.incomes || imp.expenses || imp.settings)) {
+          const listsOk = imp && typeof imp === 'object' && COLL.every(c => imp[c] === undefined || Array.isArray(imp[c])) && (imp.settings === undefined || isMap(imp.settings));
+          if (listsOk && (imp.incomes || imp.expenses || imp.settings)) {
             pushBackup('перед масовою зміною');
         const prev = JSON.parse(JSON.stringify(state)), locked = ['p1', 'p2'].filter(isLocked);
-            state = Object.assign(state, imp);
+            state = Object.assign(state, safeState(imp));
             protectLocked(prev, locked);
             saveToCloud(); renderAll();
             showModal('Успіх', 'Дані імпортовано!');

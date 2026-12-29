@@ -11,7 +11,7 @@ import { toPrune, KEEP_MAX } from '../lib/backup.mjs';
 globalThis.monthStartDay = () => 6;
 const src = readFileSync(new URL('../public/js/sync.js', import.meta.url), 'utf8');
 const core = src.slice(src.indexOf('// ==== SYNC CORE START'), src.indexOf('// ==== SYNC CORE END'));
-const S = runInThisContext(`(() => { const defaultSettings = {}; ${core}; return { flattenState, fromRemote, toTree, applyFlatToState, mergeFlat, perKey, safePending, diffFlat }; })()`);
+const S = runInThisContext(`(() => { const defaultSettings = {}; ${core}; return { flattenState, fromRemote, toTree, applyFlatToState, mergeFlat, perKey, safePending, diffFlat, safeState }; })()`);
 const F = '2026-12-06', T = '2027-01-05';
 
 test('розкладка cats: ключі без заборонених знаків у базі, назад — як були', () => {
@@ -76,4 +76,10 @@ test('сервер: зіпсований час платежу, назва ка�
   const now = 1.7e12, meta = { n1: { ts: now - 864e5, reason: 'auto' } };
   for (let i = 0; i < KEEP_MAX + 5; i++) meta['m' + i] = { ts: now - i, reason: 'manual' };
   const old = toPrune(meta, now); assert.equal(old.length, 5); assert.ok(!old.includes('n1'));
+});
+test('чужа копія: знаки розмітки в id, валюті й кольорі не проходять, звичайні значення — без змін', () => {
+  const s = S.safeState({ expenses: [{ id: 'x");a=1;//', date: '2026-12-01', title: "М'ясо <b>" }], settings: { currency: '<img onerror=1>', partner1Color: '#3B5BDB' } });
+  assert.equal(s.expenses[0].id, 'xa=1//'); assert.equal(s.expenses[0].title, "М'ясо <b>"); assert.equal(s.settings.currency, 'img onerror=1'); assert.equal(s.settings.partner1Color, '#3B5BDB');
+  const ok = { id: 'sw_shared_2026-12_1798000000000', date: '2026-12-01', payer: 'card' };
+  assert.deepEqual(S.safeState({ expenses: [{ ...ok }] }).expenses[0], ok);
 });

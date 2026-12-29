@@ -6,7 +6,7 @@
       e.preventDefault();
       const input = document.getElementById(`pp-${k}-new-cat`);
       const val = input.value.trim();
-      if (!val) return;
+      if (!val || val in {}) return;
       if (!state.personalCategories) state.personalCategories = { p1: [], p2: [] };
       if (!state.personalCategories[k]) state.personalCategories[k] = [];
       if (state.personalCategories[k].includes(val)) { showModal('Увага', 'Категорія вже існує!'); return; }

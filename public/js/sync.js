@@ -95,6 +95,7 @@ function loadLocalCache() {
         // Усі синхронізовані колекції (зокрема внески) відновлюються з копії повністю
         COLL.forEach(k => { if (Array.isArray(parsed[k])) state[k] = parsed[k]; });
         OWNER_COLL.concat(BLOB_OWNER).forEach(k => { if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k]; });
+        safeState(state);
       }
     }
   } catch (e) { console.error("Помилка читання localStorage:", e); }
@@ -194,6 +195,17 @@ function loadLocalCache() {
       return root;
     }
 
+    // v6.80: значення, які йдуть у розмітку без перетворення (id, дата, валюта, колір), з чужого файлу копії чи бази — без знаків розмітки
+    function safeState(st) {
+      const strip = v => typeof v === 'string' && /[<>"'`&\\();]/.test(v) ? v.replace(/[<>"'`&\\();]/g, '') : v;
+      const rec = r => { if (r && typeof r === 'object') ['id', 'date', 'paidOn', 'deadline', 'startDate', 'endDate', 'payer', 'owner', 'scope', 'goalId'].forEach(f => { if (r[f] !== undefined) r[f] = strip(r[f]); }); };
+      COLL.forEach(c => { if (Array.isArray(st[c])) st[c].forEach(rec); });
+      OWNER_COLL.forEach(c => ['p1', 'p2'].forEach(k => { if (st[c] && Array.isArray(st[c][k])) st[c][k].forEach(rec); }));
+      const s = st.settings;
+      if (s) ['currency', 'partner1Color', 'partner2Color', 'modelStart', 'theme'].forEach(f => { if (s[f] !== undefined) s[f] = strip(s[f]); });
+      return st;
+    }
+
     // Читання з бази: підтримує і новий формат (за id), і старий (масиви)
     function fromRemote(val) {
       const st = { settings: Object.assign({}, defaultSettings, val.settings || {}) };
@@ -209,7 +221,7 @@ function loadLocalCache() {
       st.personalCategoryLimits = { p1: decMap(pl.p1), p2: decMap(pl.p2) };
       const lk = val.personalLimitKind || {};
       st.personalLimitKind = { p1: decMap(lk.p1), p2: decMap(lk.p2) };
-      return st;
+      return safeState(st);
     }
 
     // Повертає у стан вказані шляхи (для «Відмінити»): значення undefined означає видалення

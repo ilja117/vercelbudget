@@ -345,10 +345,48 @@
         { k: 'endDate', l: 'Діє до (необов’язково)', t: 'date', opt: true }];
       if (isExp) {
         f.push({ k: 'category', l: 'Категорія', t: 'select', o: optList((state.settings.categories || []).concat(['Передплати', 'Скарбничка']), r.category) });
-        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : persPayerOpts(r.scope) });
+        f.push({ k: 'payer', l: 'Хто платить', t: 'select', o: r.scope === 'shared' ? payerOpts() : persPayerOpts(r.scope), v: fxPayer(r) });
         if (r.type === 'savings') f.push({ k: 'goalId', l: 'Ціль', t: 'select', o: [['', '— без цілі —']].concat(goalsFor(r.scope).map(g => [g.id, g.title])) });
       }
       return f;
+    };
+
+    // v6.83: борг рахується із записів сплачених термінів, а не з самого регулярного, — тож зміну «Хто платить» переносимо і на них
+    const recPayer = rec => rec.owner ? (rec.fromCard ? 'card' : rec.paidBy || rec.owner) : (slotOf(rec.payer) || 'card');
+    function setRecPayer(rec, payer) {
+      if (rec.owner) {
+        delete rec.fromCard; delete rec.paidBy;
+        rec.title = String(rec.title || '').replace(/ \(оплата: [^()]*\)$/, '');
+        if (payer === 'card') rec.fromCard = true; else if (payer !== rec.owner) { rec.paidBy = payer; rec.title += ' (оплата: ' + nameOf(payer) + ')'; }
+      } else rec.payer = payer;
+      (state.goals || []).forEach(g => (g.history || []).forEach(h => { if (h.src === rec.id && !rec.owner) h.partner = payer; }));
+    }
+    // Сплачені терміни, записані на іншого платника. one — платіж вибраного місяця, а як його немає — останній
+    function wrongPayer(fx, payer) {
+      const all = (fx.paidPeriods || []).map(k => bookedRec(fx, k)).filter(Boolean).map(b => b.rec).sort((a, b) => a.date < b.date ? 1 : -1), r = monthRange();
+      const one = all.find(x => x.date >= r.from && x.date <= r.to) || all[0], bad = all.filter(x => recPayer(x) !== payer);
+      return one && bad.indexOf(one) >= 0 ? { one, all: bad } : null;
+    }
+    EDIT_KINDS.fixed.mount = (m, r) => {
+      const sel = m.querySelector('#ed-payer'); if (!sel) return;
+      const box = document.createElement('div'), init = sel.value; box.id = 'ed-past-box'; sel.parentElement.after(box);
+      const draw = () => {
+        const fx = (state.fixedExpenses || []).find(x => x.id === r.id), w = fx && wrongPayer(fx, sel.value);
+        if (!w) { box.innerHTML = ''; return; }
+        const who = recPayer(w.one), d = fmtDay(w.one.date);
+        box.innerHTML = `<label class="block text-xs font-medium mb-1.5 text-slate-600 dark:text-slate-300" for="ed-past">Уже сплачені платежі</label>
+          <select id="ed-past" class="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"><option value="one">${esc('Виправити платіж за ' + d)}</option>${w.all.length > 1 ? `<option value="all">${esc('Виправити всі сплачені: ' + w.all.length)}</option>` : ''}<option value="none">Не змінювати, лише майбутні</option></select>
+          <p class="text-xs text-slate-500 mt-1">${esc(d + ' записано: ' + (who === 'card' ? 'Спільна картка' : nameOf(who)))}. Від цього залежить борг.</p>`;
+        box.querySelector('select').value = sel.value === init ? 'none' : 'one';
+      };
+      sel.addEventListener('change', draw); draw();
+    };
+    EDIT_KINDS.fixed.after = fx => {
+      const s = document.getElementById('ed-past'), how = s && s.value; if (!how || how === 'none') return;
+      const pay = fxPayer(fx), w = wrongPayer(fx, pay); if (!w) return;
+      (how === 'all' ? w.all : [w.one]).forEach(rec => {
+        [].concat(state.expenses || [], state.personalExpenses || []).filter(x => x.id === rec.id || String(x.id).indexOf(rec.id + '_s') === 0).forEach(x => setRecPayer(x, pay)); // і частини після «Розділити»
+      });
     };
 
     const updateFormOptionsV40 = updateFormOptions;

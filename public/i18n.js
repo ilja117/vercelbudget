@@ -318,6 +318,8 @@
     // v6.29
     'Ліміти за категоріями: скільки лишилось': 'Category limits: what is left', 'Є запас': 'Room left', 'Понад ліміт': 'Over the limit', 'Вичерпано': 'Used up', 'Мало лишилось': 'Running low',
     // v6.29
+    // v6.83
+    'Уже сплачені платежі': 'Payments already made', 'Не змінювати, лише майбутні': 'Leave as is, future ones only',
     // v6.82
     'Покупки': 'Purchases', 'За цей період покупок ще немає.': 'No purchases this period yet.',
     // v6.81
@@ -419,6 +421,8 @@
   };
 
   var P = [
+    [/^Виправити платіж за (.+)$/, function (_, d) { return 'Fix the payment for ' + (tr(d) || d); }], [/^Виправити всі сплачені: (\d+)$/, 'Fix all paid ones: $1'],
+    [/^(\d+ \S+) записано: (.+?)\. Від цього залежить борг\.$/, function (_, d, w) { return (tr(d) || d) + ' recorded: ' + (tr(w) || w) + '. The debt depends on it.'; }],
     [/^(\d{2}\.\d{2}) · схоже, вже записано: «(.+)»$/, '$1 · looks already recorded: “$2”'],
     [/^Регулярний: (.+)$/, 'Recurring: $1'], [/^Дохід: (.+)$/, 'Income: $1'], [/^регулярних: (\d+)$/, 'recurring: $1'], [/^Звірити з регулярними: (\d+)$/, 'Match with recurring: $1'], [/^Звірено з регулярними: (\d+)$/, 'Matched with recurring: $1'],
     [/^Уже позначено сплаченим за (\S+) — вдруге не додається\.$/, 'Already marked paid for $1 — not added twice.'],

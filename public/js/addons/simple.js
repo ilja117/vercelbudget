@@ -211,7 +211,7 @@
             else if (a === 'year-x') { try { localStorage.setItem('usbudget_year_seen', String(yearNow())); } catch (e) {} renderAll(); }
           });
         }
-        if (box.nextElementSibling !== recent) recent.before(box);
+        if (!box.isConnected) recent.before(box); // далі місце тримає layout.js (v6.79)
         const st = challengeStatus(state, getTodayString()), y = yearNow(), parts = [];
         if (st) {
           const pct = Math.round(Math.min(st.day, st.ch.days) / st.ch.days * 100);
@@ -295,7 +295,7 @@
             else if (ev.target.closest('#g-shop-clear')) { state.shopping = (state.shopping || []).filter(x => !x.done); saveToCloud(); renderAll(); }
           });
         }
-        if (box.previousElementSibling !== recent) recent.after(box);
+        if (!box.isConnected) recent.after(box); // далі місце тримає layout.js (v6.79)
         const items = (state.shopping || []).slice().sort((a, b) => (a.done - b.done) || String(a.id).localeCompare(b.id)), nDone = items.filter(x => x.done).length;
         box.classList.toggle('g-shop-mini', !items.length && !shopOpen); // v6.39: порожній список — лише кнопка
         box.querySelector('#g-shop-list').innerHTML = items.length ? items.map(x => `<label class="g-shop-row${x.done ? ' is-done' : ''}"><input type="checkbox" data-shop="${esc(x.id)}"${x.done ? ' checked' : ''}><span class="min-w-0 break-words">${esc(x.text)}</span></label>`).join('')

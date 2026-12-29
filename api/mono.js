@@ -4,7 +4,7 @@
 // POST ?setup=1 { who } з Authorization: Bearer <вхід у застосунок> — підключити monobank цієї людини (токен з MONO_TOKEN_P1/P2).
 // GET ?status=1 — які токени є на Vercel (лише так/ні).
 import { dbUrl, adminToken, verifyMember } from '../lib/firebase-server.mjs';
-import { whoByKey } from '../lib/inbox.mjs';
+import { whoByKey, claimPayment } from '../lib/inbox.mjs';
 import { fromMono, monoItemId, monoToken, setMonoWebhook } from '../lib/mono.mjs';
 
 export async function GET(request) {
@@ -40,7 +40,11 @@ export async function POST(request) {
   const it = fromMono(body);
   if (it.error) return Response.json({ ok: true, ignored: it.error }); // 200 — інакше monobank повторюватиме
   const id = monoItemId(who, it), { ts, monoId, ...rest } = it;
+  // v6.79: повтор вебхука після «Додати» / «Пропустити» або та сама оплата вже прийшла сповіщенням телефона
+  const seen = await claimPayment({ who, it, ts, id, url: await dbUrl('inbox_seen') }).catch(() => ({ ok: false }));
+  if (seen.dup) return Response.json({ ok: true, ignored: 'duplicate' });
   const w = await fetch(await dbUrl('inbox/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, who, ts, ...rest }) });
+  if (!w.ok && seen.ok) await fetch(await dbUrl('inbox_seen/' + id), { method: 'DELETE' }).catch(() => {});
   if (!w.ok) return Response.json({ ok: false, error: 'db' }, { status: 502 });
   return Response.json({ ok: true });
 }

@@ -50,7 +50,7 @@
         let box = old;
         if (!box) { box = document.createElement('div'); box.id = 'g-msum'; box.dataset.fold = '0'; box.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4'; }
         const target = document.getElementById('g-inbox') || recent;
-        if (box.nextElementSibling !== target) target.before(box);
+        if (!box.isConnected) target.before(box); // місце тримає layout.js (v6.79)
         const p = pctTxt(m.shared, prev.shared);
         const cmp = p === null ? '' : p < 0 ? `— на ${-p}% менше, ніж у ${LOCM[pi]}.` : p > 0 ? `— на ${p}% більше, ніж у ${LOCM[pi]}.` : `— стільки ж, як у ${LOCM[pi]}.`;
         const top = Object.keys(m.byCat).sort((a, b) => m.byCat[b] - m.byCat[a]).slice(0, 3);
@@ -75,7 +75,7 @@
         if (!list.length) { if (old) old.remove(); return; }
         let box = old;
         if (!box) { box = document.createElement('div'); box.id = 'g-season'; box.dataset.fold = '0'; box.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4 space-y-3'; }
-        if (box.nextElementSibling !== recent) recent.before(box);
+        if (!box.isConnected) recent.before(box);
         box.innerHTML = list.map(h => `<div class="flex items-start gap-2"><div class="flex-1 min-w-0"><p class="text-sm">Торік у ${LOCM[Number(h.target.slice(5, 7)) - 1]} «${e(h.c)}» забрали <b class="g-num">${fmtMoney(h.v)}</b>. Почати відкладати?</p>
           <button type="button" data-season-goal="${e(h.target + '|' + h.c)}" data-v="${h.goal}" class="g-btn-sm mt-2" style="padding:0 14px;font-size:13px">Створити ціль ${fmtMoney(h.goal)}</button></div>
           <button type="button" data-season-x="${e(h.target + '|' + h.c)}" aria-label="Сховати підказку" class="min-w-[36px] min-h-[36px] rounded-lg border text-base leading-none">×</button></div>`).join('');

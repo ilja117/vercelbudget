@@ -11,6 +11,7 @@
       const HOME = [
         ['debt', ['Борг', 'Debt'], 'page', () => document.querySelector('#g-hero > .g-debt-line')],
         ['limits', ['Ліміти', 'Limits'], 'page', () => { const h = document.querySelector('#g-hero #g-limits-h'); return h && h.closest('section'); }],
+        ['inbox', ['Нові з картки', 'New from card'], 'page', () => document.getElementById('g-inbox')], // v6.79: до цього картку ставив inbox.js «перед останніми записами», і вона стрибала
         ['recent', ['Останні записи', 'Latest entries'], 'page', () => document.getElementById('g-recent')],
         ['shop', ['Список покупок', 'Shopping list'], 'page', () => document.getElementById('g-shop')],
         ['up', ['Найближчі платежі', 'Upcoming payments'], 'more', () => document.querySelector('#g-home-more-body > #g-up, #g-hero > #g-up')],
@@ -55,35 +56,40 @@
             // свіжий вузол (щойно намальований, без мітки) замінює старий; без свіжого: після перемальовування блоку немає — прибираємо,
             // а при ручному перезапуску (стрілки, «Готово») — лишаємо той, що вже стоїть
             const fresh = el && !el.dataset.lay ? el : null, old = [...tab.querySelectorAll(`[data-lay="${id}"]`)].filter(x => x !== fresh);
-            if (fresh) { old.forEach(x => x.remove()); fresh.dataset.lay = id; els[id] = fresh; }
+            if (fresh) { if (old[0]) fresh.classList.add('g-lay-still'); old.forEach(x => x.remove()); fresh.dataset.lay = id; els[id] = fresh; }
             else if (fromRender) old.forEach(x => x.remove());
             else if (old[0]) { old.slice(1).forEach(x => x.remove()); els[id] = old[0]; }
           } else if (el) { el.dataset.lay = id; els[id] = el; }
         });
         tab.querySelectorAll('.g-lay-bar').forEach(b => b.remove());
         const motiv = document.getElementById('g-motiv');
-        let at = hero;
-        if (motiv && motiv.parentElement === tab) { hero.after(motiv); at = motiv; }
+        // Блок, що вже на своєму місці, не чіпаємо: повторна вставка збиває прокрутку, фокус і знову запускає анімацію появи (v6.79)
+        let at = hero, atMore = null;
+        const put1 = el => { if (at.nextElementSibling !== el) at.after(el); at = el; };
+        const toMore = el => { const next = atMore ? atMore.nextElementSibling : body.firstElementChild; if (next !== el) body.insertBefore(el, next); atMore = el; };
+        if (motiv && motiv.parentElement === tab) put1(motiv);
         const stateOf = id => {
           const s = c.st[id] || def[id];
           return id === 'box' && s === 'more' && window.__boxNew ? 'page' : s; // нові скриньки — на виду
         };
         c.order.forEach(id => {
+          // «Підсумок місяця» і сезонна підказка — біля «Нових з картки»
+          if (id === 'inbox') ['g-msum', 'g-season'].forEach(n => { const x = document.getElementById(n); if (x) put1(x); });
           const el = els[id], s = edit.home ? 'page' : stateOf(id);
           if (edit.home) {
             const bar = barHtml('home', id, HOME, c, def);
             at.after(bar); at = bar;
-            if (el) { el.classList.remove('g-lay-off'); el.classList.toggle('g-lay-dim', (c.st[id] || def[id]) === 'off'); at.after(el); at = el; }
+            if (el) { el.classList.remove('g-lay-off'); el.classList.toggle('g-lay-dim', (c.st[id] || def[id]) === 'off'); put1(el); }
             return;
           }
           if (!el) return;
           el.classList.remove('g-lay-dim');
           el.classList.toggle('g-lay-off', s === 'off');
-          if (s === 'more') body.appendChild(el);
-          else { at.after(el); at = el; }
+          if (s === 'more') toMore(el);
+          else put1(el);
         });
         // «Детальніше» — після блоків сторінки; порожнє — ховаємо
-        at.after(more);
+        if (at.nextElementSibling !== more) at.after(more);
         const hasMore = [...body.children].some(x => !x.classList.contains('g-lay-off') && x.childElementCount + (x.textContent || '').trim().length > 0);
         more.style.display = edit.home || !hasMore ? 'none' : '';
         toolBtn(tab, 'home', more);
@@ -109,7 +115,8 @@
               at.after(bar); at = bar;
               el.classList.remove('g-lay-off'); el.classList.toggle('g-lay-dim', c.st[id] === 'off');
             } else { el.classList.remove('g-lay-dim'); el.classList.toggle('g-lay-off', c.st[id] === 'off'); }
-            at.after(el); at = el;
+            if (at.nextElementSibling !== el) at.after(el);
+            at = el;
           });
           // старі обгортки-сітки, з яких забрали картки, — порожні, ховаємо
           grids.forEach(g => { if (g && g !== tab && !g.querySelector('.rounded-2xl')) g.style.display = 'none'; });
@@ -171,5 +178,6 @@
       });
       onRender(function () { try { homeRun(true); } catch (e) { console.error('layout:', e); } });
       onPersonal(function () { try { mineRun(); } catch (e) { console.error('layout:', e); } });
+      try { homeRun(true); } catch (e) { console.error('layout:', e); } // одразу, щоб на старті не блимав стандартний порядок (v6.79)
       window.usbLayout = { homeRun, mineRun, edit };
     })();

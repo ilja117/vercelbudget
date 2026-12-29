@@ -11,7 +11,13 @@
       const pad = n => String(n).padStart(2, '0');
       const isoOf = ts => { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
       const whenOf = ts => { const d = new Date(ts), t = pad(d.getHours()) + ':' + pad(d.getMinutes()); return isoOf(ts) === getTodayString() ? 'сьогодні ' + t : pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' ' + t; };
-      const items = () => Object.values(inbox || {}).filter(x => x && x.id && x.amount > 0).sort((a, b) => b.ts - a.ts);
+      // v6.79: уже додане (повтор від банку або додав партнер) не показуємо вдруге
+      const taken = id => ['expenses', 'personalExpenses', 'personalIncomes'].some(l => (state[l] || []).some(r => r && r.bank === 'inbox:' + id));
+      const twinHtml = t => !t ? '' : `<p class="text-xs font-semibold text-amber-700 dark:text-amber-400 pt-1" data-ib-twin>${e(t.wait ? `Схоже на повтор: «${t.title}» теж чекає, телефон ${nameOf(t.who)}` : `Схоже на повтор: уже записано «${t.title}», ${String(t.date).split('-').reverse().slice(0, 2).join('.')}`)}</p>`;
+      const btns = (t, ok) => { const a = 'class="g-btn-sm" style="padding:0 16px;font-size:13px"', b = 'class="px-3 rounded-lg border text-sm min-h-[40px]"';
+        return `<button type="button" data-ib-ok ${t ? b : a}>${t ? 'Усе одно додати' : ok}</button>
+            <button type="button" data-ib-skip ${t ? a : b}>Пропустити</button>`; };
+      const items = () => Object.values(inbox || {}).filter(x => x && x.id && x.amount > 0 && !taken(x.id)).sort((a, b) => b.ts - a.ts);
       // v6.15: окрема гілка бази «inbox» — новий платіж не будить слухача всього бюджету
       const ref = id => db.ref('inbox' + (id ? '/' + id : ''));
 
@@ -33,28 +39,26 @@
       function rowHtml(it) {
         if (it.kind === 'in') return inRowHtml(it);
         const d = draft[it.id] = draft[it.id] || Object.assign({ amount: it.amount }, guess(it));
-        const foreign = it.currency && it.currency !== appCode();
+        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items());
         const forOpts = [['shared:' + it.who, 'Спільне · платить ' + nameOf(it.who)], ['shared:card', 'Спільне · зі спільної картки'], ['own', 'Особисте · ' + nameOf(it.who)], ['partner', 'Особисте · ' + nameOf(ownerOf(it, 'partner')) + ' (платив(ла) ' + nameOf(it.who) + ')']];
         return `<div class="py-3 border-t" data-ib="${e(it.id)}">
           <div class="flex items-baseline gap-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${e(it.merchant)}</div>
-            <div class="text-xs text-slate-500">${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${it.card ? ' · ' + e(it.card) : ''}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}</div>
+            <div class="text-xs text-slate-500">${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${it.card ? ' · ' + e(it.card) : ''}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}${twinHtml(twin)}</div>
             <input type="number" step="any" inputmode="decimal" data-ib-amt value="${e(d.amount)}" aria-label="Сума" class="w-24 p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm text-right g-num min-h-[40px]"></div>
           <div class="pt-2 flex flex-wrap gap-2 items-center">${sel('data-ib-cat', catsFor(it, d.for).map(c => [c, c]), d.cat, 'Категорія')}${sel('data-ib-for', forOpts, d.for, 'Чиє')}
-            <button type="button" data-ib-ok class="g-btn-sm" style="padding:0 16px;font-size:13px">Додати</button>
-            <button type="button" data-ib-skip class="px-3 rounded-lg border text-sm min-h-[40px]">Пропустити</button></div></div>`;
+            ${btns(twin, 'Додати')}</div></div>`;
       }
 
       // Надходження (v6.10): «+сума», додається як особистий дохід того, хто вибраний
       function inRowHtml(it) {
         const d = draft[it.id] = draft[it.id] || { amount: it.amount, owner: it.who };
-        const foreign = it.currency && it.currency !== appCode();
+        const foreign = it.currency && it.currency !== appCode(), twin = inboxTwin(it, state, items());
         return `<div class="py-3 border-t" data-ib="${e(it.id)}">
           <div class="flex items-baseline gap-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${e(it.merchant)}</div>
-            <div class="text-xs text-slate-500"><b class="text-emerald-600">Надходження</b> · ${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}</div>
+            <div class="text-xs text-slate-500"><b class="text-emerald-600">Надходження</b> · ${e(whenOf(it.ts))} · ${e(nameOf(it.who))}${foreign ? ' · ' + e(it.amount + ' ' + it.currency) + ' — перевірте суму' : ''}</div>${it.raw ? `<div class="text-xs text-slate-500 truncate" title="${e(it.raw)}">${e(it.raw)}</div>` : ''}${twinHtml(twin)}</div>
             <span class="font-bold text-emerald-600" aria-hidden="true">+</span><input type="number" step="any" inputmode="decimal" data-ib-amt value="${e(d.amount)}" aria-label="Сума" class="w-24 p-2 rounded-lg border bg-slate-50 dark:bg-slate-900 text-sm text-right g-num min-h-[40px]"></div>
           <div class="pt-2 flex flex-wrap gap-2 items-center">${sel('data-ib-owner', ['p1', 'p2'].map(k => [k, 'Особистий дохід · ' + nameOf(k)]), d.owner, 'Чий дохід')}
-            <button type="button" data-ib-ok class="g-btn-sm" style="padding:0 16px;font-size:13px">Додати як дохід</button>
-            <button type="button" data-ib-skip class="px-3 rounded-lg border text-sm min-h-[40px]">Пропустити</button></div></div>`;
+            ${btns(twin, 'Додати як дохід')}</div></div>`;
       }
 
       function render() {
@@ -66,21 +70,36 @@
         if (!own.length && !others.length) { if (box) box.remove(); return; }
         if (!tab || !recent) return;
         if (!box) { box = document.createElement('div'); box.id = 'g-inbox'; box.dataset.fold = '0'; box.className = 'bg-white dark:bg-slate-800/80 rounded-2xl p-4'; }
-        if (box.nextElementSibling !== recent) recent.before(box);
-        const act = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
-        if (act && act.matches('input')) return; // не заважати, поки людина вводить суму
+        // місце тримає layout.js; тут — лише перша поява
+        if (!box.isConnected) { recent.before(box); if (window.usbLayout) usbLayout.homeRun(); }
         const shown = showAll ? list : list.slice(0, 3);
-        box.innerHTML = `<div class="flex items-center justify-between mb-1"><h3 class="text-sm">Нові з картки · ${own.length}</h3></div>
+        const top = `<div class="flex items-center justify-between mb-1"><h3 class="text-sm">Нові з картки · ${own.length}</h3></div>
           <p class="text-xs text-slate-500 mb-1">Прийшли з телефона. У бюджет потрапить лише те, що ви додасте.</p>
           ${mine ? `<p class="text-xs text-slate-500 mb-1"><span>Телефон: ${e(nameOf(mine))}</span> · <button type="button" data-ib-me="${other}" class="underline min-h-[32px]">змінити</button></p>`
             : `<div class="flex flex-wrap items-center gap-2 text-sm py-1"><span>Чий це телефон?</span>${['p1', 'p2'].map(k => `<button type="button" data-ib-me="${k}" class="px-3 rounded-lg border min-h-[36px]">${e(nameOf(k))}</button>`).join('')}</div>`}
-          ${own.length ? '' : '<p class="text-xs text-slate-500 py-1">У вас нових немає.</p>'}${shown.map(rowHtml).join('')}
-          ${others.length ? `<button type="button" data-ib-others class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">${showOthers ? 'Сховати інший телефон' : 'Інший телефон: ' + e(nameOf(other)) + ' (' + others.length + ')'}</button>` : ''}
+          ${own.length ? '' : '<p class="text-xs text-slate-500 py-1">У вас нових немає.</p>'}`;
+        const foot = `${others.length ? `<button type="button" data-ib-others class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">${showOthers ? 'Сховати інший телефон' : 'Інший телефон: ' + e(nameOf(other)) + ' (' + others.length + ')'}</button>` : ''}
           ${list.length > 3 ? `<button type="button" data-ib-more class="text-xs font-semibold text-pink-600 min-h-[36px] px-2">${showAll ? 'Згорнути' : 'Показати всі (' + list.length + ')'}</button>` : ''}`;
+        // v6.79: міняємо лише те, що змінилося — відкритий список вибору, фокус і місце на екрані лишаються
+        if (!box.firstElementChild) box.innerHTML = '<div></div><div></div><div></div>';
+        const [hd, rows, ft] = box.children, set = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
+        set(hd, top); set(ft, foot);
+        const old = new Map([...rows.children].map(r => [r.dataset.ib, r]));
+        let prev = null;
+        shown.forEach(it => {
+          const h = rowHtml(it); let r = old.get(it.id); old.delete(it.id);
+          const busy = r && document.activeElement && r.contains(document.activeElement) && document.activeElement.matches('input,select'); // людина саме вводить суму чи вибирає
+          if (!r || (r._h !== h && !busy)) { const t = document.createElement('div'); t.innerHTML = h; const n = t.firstElementChild; n._h = h; if (r) r.replaceWith(n); r = n; }
+          const next = prev ? prev.nextElementSibling : rows.firstElementChild;
+          if (next !== r) rows.insertBefore(r, next);
+          prev = r;
+        });
+        old.forEach(r => r.remove());
       }
 
       function accept(id) {
         const it = inbox[id], d = draft[id]; if (!it || !d) return;
+        if (taken(id)) { drop(id); render(); return; }
         const amount = Math.round(Number(String(d.amount).replace(',', '.')) * 100) / 100;
         if (!(amount > 0)) { showModal('Сума', 'Вкажіть суму більше нуля.'); return; }
         const before = clone(flattenState(state));
@@ -129,10 +148,13 @@
         const id = row.dataset.ib, d = draft[id], it = inbox[id]; if (!d || !it) return;
         if (ev.target.matches('[data-ib-cat]')) d.cat = ev.target.value;
         else if (ev.target.matches('[data-ib-owner]')) d.owner = ev.target.value;
-        else if (ev.target.matches('[data-ib-for]')) { d.for = ev.target.value; const cs = catsFor(it, d.for); if (cs.indexOf(d.cat) < 0) d.cat = impCatName(d.cat, cs); render(); }
+        else if (ev.target.matches('[data-ib-for]')) { d.for = ev.target.value; const cs = catsFor(it, d.for); if (cs.indexOf(d.cat) < 0) d.cat = impCatName(d.cat, cs);
+          // лише список категорій цього платежу: повне перемальовування зсувало сторінку (до v6.79)
+          const c = row.querySelector('[data-ib-cat]'); if (c) c.outerHTML = sel('data-ib-cat', cs.map(x => [x, x]), d.cat, 'Категорія'); }
+        row._h = rowHtml(it);
       });
       document.addEventListener('input', ev => { const row = ev.target.closest('#g-inbox [data-ib]'); if (row && ev.target.matches('[data-ib-amt]') && draft[row.dataset.ib]) draft[row.dataset.ib].amount = ev.target.value; });
-      document.addEventListener('focusout', ev => { if (ev.target.matches && ev.target.matches('#g-inbox [data-ib-amt]')) setTimeout(render, 0); });
+      document.addEventListener('focusout', ev => { if (ev.target.matches && ev.target.matches('#g-inbox [data-ib-amt], #g-inbox select')) setTimeout(render, 0); });
 
       function listen() {
         if (listening || typeof db === 'undefined' || !db) return;

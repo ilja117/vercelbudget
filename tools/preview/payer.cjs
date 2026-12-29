@@ -33,6 +33,17 @@ const { chromium, devices } = require('playwright'), fs = require('fs');
   await edit('Спорт', 'p2'); await save(); s = await st(); ok('особистий: заплатив партнер → борг', s.pe[0][1] === 'p2' && /оплата: /.test(s.pe[0][0]) && s.all !== s2.all, s.pe);
   await edit('Спорт', 'card'); await save(); s = await st(); ok('особистий: з картки', s.pe[0][2] && !s.pe[0][1] && !/оплата/.test(s.pe[0][0]), s.pe);
   await edit('Спорт', 'p1'); await save(); s = await st(); ok('особистий: знову зі своїх', !s.pe[0][2] && !s.pe[0][1] && s.all === s2.all, s.pe);
+  // кнопка «Запис»
+  await p.evaluate(() => { state.settings.showPersonalRec = true; state.fixedExpenses.push({ id: 'ch', title: 'Чоботя', amount: 1350, frequency: 'month', startDate: getTodayString(), kind: 'expense', type: 'expense', scope: 'p2', payer: 'p1', category: 'Інше', paidPeriods: [] }); bookOccurrence(state.fixedExpenses[4], getTodayString()); saveToCloud(); switchTab('fixed'); renderAll(); }); await p.waitForTimeout(400);
+  const row = t => p.locator('.g-rec:visible').filter({ hasText: t }).first(); s = await st();
+  await row('Чоботя').locator('button', { hasText: 'Запис' }).tap(); await p.waitForTimeout(300);
+  ok('«Запис» відкриває витрату партнера', await p.locator('#ed-amount').inputValue() === '1350' && /Чоботя/.test(await p.locator('#ed-title').inputValue())); await p.evaluate(() => closeEdit());
+  await p.evaluate(() => { state.personalExpenses = state.personalExpenses.filter(x => x.owner !== 'p2'); saveToCloud(); renderAll(); }); await p.waitForTimeout(300);
+  ok('загублений: «Запису немає»', /Запису немає/.test(await row('Чоботя').innerText()) && (await st()).all !== s.all);
+  if (process.env.SHOT) { await row('Чоботя').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOT }); }
+  await row('Чоботя').locator('button', { hasText: 'Запису немає' }).tap(); await p.waitForTimeout(300); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '2.png') });
+  await p.locator('#modal-confirm-btn').tap(); await p.waitForTimeout(400); s2 = await st();
+  ok('відновлено: борг той самий, без дублів', s2.all === s.all && await p.evaluate(() => state.personalExpenses.filter(x => x.owner === 'p2').length === 1 && state.fixedExpenses[4].paidPeriods.length === 1), s2.pe);
   await p.evaluate(() => { localStorage.setItem('usbudget_lang', 'en'); }); await p.reload(); await p.waitForTimeout(2200);
   await p.evaluate(() => { const fx = { id: 'E', title: 'E', amount: 10, frequency: 'month', startDate: getTodayString(), kind: 'expense', type: 'expense', scope: 'shared', payer: 'p1', paidPeriods: [] }; state.fixedExpenses.push(fx); bookOccurrence(fx, addDays(getTodayString(), -40)); bookOccurrence(fx, getTodayString()); renderAll(); openEdit('fixed', 'E'); });
   await p.selectOption('#ed-payer', 'card'); await p.waitForTimeout(400); const en = (await p.locator('#ed-past-box').textContent()).replace(/Олена|Тарас/g, ''); ok('англійською', !/[а-яіїє]/i.test(en), en);
